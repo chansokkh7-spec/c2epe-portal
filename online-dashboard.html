@@ -484,7 +484,7 @@ async function loadOwnerCover() {
   const draw = () => {
     const c = imgs[i];
     box.innerHTML = '<div style="position:relative;border-radius:16px;overflow:hidden;margin-bottom:14px;background:#0b1f4d;">'
-      + '<img src="' + esc(c.url) + '" alt="" style="display:block;width:100%;height:auto;max-height:none;object-fit:contain">'
+      + '<img src="' + esc(c.url) + '" alt="" style="display:block;width:100%;height:210px;object-fit:contain;background:#0b1f4d">'
       + '<div style="position:absolute;left:0;right:0;bottom:0;padding:10px 14px;background:linear-gradient(transparent,rgba(0,0,0,.6));color:#fff;font-weight:700">' + esc(c.caption || '') + '</div>'
       + (imgs.length > 1 ? '<div style="position:absolute;right:10px;top:10px;display:flex;gap:6px">' + imgs.map((_, k) => '<span style="width:9px;height:9px;border-radius:50%;background:' + (k === i ? '#e8c766' : 'rgba(255,255,255,.6)') + '"></span>').join('') + '</div>' : '')
       + '</div>';
@@ -1083,7 +1083,7 @@ async function loadMyCover(st) {
   if (!key) { box.innerHTML = cardBtn; if (canCard) document.getElementById('my-card-btn').addEventListener('click', () => showIdCard({ name: st.name, id: st.id, pin: null, course: st.course || '' })); return; }
   let cover = '';
   try { const sn = await getDoc(doc(db, 'profileMedia', key)); if (sn.exists()) cover = sn.data().cover || ''; } catch (e) {}
-  box.innerHTML = (cover ? '<div style="position:relative;border-radius:16px;overflow:hidden;margin-bottom:14px;background:#0b1f4d;"><img src="' + esc(cover) + '" alt="" style="display:block;width:100%;height:auto;max-height:none;object-fit:contain"></div>' : '')
+  box.innerHTML = (cover ? '<div style="position:relative;border-radius:16px;overflow:hidden;margin-bottom:14px;background:#0b1f4d;"><img src="' + esc(cover) + '" alt="" style="display:block;width:100%;height:210px;object-fit:contain;background:#0b1f4d"></div>' : '')
     + cardBtn + '<label style="display:inline-block;margin:0 0 14px;padding:8px 14px;border-radius:10px;background:#fff;border:1px solid #e3d9c4;color:#0b1f4d;font-weight:700;cursor:pointer;font-size:14px;">🖼️ ' + (cover ? 'Change my cover' : 'Add my cover photo') + '<input type="file" accept="image/*" id="cover-in" style="display:none"></label>';
   if (canCard) document.getElementById('my-card-btn').addEventListener('click', () => showIdCard({ name: st.name, id: st.id, pin: null, course: st.course || '' }));
   const inp = document.getElementById('cover-in');

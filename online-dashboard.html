@@ -448,6 +448,21 @@ async function signIn(ev) {
   } finally { btn.disabled = false; btn.textContent = 'Sign in · ចូល'; }
 }
 
+// Lesson viewer: shows the lesson inside the student dashboard with a Back button
+function openLessonViewer(url, title) {
+  const old = document.getElementById('lesson-viewer');
+  if (old) old.remove();
+  const wrap = document.createElement('div');
+  wrap.id = 'lesson-viewer';
+  wrap.setAttribute('style', 'position:fixed;inset:0;z-index:9999;background:#f5f1e8;display:flex;flex-direction:column;');
+  wrap.innerHTML = '<div style="display:flex;align-items:center;gap:12px;padding:10px 14px;background:#0b1f4d;color:#fff;flex:0 0 auto;">'
+    + '<button type="button" id="lv-back" style="background:#e8c766;color:#0b1f4d;border:0;border-radius:8px;padding:9px 16px;font-weight:800;cursor:pointer;font-size:15px;">← Back</button>'
+    + '<span style="font-weight:700;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + esc(title || 'Lesson') + '</span></div>'
+    + '<iframe title="Lesson" src="' + esc(url) + '" style="flex:1 1 auto;width:100%;border:0;background:#fff;"></iframe>';
+  document.body.appendChild(wrap);
+  document.getElementById('lv-back').addEventListener('click', () => wrap.remove());
+}
+
 function lessonLink(course, n) {
   const base = LESSON_APPS[course];
   const st = JSON.parse(sessionStorage.getItem(SESSION) || '{}');
@@ -496,6 +511,7 @@ function showDashboard(st) {
   else {
     const n = (next === -1 ? units.length - 1 : next) + 1;
     cont.href = lessonLink(st.course, n);
+    cont.addEventListener('click', (e) => { if (cont.getAttribute('href') && cont.getAttribute('href').indexOf('github.io') !== -1) { e.preventDefault(); openLessonViewer(cont.getAttribute('href'), $('d-continue-title') ? $('d-continue-title').textContent : ''); } });
     $('d-continue-title').textContent = 'Unit ' + n + ' · ' + units[n - 1];
     $('d-continue-sub').textContent = next === -1 ? 'All units finished — review any unit' : 'Pick up where you left off';
     cont.onclick = () => markOpened(n);
@@ -517,6 +533,7 @@ function showDashboard(st) {
         + '<span class="n">Unit ' + n + (state ? ' · ' + state : '') + '</span><span class="t">' + esc(t) + '</span></a>';
     }).join('');
     grid.querySelectorAll('a[href]').forEach((a) => a.addEventListener('click', () => markOpened(Number(a.dataset.n))));
+    grid.querySelectorAll('a[href]').forEach((a) => a.addEventListener('click', (e) => { e.preventDefault(); openLessonViewer(a.getAttribute('href'), a.querySelector('.t') ? a.querySelector('.t').textContent : ''); }));
   }
   function markOpened(n) { const o = store.get(openKey, []); if (!o.includes(n)) { o.push(n); store.set(openKey, o); } }
 }

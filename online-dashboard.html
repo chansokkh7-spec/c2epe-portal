@@ -219,9 +219,6 @@ main{padding:14px 14px 30px;gap:14px}
       <aside class="side">
         <section class="box" id="sf-pay-box"><h2>💳 Payments waiting</h2><div id="sf-pay"></div></section>
         <section class="box" id="sf-trial-box"><h2>🆓 Free trials</h2><div id="sf-trials"></div></section>
-        <section class="box" id="sf-price-box"><h2>💰 Tuition prices</h2><p>Prices, plans (1 · 3 · 6 · 12 months), admission and exam fees, and the province discount are set in the School Portal.</p>
-          <p style="font-size:12px;color:var(--muted);margin-top:6px">Portal → sign in as Admin → ☰ <b>Tools</b> → <b>💰 Tuition Pricing</b></p>
-          <a class="btn btn-gold" href="index.html#tuition-pricing" style="display:flex;align-items:center;justify-content:center;text-decoration:none">Open Tuition Pricing</a></section>
         <section class="box"><h2>📚 Lessons (all units open)</h2><div id="sf-lessons"></div></section>
         <section class="box"><h2>📹 Live class &amp; chat</h2><p>Teach live and message students in the Digital Hub.</p><a class="btn btn-navy" id="hub-link-4" href="digital-hub.html" style="display:flex;align-items:center;justify-content:center;text-decoration:none">Open Digital Hub</a></section>
       </aside>
@@ -307,7 +304,6 @@ main{padding:14px 14px 30px;gap:14px}
       <label class="field sm">Parent's name *<input id="ap-parent" required maxlength="80" autocomplete="name"></label>
       <label class="field sm">Phone / Telegram *<input id="ap-phone" required maxlength="30" inputmode="tel" autocomplete="tel"></label>
       <label class="field sm">Email<input id="ap-email" type="email" maxlength="80" autocomplete="email"></label>
-      <label class="field">Province / city * · ខេត្ត/ក្រុង<select id="ap-prov" required><option value="">— choose —</option><option>Phnom Penh</option><option>Banteay Meanchey</option><option>Battambang</option><option>Kampong Cham</option><option>Kampong Chhnang</option><option>Kampong Speu</option><option>Kampong Thom</option><option>Kampot</option><option>Kandal</option><option>Kep</option><option>Koh Kong</option><option>Kratie</option><option>Mondulkiri</option><option>Oddar Meanchey</option><option>Pailin</option><option>Preah Sihanouk</option><option>Preah Vihear</option><option>Prey Veng</option><option>Pursat</option><option>Ratanakiri</option><option>Siem Reap</option><option>Stung Treng</option><option>Svay Rieng</option><option>Takeo</option><option>Tbong Khmum</option><option>Outside Cambodia</option></select></label>
     </div>
     <label class="field">Note (optional)<textarea id="ap-note" rows="2" maxlength="400" placeholder="Best time to call, questions…"></textarea></label>
     <div style="display:flex;gap:10px;flex-wrap:wrap">
@@ -380,23 +376,13 @@ main{padding:14px 14px 30px;gap:14px}
 const HUB_URL = 'digital-hub.html';      // where classroom students, live class and chat live
 // One lesson app per online course. Each link opens a unit with ?unit=N. Leave '' until the app is uploaded.
 const LESSON_APPS = {
-  'Online K0': 'Online-K0-app.html', 'Online K1': 'Online-K1-app.html', 'Online K2': 'Online-K2-app.html', 'Online K3': 'Online-K3-app.html',
-  'Online Starters': 'Online-Starters-app.html', 'Online Movers': 'Online-Movers-app.html', 'Online Flyers': 'Online-Flyers-app.html',
-  'Online Beginner': 'Online-Beginner-app.html', 'Online Pre-Intermediate': 'Online-Pre-Intermediate-app.html', 'Online Intermediate': 'Online-Intermediate-app.html', 'Online Upper-Intermediate': 'Online-Upper-Intermediate-app.html',
-  'Online Advanced': 'Online-Advanced-app.html', 'Online Proficiency': 'Online-Proficiency-app.html'
+  'Online K0': 'Online-K0-app.html', 'Online K1': 'Online-K1-app.html', 'Online K2': 'Online-K2-app.html', 'Online K3': '',
+  'Online Starters': '', 'Online Movers': '', 'Online Flyers': '',
+  'Online Beginner': '', 'Online Pre-Intermediate': '', 'Online Intermediate': '', 'Online Upper-Intermediate': '',
+  'Online Advanced': '', 'Online Proficiency': ''
 };
 // Unit titles per course (Online K0 is written; others appear when their lessons are ready)
 const UNITS = {
-  'Online Proficiency': ["The Nature of Truth", "Power and Legitimacy", "Language as Power", "The Ethics of Wealth", "Consciousness and AI", "Literature and Society", "The Anthropocene", "Global Governance", "The Psychology of Decision-Making", "Colonialism and Its Legacies", "Medicine and the Future", "Art, Value and Meaning", "Economics of the Future", "Freedom and Its Limits", "Science and Society", "Religion and Modernity", "Urban Inequality", "Communication in the Digital Age", "War, Peace and Memory", "The Future of Education", "Identity and Belonging", "Justice Across Generations", "Translation and Meaning", "The Body and Technology", "Cities, Ruins and Time", "Markets and Morality", "Silence and Communication", "Risk Society", "Philosophy of Education", "Heritage of the Khmer World", "Information, Knowledge and Wisdom", "Nature and the Sacred", "Humour, Irony and Satire", "Ethics of Care", "Utopias and Dystopias", "Persuasion in Politics", "Ecology of the Mekong", "The Self in Philosophy", "Global Economy and Development", "Migration and Belonging (Advanced)", "Food, Culture and Identity", "The Ethics of Journalism", "Cities and Climate Adaptation", "Genius and Creativity", "Law, Morality and Conscience", "Language Change", "Wealth, Work and Leisure", "Biodiversity and Extinction", "Leadership and Ethics", "Music, Emotion and Society", "Ageing, Death and Meaning", "Technology, Power and Control", "Diplomacy and Small States", "Fiction, Truth and Empathy", "Cities of the Future (Speculative)", "Global Health Ethics", "Wisdom Traditions", "The Future of Language Learning", "Peace and Nonviolence", "Proficiency Champion!"],
-  'Online Advanced': ["Language and Thought", "Identity in a Globalised World", "The Ethics of AI", "Leadership", "Behavioural Economics", "Urban Futures", "Medical Ethics", "Creativity and Innovation", "Climate Justice", "The Attention Economy", "Education Reform", "Migration", "Science Communication", "Art and Society", "Corporate Power", "Happiness and Wellbeing", "Food Systems", "Water and Conflict", "Cybersecurity", "Gender and Equality", "Philosophy of Mind", "Global Health", "Democracy and Participation", "The Future of Cities in Asia", "Space Exploration", "Language Endangerment", "Ethical Consumption", "Sports and Ethics", "Memory and History", "Negotiation and Diplomacy", "Ocean Futures", "Work and Meaning", "Trust and Institutions", "The Science of Learning", "Ageing Societies", "Misinformation and Society", "Architecture and Space", "Risk and Uncertainty", "Global Trade", "Human Rights", "Biotechnology", "Cultural Heritage and Tourism", "Energy Transition", "Rhetoric and Public Speaking", "Poverty and Development", "Privacy and Surveillance States", "Psychology of Persuasion", "Inequality", "Innovation in Agriculture", "Media Ownership", "Mental Health in Society", "The Sharing Economy", "Justice and Punishment", "Science and Belief", "Global Cities and Culture", "Technology and Employment", "Communication Across Cultures", "Environmental Law", "Leadership in Crisis", "Advanced Champion!"],
-  'Online Upper-Intermediate': ["Making Connections", "Personality and Character", "Memorable Journeys", "Food for Thought", "Mind and Body", "The Digital Revolution", "Career Moves", "Urban Challenges", "Consumer Society", "Media and Truth", "Climate Action", "Learning for Life", "The Art of Persuasion", "Money Matters", "Heritage and Identity", "Sport and Society", "Law and Order", "Breakthroughs", "Home and Lifestyle", "Social Responsibility", "Workplace Communication", "Creativity and the Arts", "Health Systems", "Entrepreneurship", "Transport of the Future", "Sustainable Tourism", "Privacy in the Digital Age", "Emotional Intelligence", "Disaster and Response", "Global Citizenship", "Image and Influence", "Language and Culture", "The Future of Work", "Success and Failure", "Upper-Intermediate Champion!"],
-  'Online Intermediate': ["First Impressions", "Work-Life Balance", "Travel Tales", "Food Culture", "Health and Wellbeing", "Living with Technology", "Career Paths", "City Life", "Smart Shopping", "News and Media", "Protecting the Environment", "Education Then and Now", "Communication Skills", "Managing Money", "Traditions and Festivals", "Sport and Competition", "Crime and Safety", "Science and Innovation", "Finding a Home", "Making a Difference", "Excellent Service", "Arts and Entertainment", "Health Care", "Starting a Business", "Getting Around", "Tourism in Cambodia", "Online Life and Privacy", "Emotions and Regrets", "Natural Disasters", "Global Issues", "Style and Identity", "Learning Languages", "The Future of Work", "Goals and Achievements", "Intermediate Champion!"],
-  'Online Pre-Intermediate': ["Getting to Know You", "Working Life", "Applying for a Job", "Education and Studying", "Home Sweet Home", "Cooking at Home", "How Much and How Many?", "Healthy Lifestyle", "Money and Banking", "Shopping and Complaints", "Getting to Work", "Travel Experiences", "Have You Done It Yet?", "When I Was Young", "The News", "Entertainment", "Sports and Games", "Relationships", "Celebrations", "Business in Cambodia", "On the Phone", "Accidents and Emergencies", "Crime and the Law", "Nature and Wildlife", "Science and Discoveries", "The Future", "Helping Others", "Cities of the World", "Pre-Intermediate Champion!"],
-  'Online Beginner': ["Nice to Meet You", "Countries and Nationalities", "Filling in a Form", "My Room", "A Teenager's Day", "Free Time", "At the Café", "Shopping for Clothes", "Numbers and Prices", "Where I Live", "Around Town", "Travelling Around", "Seasons in Cambodia", "Jobs", "Family and Relationships", "Describing People", "At the Doctor's", "My Life Story", "Holidays", "Phones and Social Media", "Sport and Fitness", "What Can You Do?", "Music and Films", "Plans", "Life in Cambodia", "Signs and Rules", "Comparing Places", "Emails and Messages", "Beginner Champion!"],
-  'Online Flyers': ["A New School Year", "Have You Ever...?", "What Were You Doing?", "Future Jobs", "Space Adventure", "Endangered Animals", "Rivers and Lakes", "Inventions That Changed the World", "Too and Enough", "What Will Happen If...?", "People Who Help Us", "Cambodian History", "Shopping Online", "Making Things", "Festivals of the World", "How Does It Feel?", "At the Hospital", "Weather Forecast", "Camping Trip", "The Big Tournament", "Our Planet", "Delicious Cambodia", "Finding the Way", "Music and Art", "The Mystery of the Missing Cake", "Money and Saving", "Keeping in Touch", "Survival Skills", "Flyers Champion!"],
-  'Online Movers': ["All About Me", "School Subjects", "Comparing Things", "What's the Weather Like?", "Last Weekend", "A Day Out", "In the City", "In the Countryside", "Get Fit!", "Animal Homes", "Under the Sea", "How Do You Do It?", "Cambodian Fruit and Vegetables", "Shops and Money", "School Rules", "Holiday Time", "Plans for the Weekend", "From Head to Toe", "Where People Work", "Wild Weather", "Transport Then and Now", "Healthy Choices", "Amazing Cambodia", "What Are They Like?", "Science Experiments", "Technology Today", "Stories and Books", "Our Community", "Movers Champion!"],
-  'Online Starters': ["Classroom English", "My Pencil Case", "My Big Family", "Helping at Home", "Move and Play", "Food Around the World", "Grandma's Kitchen", "Looking After Pets", "Animals of Cambodia", "Minibeasts", "What's It Made Of?", "Hobbies", "A Day at the Park", "Numbers to 100", "Tick Tock, What's the Time?", "Months of the Year", "My Morning", "At the Shopping Centre", "Getting Around", "Our Beautiful World", "Sports Club", "Music Time", "People at Work", "Feeling Unwell", "Khmer Traditions", "Being a Good Friend", "Gadgets", "Fairy Tale Land", "Starters Champion!"],
-  'Online K3': ["Back to School", "Weather Report", "Reading a Map", "Ancient Angkor", "How Plants Grow", "Animal Groups", "Life Cycles", "The Water Cycle", "Shopping List", "Measuring", "Maths Fun", "Yesterday and Tomorrow", "Great Inventions", "Energy at Home", "Keep It Clean", "Ocean Explorers", "Our Solar System", "Food Groups", "Sports Day", "Big Feelings", "Arts and Crafts", "Show Time", "Village Life", "Thinking Skills", "Countries of the World", "Stay Safe", "Safe Online", "Writing Stories", "Ready for Primary!"],
   'Online K2': ["Off to School", "Rooms in a House", "Herbs and Spices", "Under the Sea", "How Does It Feel?", "Nature Walk", "3D Shapes", "Telling the Time", "People Who Help", "At the Airport", "Counting by Tens", "Money and Saving", "Rice Farm", "Inside My Body", "Healthy Habits", "Amazing Places", "Orchestra", "Khmer Food", "Ways to Travel", "Let's Play Sports", "Clothes for All Weather", "My Weekend", "Bigger and Smaller", "Around Town", "Beautiful Cambodia", "Being a Good Friend", "Science Fun", "Computer Time", "Ready for K3!"],
   'Online K1': ["My Morning", "Around My House", "Fruit Salad", "Market Day", "More Colours", "Jungle Friends", "Sky and Weather", "How Do You Feel?", "Playground Games", "Little Helpers", "Counting to 18", "Patterns", "Birds", "Feeling Sick", "Building Things", "Into Space", "Let's Cook", "Ice Cream Shop", "Dinosaurs", "Fairy Tales", "Hobbies", "Where Is It?", "Throw and Catch", "Accessories", "Cambodian Festivals", "Kind Manners", "Our Planet", "Finding the Way", "Ready for K2!"],
   'Online K0': ['Hello, Friends!','My Room','Bath Time','Yummy Snacks','Farm Babies','Bugs in the Garden','Huge and Little','Pretend Play','Sounds','Up and Down','At the Beach','Vegetables','Birthday Party','Rainy Day','Things That Go','Night Sky','My Garden','Breakfast Time','At the Zoo','Cleaning Up','Music Fun','Opposites','Silly Faces','Winter Fun','Picnic Day','Body Moves','Pond Life','Camping','Hooray! Well Done!']
@@ -612,12 +598,54 @@ function courseForLevel(lv) {
 const trialStore = { get() { return store.get(TRIAL_KEY, null); }, set(v) { store.set(TRIAL_KEY, v); }, clear() { try { localStorage.removeItem(TRIAL_KEY); } catch (e) {} } };
 let reg = null;   // the registration in progress
 
+// ── Student ID + PIN reserved at registration, shown once on a student card ──
+async function newReservedId(){
+  for (let i = 0; i < 20; i++) {
+    const a = new Uint32Array(1); crypto.getRandomValues(a);
+    const id = '9' + String(100000 + (a[0] % 900000));
+    const snap = await getDocs(query(collection(db, 'students'), where('studentId', '==', id), limit(1)));
+    if (snap.empty) return id;
+  }
+  throw new Error('Could not reserve a Student ID');
+}
+function newReservedPin(){ const a = new Uint32Array(1); crypto.getRandomValues(a); return String(1000 + (a[0] % 9000)); }
+function cardHTML(c){
+  return "<div style='background:linear-gradient(135deg,#0b1a3b,#14295a);border:2px solid #d6aa4c;border-radius:18px;padding:18px;color:#fff;font-family:Arial,sans-serif'>"
+    + "<div style='font-weight:800;color:#d6aa4c;font-size:1.05rem'>C2-EPE Digital School</div>"
+    + "<div style='font-size:.72rem;color:#cfd6ea;margin-top:2px'>STUDENT CARD · ONLINE</div>"
+    + "<div style='margin-top:14px;font-size:1.25rem;font-weight:800'>" + esc(c.name) + "</div>"
+    + "<div style='display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px'>"
+    + "<div><div style='font-size:.68rem;color:#cfd6ea'>STUDENT ID</div><div style='font-size:1.3rem;font-weight:800;letter-spacing:2px;color:#FFD700'>" + esc(c.id) + "</div></div>"
+    + "<div><div style='font-size:.68rem;color:#cfd6ea'>PIN</div><div style='font-size:1.3rem;font-weight:800;letter-spacing:2px;color:#FFD700'>" + esc(c.pin) + "</div></div>"
+    + "</div>"
+    + "<div style='margin-top:12px;font-size:.8rem;color:#e6ebf7'>Course: " + esc(c.course) + "</div>"
+    + "<div style='margin-top:4px;font-size:.7rem;color:#9fb0d6'>Issued " + new Date().toISOString().slice(0, 10) + "</div></div>";
+}
+function printIdCard(c){
+  const w = window.open('', '_blank');
+  if (!w) { alert('Please allow pop-ups to download the card.'); return; }
+  w.document.write("<!doctype html><html><head><meta charset='utf-8'><title>Student Card</title></head><body style='margin:0;padding:24px;background:#fff'>" + cardHTML(c) + "<script>window.onload=function(){window.print();}<\/script></body></html>");
+  w.document.close();
+}
+function showIdCard(c){
+  return new Promise(function(resolve){
+    const old = document.getElementById('idcard-ov'); if (old) old.remove();
+    const ov = document.createElement('div'); ov.id = 'idcard-ov';
+    ov.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:99999;display:flex;align-items:center;justify-content:center;padding:16px';
+    ov.innerHTML = "<div style='max-width:380px;width:100%'>" + cardHTML(c)
+      + "<div style='display:flex;gap:8px;margin-top:12px'><button id='idc-print' style='flex:1;padding:10px;border:none;border-radius:10px;background:#FFD700;color:#000080;font-weight:800;cursor:pointer'>⬇️ Download card (PDF)</button><button id='idc-ok' style='flex:1;padding:10px;border:none;border-radius:10px;background:#fff;color:#000080;font-weight:800;cursor:pointer'>Continue ▶</button></div>"
+      + "<div style='color:#fff;font-size:.78rem;text-align:center;margin-top:8px'>Save this card now. The PIN is shown here.</div></div>";
+    document.body.appendChild(ov);
+    document.getElementById('idc-print').onclick = function(){ printIdCard(c); };
+    document.getElementById('idc-ok').onclick = function(){ ov.remove(); resolve(); };
+  });
+}
 // step 1 · the registration form (replaces the simple application)
 $('ap-form').addEventListener('submit', async (ev) => {
   ev.preventDefault(); ev.stopImmediatePropagation();
   const err = $('ap-err'); err.style.display = 'none';
   const v = (id) => $(id).value.trim();
-  const miss = [['ap-en', "child's name"], ['ap-dob', 'date of birth'], ['ap-parent', "parent's name"], ['ap-phone', 'phone / Telegram'], ['ap-prov', 'province / city']].filter(([id]) => !v(id));
+  const miss = [['ap-en', "child's name"], ['ap-dob', 'date of birth'], ['ap-parent', "parent's name"], ['ap-phone', 'phone / Telegram']].filter(([id]) => !v(id));
   if (miss.length) { err.textContent = 'Please fill in: ' + miss.map((m) => m[1]).join(', ') + '.'; err.style.display = 'block'; $(miss[0][0]).focus(); return; }
   if (!/^[+0-9 ()-]{8,20}$/.test(v('ap-phone'))) { err.textContent = 'Please enter a phone number we can call or message on Telegram.'; err.style.display = 'block'; $('ap-phone').focus(); return; }
   const age = ageFrom(v('ap-dob'));
@@ -626,13 +654,16 @@ $('ap-form').addEventListener('submit', async (ev) => {
   try {
     const secret = randomSecret();
     const resultKey = await sha('result:' + secret), trialKey = await sha('trial:' + secret);
+    // reserve a Student ID and PIN now, so the family gets them at once (the office uses the same ones later)
+    const reservedStudentId = await newReservedId(), reservedPin = newReservedPin();
     const data = { childNameEn: v('ap-en'), childNameKm: v('ap-km'), dob: v('ap-dob'), gender: $('ap-gender').value,
-      parentName: v('ap-parent'), parentPhone: v('ap-phone'), parentEmail: v('ap-email'), province: v('ap-prov'),
+      parentName: v('ap-parent'), parentPhone: v('ap-phone'), parentEmail: v('ap-email'),
       notes: '💻 ONLINE self-registration (7-day trial)' + (v('ap-note') ? ' · ' + v('ap-note') : ''),
-      status: 'pending', studyMode: 'online', levelApplied: 'Online (level test)', onlineCourse: '', resultKey, submittedAt: new Date().toISOString() };
+      status: 'pending', studyMode: 'online', levelApplied: 'Online (level test)', onlineCourse: '', resultKey, reservedStudentId, reservedPin, submittedAt: new Date().toISOString() };
     const ref = await addDoc(collection(db, 'applications'), data);
-    reg = { appId: ref.id, secret, resultKey, trialKey, name: data.childNameEn, age, province: v('ap-prov') };
+    reg = { appId: ref.id, secret, resultKey, trialKey, name: data.childNameEn, age };
     closeModal('apply-modal');
+    await showIdCard({ name: data.childNameEn, id: reservedStudentId, pin: reservedPin, course: age <= 6 ? 'Online K' + Math.max(0, Math.min(3, age - 3)) : 'Level test (after the test)' });
     if (age <= 6) {                        // kindergarten: course by age, no test
       const course = 'Online K' + Math.max(0, Math.min(3, age - 3));
       showResult('Kindergarten (age ' + age + ')', course);
@@ -684,7 +715,7 @@ $('rs-start').addEventListener('click', async () => {
   const btn = $('rs-start'); btn.disabled = true; btn.textContent = 'Starting…';
   try {
     await setDoc(doc(db, 'trials', reg.trialKey), { appId: reg.appId, name: reg.name, course: reg.course, level: reg.level, maxUnit: TRIAL_UNITS, startedAt: serverTimestamp() });
-    const t = { appId: reg.appId, secret: reg.secret, resultKey: reg.resultKey, trialKey: reg.trialKey, name: reg.name, course: reg.course, level: reg.level, province: reg.province || '', startedAt: new Date().toISOString() };
+    const t = { appId: reg.appId, secret: reg.secret, resultKey: reg.resultKey, trialKey: reg.trialKey, name: reg.name, course: reg.course, level: reg.level, startedAt: new Date().toISOString() };
     trialStore.set(t); closeModal('rs-modal'); openTrial(t);
   } catch (e) { console.error(e); $('rs-err').textContent = 'Could not start the trial. Please try again.'; $('rs-err').style.display = 'block'; }
   finally { btn.disabled = false; btn.textContent = '▶ Start my free trial'; }
@@ -753,21 +784,18 @@ $('ap-form').addEventListener('submit', async (ev) => {
 async function loadTrialPay(st) {
   const box = $('pay-list'), t = trialStore.get();
   let pr = null; try { const sn = await getDoc(doc(db, 'settings', 'tuitionPricing')); pr = sn.exists() ? sn.data() : null; } catch (e) {}
-  const tr0 = trialStore.get() || {}, zone = tr0.province && tr0.province !== 'Phnom Penh' ? 'province' : 'pp';
-  const disc = zone === 'province' && pr && +pr.provinceDiscount > 0 && (pr.provinceOnline !== false) ? +pr.provinceDiscount : 0;
-  const p0 = ((pr && pr.prices) || {})[st.course] || {}, p = {};
-  Object.keys(p0).forEach((k) => { const v = p0[k]; p[k] = typeof v === 'number' && disc && (/^\d+$/.test(k) || pr.provinceFees) ? Math.round(v * (100 - disc)) / 100 : v; });
+  const p = ((pr && pr.prices) || {})[st.course] || {};
   const plans = [[1, '1 month'], [3, '3 months'], [6, '6 months'], [12, '1 year']].filter(([m]) => p[m] > 0);
   if (!plans.length) { box.innerHTML = '<p style="margin:0">To continue after the trial, please contact the Front Desk (prices for ' + esc(st.course) + ' are not set yet).</p>'; return; }
   const extras = (p.admission > 0 ? [{ kind: 'admission', name: 'Admission fee', desc: 'One time', amount: Number(p.admission) }] : [])
     .concat(p.exam > 0 ? [{ kind: 'exam', name: 'Yearly exam fee', desc: 'This school year', amount: Number(p.exam) }] : []);
-  box.innerHTML = '<p style="margin:0 0 8px">' + (st.ended ? '⏰ <b>Your free trial has ended.</b> ' : '') + 'Choose a plan to unlock every unit:' + (disc ? ' <span class="pill p-ok">🌾 Province rate −' + disc + '%</span>' : '') + '</p>'
+  box.innerHTML = '<p style="margin:0 0 8px">' + (st.ended ? '⏰ <b>Your free trial has ended.</b> ' : '') + 'Choose a plan to unlock every unit:</p>'
     + plans.map(([m, label]) => '<div class="fee"><div><b>' + label + '</b><br><span style="font-size:13px;color:var(--muted)">' + money(p[m])
       + (extras.length ? ' + ' + extras.map((x) => x.name.toLowerCase() + ' ' + money(x.amount)).join(' + ') : '') + '</span></div>'
       + '<div style="text-align:right"><b style="font-size:18px">' + money(p[m] + extras.reduce((a, x) => a + x.amount, 0)) + '</b><br><button class="btn btn-gold" data-plan="' + m + '" type="button" style="min-height:40px;margin-top:6px">Pay now</button></div></div>').join('');
   box.querySelectorAll('[data-plan]').forEach((b) => b.addEventListener('click', () => {
     const m = Number(b.dataset.plan), label = plans.find((x) => x[0] === m)[1];
-    const lines = [{ kind: 'tuition', name: 'Tuition — ' + st.course, desc: label + (disc ? ' · 🌾 Province rate −' + disc + '%' : ''), amount: Number(p[m]), months: m }].concat(extras);
+    const lines = [{ kind: 'tuition', name: 'Tuition — ' + st.course, desc: label, amount: Number(p[m]), months: m }].concat(extras);
     const total = lines.reduce((a, x) => a + x.amount, 0);
     openPay({ id: '', type: 'Tuition — ' + st.course + ' · ' + label, due: total, cls: st.course, trialPlan: { months: m, lines } });
   }));
@@ -815,7 +843,7 @@ $('pm-form').addEventListener('submit', async (ev) => {
     const tr = payFee.trialPlan ? trialStore.get() : null;
     if (tr) {
       await addDoc(collection(db, 'paymentClaims'), {
-        kind: 'online-apply', appId: tr.appId, resultKey: tr.resultKey, studentId: '', studentName: tr.name, cls: tr.course, level: tr.level || '', province: tr.province || '', priceZone: tr.province && tr.province !== 'Phnom Penh' ? 'province' : 'pp',
+        kind: 'online-apply', appId: tr.appId, resultKey: tr.resultKey, studentId: '', studentName: tr.name, cls: tr.course, level: tr.level || '',
         feeType: payFee.type, amount: Math.round(payFee.due * 100) / 100, months: payFee.trialPlan.months, lines: payFee.trialPlan.lines,
         bank: (payBanks[payBank] || {}).bankName || '', reference: ref, status: 'pending', claimedAt: new Date().toISOString(), source: 'online-dashboard'
       });
@@ -880,7 +908,7 @@ async function openStaff(user) {
   staff = { user, role, name, courses: role === 'admin' ? ALL_ONLINE : courses };
   $('signin').classList.add('hidden'); $('dash').classList.add('hidden'); $('staff').classList.remove('hidden');
   $('sf-role').textContent = role === 'admin' ? 'ADMIN' : 'TEACHER'; $('sf-name').textContent = '👋 ' + name;
-  $('sf-pay-box').classList.toggle('hidden', role !== 'admin'); $('sf-trial-box').classList.toggle('hidden', role !== 'admin'); $('sf-price-box').classList.toggle('hidden', role !== 'admin');
+  $('sf-pay-box').classList.toggle('hidden', role !== 'admin'); $('sf-trial-box').classList.toggle('hidden', role !== 'admin');
   $('sf-q').value = ''; $('sf-status').value = '';
   $('sf-course').innerHTML = '<option value="">All my courses</option>' + staff.courses.map((c) => '<option>' + esc(c) + '</option>').join('');
   $('sf-lessons').innerHTML = staff.courses.filter((c) => LESSON_APPS[c]).map((c) => '<a class="btn btn-line" style="display:flex;align-items:center;justify-content:center;text-decoration:none;margin-top:8px" target="_blank" rel="noopener" href="' + esc(LESSON_APPS[c]) + '">📘 ' + esc(c) + '</a>').join('')

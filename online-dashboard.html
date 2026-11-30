@@ -412,6 +412,8 @@ const store = {
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
 };
 ['hub-link-1', 'hub-link-2', 'hub-link-4'].forEach((id) => { $(id).href = HUB_URL; });
+// the live class button opens the Digital Hub inside this page, so the Back button returns to the dashboard
+$('hub-link-2').addEventListener('click', (e) => { e.preventDefault(); openLessonViewer(HUB_URL, 'Live class & chat · C2-EPE Digital Hub'); });
 
 async function pinKey(studentId, pin) {
   const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(String(studentId).toUpperCase() + ':' + String(pin)));
@@ -538,7 +540,7 @@ function showDashboard(st) {
   else {
     const n = (next === -1 ? units.length - 1 : next) + 1;
     cont.href = lessonLink(st.course, n);
-    cont.addEventListener('click', (e) => { if (cont.getAttribute('href') && cont.getAttribute('href').indexOf('github.io') !== -1) { e.preventDefault(); openLessonViewer(cont.getAttribute('href'), $('d-continue-title') ? $('d-continue-title').textContent : ''); } });
+    cont.addEventListener('click', (e) => { if (cont.getAttribute('href') && (cont.getAttribute('href').indexOf('github.io') !== -1 || cont.getAttribute('href') === HUB_URL)) { e.preventDefault(); openLessonViewer(cont.getAttribute('href'), $('d-continue-title') ? $('d-continue-title').textContent : ''); } });
     $('d-continue-title').textContent = 'Unit ' + n + ' · ' + units[n - 1];
     $('d-continue-sub').textContent = next === -1 ? 'All units finished — review any unit' : 'Pick up where you left off';
     cont.onclick = () => markOpened(n);

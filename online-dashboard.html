@@ -800,7 +800,12 @@ async function loadTrialPay(st) {
   let pr = null; try { const sn = await getDoc(doc(db, 'settings', 'tuitionPricing')); pr = sn.exists() ? sn.data() : null; } catch (e) {}
   const p = ((pr && pr.prices) || {})[st.course] || {};
   const plans = [[1, '1 month'], [3, '3 months'], [6, '6 months'], [12, '1 year']].filter(([m]) => p[m] > 0);
-  if (!plans.length) { box.innerHTML = '<p style="margin:0">To continue after the trial, please contact the Front Desk (prices for ' + esc(st.course) + ' are not set yet).</p>'; return; }
+  if (!plans.length) {
+    box.innerHTML = '<p style="margin:0 0 10px">To continue after the trial, please contact the Front Desk (prices for ' + esc(st.course) + ' are not set yet).</p>'
+      + '<button class="btn btn-gold" id="pay-qr-btn" type="button" style="width:100%;min-height:42px">📱 Show KHQR to pay</button>';
+    $('pay-qr-btn').addEventListener('click', () => openQrOnly(st.course));
+    return;
+  }
   const extras = (p.admission > 0 ? [{ kind: 'admission', name: 'Admission fee', desc: 'One time', amount: Number(p.admission) }] : [])
     .concat(p.exam > 0 ? [{ kind: 'exam', name: 'Yearly exam fee', desc: 'This school year', amount: Number(p.exam) }] : []);
   box.innerHTML = '<p style="margin:0 0 8px">' + (st.ended ? '⏰ <b>Your free trial has ended.</b> ' : '') + 'Choose a plan to unlock every unit:</p>'
@@ -831,6 +836,12 @@ async function loadPayments(st) {
       + '<div style="text-align:right"><b style="font-size:18px">' + money(f.due) + '</b><br><button class="btn btn-gold" data-fee="' + esc(f.id) + '" type="button" style="min-height:40px;margin-top:6px">Pay now</button></div></div>').join('');
     box.querySelectorAll('[data-fee]').forEach((b) => b.addEventListener('click', () => openPay(fees.find((f) => f.id === b.dataset.fee))));
   } catch (e) { console.error(e); box.innerHTML = '<p style="margin:0;color:var(--muted)">Could not load fees. Please try again later.</p>'; }
+}
+// Show the KHQR payment code straight away (used when the course price is not set yet)
+async function openQrOnly(course) {
+  await openPay({ type: 'Tuition — ' + course, due: 0, cls: course });
+  $('pm-what').innerHTML = 'Tuition — ' + esc(course) + ' · <b>amount not set yet</b> — please ask the Front Desk for the amount.';
+  $('pm-ref').disabled = true; $('pm-send').disabled = true;
 }
 async function openPay(fee) {
   payFee = fee; if (!payStudent) payStudent = { id: '', name: '', course: fee.cls }; $('pm-err').style.display = 'none'; $('pm-ok').style.display = 'none'; $('pm-ref').value = ''; $('pm-ref').disabled = false; $('pm-send').disabled = false; $('pm-send').textContent = 'I have paid · ខ្ញុំបានបង់ហើយ';

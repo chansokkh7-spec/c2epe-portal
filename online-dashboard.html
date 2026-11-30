@@ -493,7 +493,9 @@ async function loadOwnerCover() {
   if (imgs.length > 1) ownerCoverTimer = setInterval(() => { i = (i + 1) % imgs.length; draw(); }, 5000);
 }
 
+let curSt = null; // the signed-in student, kept in memory (trial sessions are not saved to sessionStorage)
 function showDashboard(st) {
+  curSt = st;
   loadOwnerCover();
   $('signin').classList.add('hidden'); $('dash').classList.remove('hidden');
   const left = daysLeft(st.until);
@@ -1110,13 +1112,13 @@ function imageToData(file, maxSide, maxChars) {
   });
 }
 $('photo-in').addEventListener('change', async (ev) => {
-  const f = ev.target.files && ev.target.files[0], st = JSON.parse(sessionStorage.getItem(SESSION) || '{}'); ev.target.value = '';
+  const f = ev.target.files && ev.target.files[0], st = curSt || JSON.parse(sessionStorage.getItem(SESSION) || '{}'); ev.target.value = '';
   if (!f || !mediaKey(st)) return;
   const lbl = $('photo-lbl'); lbl.textContent = '…';
   try { const data = await photoToData(f);
     await setDoc(doc(db, 'profileMedia', mediaKey(st)), { photo: data, updatedAt: new Date().toISOString() }, { merge: true });
     paintAvatar(data); lbl.textContent = '📷';
-  } catch (e) { lbl.textContent = '📷'; alert('Could not save the photo. Please try again.'); }
+  } catch (e) { lbl.textContent = '📷'; console.error(e); alert('Could not save the photo. Please try again.'); }
 });
 
 // ---- install as an app ----

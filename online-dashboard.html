@@ -426,7 +426,7 @@ async function signIn(ev) {
   $('si-err').style.display = 'none';
   const id = $('si-id').value.trim().toUpperCase().replace(/\s+/g, '');
   const pin = $('si-pin').value.replace(/\D/g, '');
-  if (!/^(\d{6}|C2-EPE\d{4,})$/.test(id)) { showError('The Student ID is the 6-digit number from the school (e.g. 482916).'); return; }
+  if (!/^(\d{6,7}|C2-EPE\d{4,})$/.test(id)) { showError('The Student ID is the number from the school (e.g. 482916 or 9118723).'); return; }
   const btn = $('si-btn'); btn.disabled = true; btn.textContent = 'Checking…';
   try {
     const snap = await getDocs(query(collection(db, 'students'), where('studentId', '==', id), limit(1)));
@@ -1081,7 +1081,7 @@ async function loadMyCover(st) {
   let box = document.getElementById('my-cover');
   if (!box) { box = document.createElement('div'); box.id = 'my-cover'; main.prepend(box); }
   // enrolled students can open their student card again (PIN is only shown when the card is first issued)
-  const canCard = !st.trial && /^\d{6}$/.test(String(st.id || '').trim());
+  const canCard = !st.trial && /^\d{6,7}$/.test(String(st.id || '').trim());
   const cardBtn = canCard ? '<button type="button" id="my-card-btn" style="display:inline-block;margin:0 8px 14px 0;padding:8px 14px;border-radius:10px;background:#0b1f4d;border:0;color:#e8c766;font-weight:700;cursor:pointer;font-size:14px;">🪪 My Student Card</button>' : '';
   const key = mediaKey(st);
   if (!key) { box.innerHTML = cardBtn; if (canCard) document.getElementById('my-card-btn').addEventListener('click', () => showIdCard({ name: st.name, id: st.id, pin: null, course: st.course || '' })); return; }

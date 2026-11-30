@@ -469,14 +469,39 @@ function lessonLink(course, n) {
   return base ? base + (base.includes('?') ? '&' : '?') + 'unit=' + n + (st.id ? '&sid=' + encodeURIComponent(st.id) : '') + (st.trial ? '&trial=1' : '') : HUB_URL;
 }
 
+// Cover images set by the owner/leadership in the portal (settings/cover)
+let ownerCoverTimer = null;
+async function loadOwnerCover() {
+  const main = document.querySelector('#dash main'); if (!main) return;
+  let box = document.getElementById('owner-cover');
+  if (!box) { box = document.createElement('div'); box.id = 'owner-cover'; main.prepend(box); }
+  if (ownerCoverTimer) { clearInterval(ownerCoverTimer); ownerCoverTimer = null; }
+  let imgs = [];
+  try { const sn = await getDoc(doc(db, 'settings', 'cover')); imgs = (sn.exists() && Array.isArray(sn.data().images)) ? sn.data().images.filter((x) => x && x.url) : []; } catch (e) {}
+  if (!imgs.length) { box.innerHTML = ''; box.style.display = 'none'; return; }
+  box.style.display = 'block';
+  let i = 0;
+  const draw = () => {
+    const c = imgs[i];
+    box.innerHTML = '<div style="position:relative;border-radius:16px;overflow:hidden;margin-bottom:14px;background:#0b1f4d;">'
+      + '<img src="' + esc(c.url) + '" alt="" style="display:block;width:100%;max-height:260px;object-fit:cover">'
+      + '<div style="position:absolute;left:0;right:0;bottom:0;padding:10px 14px;background:linear-gradient(transparent,rgba(0,0,0,.6));color:#fff;font-weight:700">' + esc(c.caption || '') + '</div>'
+      + (imgs.length > 1 ? '<div style="position:absolute;right:10px;top:10px;display:flex;gap:6px">' + imgs.map((_, k) => '<span style="width:9px;height:9px;border-radius:50%;background:' + (k === i ? '#e8c766' : 'rgba(255,255,255,.6)') + '"></span>').join('') + '</div>' : '')
+      + '</div>';
+  };
+  draw();
+  if (imgs.length > 1) ownerCoverTimer = setInterval(() => { i = (i + 1) % imgs.length; draw(); }, 5000);
+}
+
 function showDashboard(st) {
+  loadOwnerCover();
   $('signin').classList.add('hidden'); $('dash').classList.remove('hidden');
   const left = daysLeft(st.until);
   const GRACE = 7, graceLeft = left !== null && left < 0 ? GRACE + left : null;   // 7 more days after the paid period
   const inGrace = !st.trial && graceLeft !== null && graceLeft >= 0;
   const ended = st.trial ? !!st.ended : (left !== null && graceLeft < 0);
   const initials = st.name.split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase();
-  $('d-avatar').textContent = initials; $('photo-wrap').style.display = st.docId && !st.trial ? 'flex' : 'none'; loadPhoto(st);
+  $('d-avatar').textContent = initials; $('photo-wrap').style.display = mediaKey(st) ? 'flex' : 'none'; loadPhoto(st); loadMyCover(st);
   $('d-name').textContent = st.name;
   $('d-meta').textContent = st.trial ? ('🆓 Free trial · ' + st.course + ' · Units 1–3 · ends ' + st.until) : ('Student ID ' + st.id + ' · ' + st.course + (st.until ? ' · Online until ' + st.until : ''));
 
@@ -624,16 +649,26 @@ async function newReservedId(){
 }
 function newReservedPin(){ const a = new Uint32Array(1); crypto.getRandomValues(a); return String(1000 + (a[0] % 9000)); }
 function cardHTML(c){
-  return "<div style='background:linear-gradient(135deg,#0b1a3b,#14295a);border:2px solid #d6aa4c;border-radius:18px;padding:18px;color:#fff;font-family:Arial,sans-serif'>"
-    + "<div style='font-weight:800;color:#d6aa4c;font-size:1.05rem'>C2-EPE Digital School</div>"
-    + "<div style='font-size:.72rem;color:#cfd6ea;margin-top:2px'>STUDENT CARD · ONLINE</div>"
-    + "<div style='margin-top:14px;font-size:1.25rem;font-weight:800'>" + esc(c.name) + "</div>"
-    + "<div style='display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px'>"
-    + "<div><div style='font-size:.68rem;color:#cfd6ea'>STUDENT ID</div><div style='font-size:1.3rem;font-weight:800;letter-spacing:2px;color:#FFD700'>" + esc(c.id) + "</div></div>"
-    + "<div><div style='font-size:.68rem;color:#cfd6ea'>PIN</div><div style='font-size:1.3rem;font-weight:800;letter-spacing:2px;color:#FFD700'>" + esc(c.pin) + "</div></div>"
+  // same look as the portal's student ID card (front side)
+  const brand = document.querySelector('.brand img');
+  const logo = brand ? brand.getAttribute('src') : '';
+  const date = new Date().toISOString().slice(0, 10);
+  const pinRow = c.pin ? "<div style='margin-top:8px;font-size:12px;color:#e8c84a;font-weight:700'>PIN: <span style='letter-spacing:2px;color:#FFD700'>" + esc(c.pin) + "</span></div>" : '';
+  return "<div style='width:260px;height:416px;border-radius:16px;overflow:hidden;position:relative;margin:0 auto;background:linear-gradient(170deg,#0d1e3d 0,#142347 55%,#1a2d56 100%);box-shadow:0 10px 40px rgba(0,0,0,.4);font-family:Arial,sans-serif;color:#fff'>"
+    + "<div style='height:98px;background:linear-gradient(135deg,#b8971e,#e8c84a,#b8971e);display:flex;align-items:center;padding:0 12px'>"
+    + (logo ? "<img src='" + esc(logo) + "' alt='' style='width:46px;height:46px;object-fit:contain;margin-right:8px'>" : '')
+    + "<div><div style='font-weight:800;color:#0d1e3d;font-size:14px;letter-spacing:.5px'>C2-EPE ACADEMY</div><div style='font-size:8px;color:#1a3060;font-weight:600;letter-spacing:.4px;margin-top:2px'>PREMIER INTERNATIONAL SMART SCHOOL</div></div></div>"
+    + "<div style='text-align:center;padding:0 14px'>"
+    + "<div style='width:86px;height:86px;border-radius:50%;border:3px solid #c9a227;margin:-26px auto 10px;background:#1a2d56;display:flex;align-items:center;justify-content:center;font-size:32px'>👤</div>"
+    + "<div style='font-weight:800;color:#f5d76e;font-size:15px;letter-spacing:.5px;line-height:1.25'>" + esc(c.name) + "</div>"
+    + "<div style='font-size:10px;color:#ccd8ef;letter-spacing:1.5px;margin:5px 0 8px'>" + esc(c.course) + "</div>"
+    + "<div style='font-size:9px;color:#e8c84a;font-weight:600'>ONLINE STUDENT</div>"
+    + "<div style='display:inline-block;margin-top:10px;font-size:12px;color:#dde6f5;font-weight:800;letter-spacing:2px;background:rgba(255,255,255,.08);padding:4px 14px;border-radius:10px;border:.5px solid rgba(200,160,40,.35)'>ID " + esc(c.id) + "</div>"
+    + pinRow
+    + "<div style='margin-top:8px;font-size:9px;color:#9fb0d6'>Issued " + date + "</div>"
     + "</div>"
-    + "<div style='margin-top:12px;font-size:.8rem;color:#e6ebf7'>Course: " + esc(c.course) + "</div>"
-    + "<div style='margin-top:4px;font-size:.7rem;color:#9fb0d6'>Issued " + new Date().toISOString().slice(0, 10) + "</div></div>";
+    + "<div style='position:absolute;left:0;right:0;bottom:0;background:linear-gradient(135deg,#b8971e,#e8c84a,#b8971e);padding:6px;text-align:center;font-size:8px;font-weight:700;color:#0d1e3d;letter-spacing:1px'>PREPARING TOMORROW'S GLOBAL LEADERS</div>"
+    + "</div>";
 }
 function printIdCard(c){
   const w = window.open('', '_blank');
@@ -743,7 +778,7 @@ async function openTrial(t) {
   let started = t.startedAt;
   try { const sn = await getDoc(doc(db, 'trials', t.trialKey)); if (sn.exists() && sn.data().startedAt && sn.data().startedAt.toDate) started = sn.data().startedAt.toDate().toISOString(); } catch (e) {}
   const ends = new Date(new Date(started).getTime() + TRIAL_DAYS * 86400000);
-  const st = { id: 'TRIAL', name: t.name, course: t.course, until: ends.toISOString().slice(0, 10), trial: true, ended: Date.now() > ends.getTime() };
+  const st = { id: 'TRIAL', name: t.name, course: t.course, until: ends.toISOString().slice(0, 10), trial: true, trialKey: t.trialKey || '', ended: Date.now() > ends.getTime() };
   showDashboard(st);
   if (trialPoll) clearInterval(trialPoll);
   trialPoll = setInterval(() => checkApproved(t), 20000);
@@ -1028,17 +1063,58 @@ function photoToData(file) {
   });
 }
 function paintAvatar(src) { const a = $('d-avatar'); if (src) { a.style.backgroundImage = 'url(' + src + ')'; a.style.backgroundSize = 'cover'; a.style.backgroundPosition = 'center'; a.dataset.txt = a.textContent; a.textContent = ''; } }
+// Where a student's own photo and cover are stored: enrolled students by docId, trial students by trialKey
+function mediaKey(st) { return st.docId || (st.trial && st.trialKey) || ''; }
 async function loadPhoto(st) {
-  const a = $('d-avatar'); a.style.backgroundImage = ''; 
-  if (!st.docId) return;
-  try { const sn = await getDoc(doc(db, 'studentProfiles', st.docId)); if (sn.exists() && sn.data().photo) paintAvatar(sn.data().photo); } catch (e) {}
+  const a = $('d-avatar'); a.style.backgroundImage = '';
+  const key = mediaKey(st); if (!key) return;
+  try { const sn = await getDoc(doc(db, 'profileMedia', key)); if (sn.exists() && sn.data().photo) { paintAvatar(sn.data().photo); return; } } catch (e) {}
+  if (st.docId) { try { const sn = await getDoc(doc(db, 'studentProfiles', st.docId)); if (sn.exists() && sn.data().photo) paintAvatar(sn.data().photo); } catch (e) {} }
+}
+// The student's own cover picture, shown above the owner's cover slider
+async function loadMyCover(st) {
+  const main = document.querySelector('#dash main'); if (!main) return;
+  let box = document.getElementById('my-cover');
+  if (!box) { box = document.createElement('div'); box.id = 'my-cover'; main.prepend(box); }
+  // enrolled students can open their student card again (PIN is only shown when the card is first issued)
+  const canCard = !st.trial && /^\d{6}$/.test(String(st.id || '').trim());
+  const cardBtn = canCard ? '<button type="button" id="my-card-btn" style="display:inline-block;margin:0 8px 14px 0;padding:8px 14px;border-radius:10px;background:#0b1f4d;border:0;color:#e8c766;font-weight:700;cursor:pointer;font-size:14px;">🪪 My Student Card</button>' : '';
+  const key = mediaKey(st);
+  if (!key) { box.innerHTML = cardBtn; if (canCard) document.getElementById('my-card-btn').addEventListener('click', () => showIdCard({ name: st.name, id: st.id, pin: null, course: st.course || '' })); return; }
+  let cover = '';
+  try { const sn = await getDoc(doc(db, 'profileMedia', key)); if (sn.exists()) cover = sn.data().cover || ''; } catch (e) {}
+  box.innerHTML = (cover ? '<div style="position:relative;border-radius:16px;overflow:hidden;margin-bottom:14px;background:#0b1f4d;"><img src="' + esc(cover) + '" alt="" style="display:block;width:100%;max-height:220px;object-fit:cover"></div>' : '')
+    + cardBtn + '<label style="display:inline-block;margin:0 0 14px;padding:8px 14px;border-radius:10px;background:#fff;border:1px solid #e3d9c4;color:#0b1f4d;font-weight:700;cursor:pointer;font-size:14px;">🖼️ ' + (cover ? 'Change my cover' : 'Add my cover photo') + '<input type="file" accept="image/*" id="cover-in" style="display:none"></label>';
+  if (canCard) document.getElementById('my-card-btn').addEventListener('click', () => showIdCard({ name: st.name, id: st.id, pin: null, course: st.course || '' }));
+  const inp = document.getElementById('cover-in');
+  inp.addEventListener('change', async (ev) => {
+    const f = ev.target.files && ev.target.files[0]; ev.target.value = '';
+    if (!f) return;
+    try {
+      const data = await imageToData(f, 1000, 400000);
+      await setDoc(doc(db, 'profileMedia', key), { cover: data, updatedAt: new Date().toISOString() }, { merge: true });
+      loadMyCover(st);
+    } catch (e) { alert('Could not save the cover. Please try again.'); }
+  });
+}
+// Compress any picture to a JPEG data URL under maxChars
+function imageToData(file, maxSide, maxChars) {
+  return new Promise((res, rej) => {
+    const r = new FileReader(); r.onerror = rej;
+    r.onload = () => { const im = new Image(); im.onerror = rej; im.onload = () => {
+      const k = Math.min(1, maxSide / Math.max(im.width, im.height)), w = Math.round(im.width * k), h = Math.round(im.height * k);
+      const c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').drawImage(im, 0, 0, w, h);
+      let q = 0.82, out = c.toDataURL('image/jpeg', q); while (out.length > maxChars && q > 0.4) { q -= 0.1; out = c.toDataURL('image/jpeg', q); }
+      res(out); }; im.src = r.result; };
+    r.readAsDataURL(file);
+  });
 }
 $('photo-in').addEventListener('change', async (ev) => {
   const f = ev.target.files && ev.target.files[0], st = JSON.parse(sessionStorage.getItem(SESSION) || '{}'); ev.target.value = '';
-  if (!f || !st.docId) return;
+  if (!f || !mediaKey(st)) return;
   const lbl = $('photo-lbl'); lbl.textContent = '…';
   try { const data = await photoToData(f);
-    await setDoc(doc(db, 'studentProfiles', st.docId), { studentId: st.id, studentName: st.name, photo: data, updatedAt: new Date().toISOString() }, { merge: true });
+    await setDoc(doc(db, 'profileMedia', mediaKey(st)), { photo: data, updatedAt: new Date().toISOString() }, { merge: true });
     paintAvatar(data); lbl.textContent = '📷';
   } catch (e) { lbl.textContent = '📷'; alert('Could not save the photo. Please try again.'); }
 });

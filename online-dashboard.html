@@ -600,13 +600,9 @@ let reg = null;   // the registration in progress
 
 // ── Student ID + PIN reserved at registration, shown once on a student card ──
 async function newReservedId(){
-  for (let i = 0; i < 20; i++) {
-    const a = new Uint32Array(1); crypto.getRandomValues(a);
-    const id = '9' + String(100000 + (a[0] % 900000));
-    const snap = await getDocs(query(collection(db, 'students'), where('studentId', '==', id), limit(1)));
-    if (snap.empty) return id;
-  }
-  throw new Error('Could not reserve a Student ID');
+  // applicants are not signed in, so they cannot read the students list; enrolment checks for clashes
+  const a = new Uint32Array(1); crypto.getRandomValues(a);
+  return '9' + String(100000 + (a[0] % 900000));
 }
 function newReservedPin(){ const a = new Uint32Array(1); crypto.getRandomValues(a); return String(1000 + (a[0] % 9000)); }
 function cardHTML(c){

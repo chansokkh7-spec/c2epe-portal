@@ -498,6 +498,7 @@ async function loadOwnerCover() {
 let curSt = null; // the signed-in student, kept in memory (trial sessions are not saved to sessionStorage)
 function showDashboard(st) {
   curSt = st;
+  loadTermResults(st);
   loadOwnerCover();
   $('signin').classList.add('hidden'); $('dash').classList.remove('hidden');
   const left = daysLeft(st.until);
@@ -1076,6 +1077,66 @@ async function loadPhoto(st) {
   if (st.docId) { try { const sn = await getDoc(doc(db, 'studentProfiles', st.docId)); if (sn.exists() && sn.data().photo) paintAvatar(sn.data().photo); } catch (e) {} }
 }
 // The student's own cover picture, shown above the owner's cover slider
+// ===== Term results (entered by staff in the portal; read here by Student ID) =====
+const TERM_KEYS = ['T1-2026','T2-2026','T3-2026','T1-2027','T2-2027','T3-2027'];
+async function loadTermResults(st) {
+  if (!st || !/^\d{6,7}$/.test(String(st.id || ''))) return;   // trial students have no Student ID
+  let box = document.getElementById('term-results');
+  if (!box) { box = document.createElement('div'); box.id = 'term-results'; box.style.cssText = 'margin:0 0 14px'; $('dash').appendChild(box); }
+  const found = [];
+  for (const k of TERM_KEYS) {
+    try { const sn = await getDoc(doc(db, 'termResults', st.id + '__' + k)); if (sn.exists()) found.push({ term: k, ...sn.data() }); } catch (e) {}
+  }
+  if (!found.length) { box.innerHTML = ''; return; }
+  box.innerHTML = '<div style="background:#fff;border-radius:14px;padding:14px;box-shadow:0 2px 10px rgba(0,0,0,.06)">'
+    + '<div style="font-weight:800;color:#0b1f4d;margin-bottom:6px">🎓 Term results · លទ្ធផលវគ្គ</div>'
+    + found.map(function (r) {
+        const rows = (r.items || []).map(function (x) {
+          return '<tr><td style="padding:5px 6px;border-bottom:1px solid #eee">' + esc(x.name) + '</td><td style="padding:5px 6px;border-bottom:1px solid #eee;text-align:center">' + (x.weight == null ? '—' : esc(x.weight) + '%') + '</td><td style="padding:5px 6px;border-bottom:1px solid #eee;text-align:center">' + esc(x.score) + '</td></tr>';
+        }).join('');
+        return '<div style="border:1px solid #eee;border-radius:10px;padding:10px;margin-top:10px">'
+          + '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><b>' + esc(r.term) + '</b><span style="font-weight:700;color:#000080">' + esc(r.grade || '') + '</span></div>'
+          + '<table style="width:100%;border-collapse:collapse;font-size:13px;margin-top:6px"><tr><th style="text-align:left;padding:5px 6px">Assessment</th><th>Weight</th><th>Score</th></tr>' + rows
+          + (r.total != null ? '<tr><td style="padding:5px 6px"><b>Total</b></td><td></td><td style="text-align:center"><b>' + esc(r.total) + '</b></td></tr>' : '') + '</table>'
+          + (r.comment ? '<div style="font-size:13px;color:#555;margin-top:6px">' + esc(r.comment) + '</div>' : '')
+          + '<button type="button" data-term="' + esc(r.term) + '" style="margin-top:8px;padding:8px 12px;border-radius:9px;background:#0b1f4d;border:0;color:#e8c766;font-weight:700;cursor:pointer">📄 Download PDF · ទាញយក PDF</button>'
+          + '</div>';
+      }).join('') + '</div>';
+  box.querySelectorAll('button[data-term]').forEach(function (b) {
+    b.onclick = function () { printTermResult(st, found.find(function (x) { return x.term === b.getAttribute('data-term'); })); };
+  });
+}
+// Opens a clean printable page; the student chooses "Save as PDF" in the print dialog.
+async function printTermResult(st, r) {
+  const w = window.open('', '_blank');
+  if (!w) { alert('Please allow pop-ups to download the result.'); return; }
+  let L = {};
+  try { const sn = await getDoc(doc(db, 'settings', 'reportLayout')); if (sn.exists()) L = sn.data(); } catch (e) {}
+  const school = L.schoolName || 'C2-EPE Digital Academy', sub = L.subtitle || 'Term Result Report';
+  const sl = L.signLeft || 'Teacher', sr = L.signRight || 'Director';
+  const headerExtra = [L.address, L.contact].filter(Boolean).map(esc).join(' · ');
+  const footer = L.footer ? '<div style="position:fixed;bottom:0;left:0;right:0;text-align:center;font-size:9pt;color:#777;border-top:1px solid #ddd;padding-top:4px">' + esc(L.footer) + '</div>' : '';
+  const rows = (r.items || []).map(function (x) {
+    return '<tr><td>' + esc(x.name) + '</td><td class="c">' + (x.weight == null ? '' : esc(x.weight) + '%') + '</td><td class="c">' + esc(x.score) + '</td></tr>';
+  }).join('');
+  w.document.write('<!DOCTYPE html><html><head><meta charset="utf-8"><title>' + esc(st.id + ' ' + r.term) + '</title><style>'
+    + '@page{size:A4;margin:16mm}body{font-family:Arial,Helvetica,sans-serif;color:#1a1f36;font-size:11pt;margin:0}'
+    + '.h{display:flex;align-items:center;gap:12px;border-bottom:3px solid #FFD700;padding-bottom:8px;margin-bottom:12px}'
+    + '.h b{font-size:16pt;color:#000080}.h span{color:#555;font-size:10pt}'
+    + 'table{width:100%;border-collapse:collapse;margin-top:8px}th{background:#000080;color:#FFD700;padding:7px;text-align:left}td{padding:6px 7px;border-bottom:1px solid #e2e5ee}td.c,th.c{text-align:center}'
+    + '.k{width:22%;font-weight:700;color:#000080}.sign{display:flex;justify-content:space-between;margin-top:40px}.sign div{width:42%;text-align:center;border-top:1px solid #333;padding-top:4px}'
+    + '</style></head><body>'
+    + '<div class="h"><div><b>' + esc(school) + '</b><br><span>' + esc(sub) + (headerExtra ? '<br>' + headerExtra : '') + '</span></div></div>'
+    + '<table><tr><td class="k">Student name</td><td>' + esc(st.name || '') + '</td><td class="k">Student ID</td><td>' + esc(st.id) + '</td></tr>'
+    + '<tr><td class="k">Term</td><td>' + esc(r.term) + '</td><td class="k">Grade</td><td>' + esc(r.grade || '') + '</td></tr></table>'
+    + '<table><tr><th>Assessment</th><th class="c">Weight</th><th class="c">Score</th></tr>' + rows
+    + (r.total != null ? '<tr><td><b>Total</b></td><td></td><td class="c"><b>' + esc(r.total) + '</b></td></tr>' : '') + '</table>'
+    + (r.comment ? '<p style="margin-top:12px"><b>Comment:</b> ' + esc(r.comment) + '</p>' : '')
+    + '<div class="sign"><div>' + esc(sl) + '</div><div>' + esc(sr) + '</div></div>' + footer
+    + '<script>window.onload=function(){window.print();}<\/script></body></html>');
+  w.document.close();
+}
+
 async function loadMyCover(st) {
   const main = document.querySelector('#dash main'); if (!main) return;
   let box = document.getElementById('my-cover');

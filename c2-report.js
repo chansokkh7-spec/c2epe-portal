@@ -77,6 +77,28 @@
     };
     var me = who(); if (me) go(me); else ask(go);
   };
+  /* lesson progress: one record per student per unit per activity, read by staff on the portal dashboard */
+  var pdb = null;
+  function progDb() {
+    if (pdb) return Promise.resolve(pdb);
+    return Promise.all([import('https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js'), import('https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js')])
+      .then(function (m) { var app = m[0].initializeApp(CFG, 'c2progress'); pdb = { m: m[1], db: m[1].getFirestore(app) }; return pdb; });
+  }
+  window.C2PROGRESS = function (activity, unit, st) {
+    if (!activity) return;
+    var go = function (me) {
+      if (!me) return;
+      var now = new Date(), act = String(activity).replace(/^[^A-Za-z0-9]+/, '').trim().slice(0, 120);
+      var id = slug(BOOK) + '__' + slug(me.name) + '__' + slug(me.cls) + '__u' + String(unit) + '__' + slug(act);
+      progDb().then(function (p) {
+        return p.m.setDoc(p.m.doc(p.db, 'lessonProgress', id.slice(0, 180)), {
+          prefix: PREFIX, book: BOOK, cls: String(me.cls || '').slice(0, 60), studentName: String(me.name || '').slice(0, 100),
+          studentId: me.studentId || '', unit: String(unit), activity: act, done: true,
+          at: now.toISOString(), day: now.toISOString().slice(0, 10) }, { merge: true });
+      }).catch(function () { /* offline or blocked: progress is also kept on this device */ });
+    };
+    var me = who(); if (me) go(me); else ask(go);
+  };
   /* resend anything that failed before */
   setTimeout(function () {
     var q = queue(); if (!q.length) return; ls('c2p-queue', '[]');

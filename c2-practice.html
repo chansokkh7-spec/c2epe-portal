@@ -73,7 +73,7 @@ input.ans.wrong{border-color:var(--bad);background:#fdecea}
 /* Sends practice scores to the school's Firebase (collection "practiceResults") so teachers can see them in
    the portal: ☰ Apps & Services → 📊 Practice Results. */
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
-import { getFirestore, collection, addDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+import { getFirestore, collection, addDoc, getDoc, doc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 try {
   const app = initializeApp({
     apiKey: "AIzaSyAmATKmyTWQqqyNDqxbzN4CdTKAyzG1Dq4", authDomain: "c2epe-school-share-and-post.firebaseapp.com",
@@ -81,6 +81,7 @@ try {
     messagingSenderId: "109849107156", appId: "1:109849107156:web:0b67b05f3511d2f0893941" }, "c2practice");
   const db = getFirestore(app);
   window.C2SAVE = function(d){ return addDoc(collection(db, "practiceResults"), d); };
+  window.C2ROSTER = async function(lv){ const s = await getDoc(doc(db, "practiceRoster", lv)); return s.exists() ? s.data() : null; };
   if (window.C2FLUSH) window.C2FLUSH();
 } catch(e){ console.warn("practice: Firebase not available", e); }
 </script>
@@ -202,9 +203,29 @@ function practice(S, id){
             ['Advanced English',[['Advanced','Advanced (C1)'],['Proficiency','Proficiency (C2)']]],
             ['Academic',[['EAP / Bridge to University','EAP / Bridge to University'],['IELTS & TOEFL Prep','IELTS & TOEFL Preparation']]],
             ['Specialized',[['Exam Prep','Standard Exam Prep'],['Online Class','Online Class'],['Grammar','Grammar'],['Writing Skills','Writing Skills'],['Computer','Computer Class'],['AI','AI Class']]]];
-    main.innerHTML='<div class="who"><input id="nm" placeholder="Your name / ឈ្មោះ"><select id="cl" style="flex:1;min-width:150px;padding:10px;border:1.5px solid #d6dbe8;border-radius:10px;font-size:16px;background:#fff">'
-      +'<option value="">Your level / កម្រិត</option>'+LV.map(function(g){return '<optgroup label="'+g[0]+'">'+g[1].map(function(l){l=typeof l==='string'?[l,l]:l;return '<option value="'+esc(l[0])+'">'+esc(l[1])+'</option>';}).join('')+'</optgroup>';}).join('')+'</select></div>';
-    var w0=ME||{}; document.getElementById('nm').value=w0.name||store('c2p-name')||''; document.getElementById('cl').value=w0.cls||'';
+    main.innerHTML='<div class="who"><select id="nm" style="flex:1;min-width:150px;padding:10px;border:1.5px solid #d6dbe8;border-radius:10px;font-size:16px;background:#fff"><option value="">Your name / ឈ្មោះ</option></select><select id="cl" style="flex:1;min-width:150px;padding:10px;border:1.5px solid #d6dbe8;border-radius:10px;font-size:16px;background:#fff">'
+      +'<option value="">Your level / កម្រិត</option>'+LV.map(function(g){return '<optgroup label="'+g[0]+'">'+g[1].map(function(l){l=typeof l==='string'?[l,l]:l;return '<option value="'+esc(l[0])+'">'+esc(l[1])+'</option>';}).join('')+'</optgroup>';}).join('')+'</select></div><div class="who"><input id="cc" autocomplete="off" placeholder="Class code / កូដថ្នាក់ (from your teacher)" style="flex:1;padding:10px;border:1.5px solid #d6dbe8;border-radius:10px;font-size:16px"></div>';
+    var w0=ME||{}; document.getElementById('cl').value=w0.cls||'';
+    var nmSel=document.getElementById('nm'), clSel=document.getElementById('cl'), ccEl=document.getElementById('cc');
+    window._rosterOK=null;
+    async function rosterHash(lv, code){ var buf=await crypto.subtle.digest('SHA-256', new TextEncoder().encode('C2PR|'+lv+'|'+String(code).trim().toUpperCase())); return Array.from(new Uint8Array(buf)).map(function(b){return b.toString(16).padStart(2,'0');}).join(''); }
+    async function loadRoster(){
+      nmSel.innerHTML='<option value="">Your name / ឈ្មោះ</option>'; window._rosterOK=null;
+      if(!clSel.value || !window.C2ROSTER) return;
+      try{ var r=await window.C2ROSTER(clSel.value); (r&&r.names||[]).slice().sort().forEach(function(n){ var o=document.createElement('option'); o.value=n; o.textContent=n; nmSel.appendChild(o); }); }
+      catch(e){ console.warn('roster', e); }
+      if(w0.name) nmSel.value=w0.name;
+    }
+    async function verifyCode(){
+      window._rosterOK=null;
+      var lv=clSel.value, nm=nmSel.value, code=ccEl.value.trim();
+      if(!lv||!nm||!code||!window.C2ROSTER) return;
+      try{ var r=await window.C2ROSTER(lv); var h=await rosterHash(lv, code); window._rosterOK = (r && r.codeHash===h) ? {lv:lv, name:nm} : {bad:true}; }
+      catch(e){ window._rosterOK={bad:true}; }
+    }
+    clSel.onchange=async function(){ await loadRoster(); verifyCode(); };
+    nmSel.onchange=verifyCode; ccEl.oninput=verifyCode;
+    loadRoster();
   }
   var nm={get value(){ var m=who(); return m?m.name:''; }};
   var checks=[], total=0;
@@ -254,6 +275,7 @@ function practice(S, id){
         var a=document.getElementById('nm'), b=document.getElementById('cl');
         a.classList.toggle('need',!a.value.trim()); b.classList.toggle('need',!b.value.trim());
         if(!a.value.trim()||!b.value.trim()){ sc.innerHTML='<span style="color:var(--bad);font-size:15px">✍️ Write your name and choose your level / សរសេរឈ្មោះ និងជ្រើសកម្រិត</span>'; window.scrollTo({top:0,behavior:'smooth'}); a.value.trim()?b.focus():a.focus(); return; }
+        if(!(window._rosterOK && window._rosterOK.lv===b.value && window._rosterOK.name===a.value)){ sc.innerHTML='<span style="color:var(--bad);font-size:15px">🔐 Choose your name and enter the class code from your teacher / ជ្រើសឈ្មោះ និងបញ្ចូលកូដថ្នាក់ពីគ្រូ</span>'; var cc=document.getElementById('cc'); if(cc){ cc.classList.add('need'); cc.focus(); } return; }
         store('c2p-who', JSON.stringify({name:a.value.trim(), cls:b.value.trim()})); ME=who();
       }
       var r=0; checks.forEach(function(c){if(c.check())r++;});

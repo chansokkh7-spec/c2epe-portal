@@ -94,6 +94,8 @@
         return p.m.setDoc(p.m.doc(p.db, 'lessonProgress', id.slice(0, 180)), {
           prefix: PREFIX, book: BOOK, cls: String(me.cls || '').slice(0, 60), studentName: String(me.name || '').slice(0, 100),
           studentId: me.studentId || '', unit: String(unit), activity: act, done: true,
+          label: (function(){ var b = document.querySelector('.tab-btn[data-tab="' + activity + '"]'); return b ? b.textContent.replace(/^[^A-Za-z0-9]+/, '').trim().slice(0, 80) : act; })(),
+          total: Array.prototype.filter.call(document.querySelectorAll('.tab-btn[data-tab]'), function (b) { return b.style.display !== 'none'; }).length,
           at: now.toISOString(), day: now.toISOString().slice(0, 10) }, { merge: true });
       }).catch(function () { /* offline or blocked: progress is also kept on this device */ });
     };

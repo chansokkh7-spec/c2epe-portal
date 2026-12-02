@@ -81,7 +81,7 @@ try {
     messagingSenderId: "109849107156", appId: "1:109849107156:web:0b67b05f3511d2f0893941" }, "c2practice");
   const db = getFirestore(app);
   window.C2SAVE = function(d){ return addDoc(collection(db, "practiceResults"), d); };
-  window.C2ROSTER = async function(lv){ const s = await getDoc(doc(db, "practiceRoster", lv)); return s.exists() ? s.data() : null; };
+  window.C2ROSTER = async function(lv){ const s = await getDoc(doc(db, "practiceRoster", String(lv).replace(/\//g, "-"))); return s.exists() ? s.data() : null; };
   if (window.C2FLUSH) window.C2FLUSH();
 } catch(e){ console.warn("practice: Firebase not available", e); }
 </script>
@@ -214,6 +214,7 @@ function practice(S, id){
       if(!clSel.value || !window.C2ROSTER) return;
       try{ var r=await window.C2ROSTER(clSel.value); (r&&r.names||[]).slice().sort().forEach(function(n){ var o=document.createElement('option'); o.value=n; o.textContent=n; nmSel.appendChild(o); }); }
       catch(e){ console.warn('roster', e); }
+      if(nmSel.options.length<=1){ nmSel.innerHTML='<option value="">No names yet – ask your teacher / មិនទាន់មានឈ្មោះ</option>'; }
       if(w0.name) nmSel.value=w0.name;
     }
     async function verifyCode(){

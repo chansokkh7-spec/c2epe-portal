@@ -229,7 +229,7 @@ function practice(S, id){
     loadRoster();
   }
   var nm={get value(){ var m=who(); return m?m.name:''; }};
-  var checks=[], total=0;
+  var checks=[], total=0, writes=[];
   S.ex.forEach(function(e, ei){
     var c=$('<div class="card"><h2><span class="n">'+(e.n||ei+1)+'</span><span>'+esc(e.title)+'</span></h2></div>');
     if(e.audio){ var au=$('<audio controls preload="metadata" style="width:100%;margin:2px 0 6px"></audio>'); c.appendChild(au); setAudio(au, e.audio); }
@@ -260,8 +260,9 @@ function practice(S, id){
                        if(!ok){fix=$('<div class="fix">✔ '+esc(it.a[0])+'</div>'); d.appendChild(fix);} return ok;},
                      reset:function(){inp.value='';inp.className='ans';inp.readOnly=false;if(fix){fix.remove();fix=null;}}});
       } else if(e.type==='write'){
-        d.appendChild($('<textarea placeholder="Write your answer"></textarea>'));
-        d.appendChild($('<div class="note">Free writing – show it to your teacher. / បង្ហាញគ្រូ</div>'));
+        var ta=$('<textarea placeholder="Write your answer"></textarea>');
+        d.appendChild(ta); writes.push({q:ii+1, el:ta});
+        d.appendChild($('<div class="note">Your teacher will check this and release your score. / គ្រូនឹងពិនិត្យ និងបង្ហាញពិន្ទុ</div>'));
       }
       c.appendChild(d);
     });
@@ -280,15 +281,17 @@ function practice(S, id){
         store('c2p-who', JSON.stringify({name:a.value.trim(), cls:b.value.trim()})); ME=who();
       }
       var r=0; checks.forEach(function(c){if(c.check())r++;});
-      var pct=Math.round(r*100/total), star=pct>=90?'🌟':pct>=70?'⭐':pct>=50?'👍':'💪';
+      var pct=Math.round(r*100/Math.max(1,total)), star=pct>=90?'🌟':pct>=70?'⭐':pct>=50?'👍':'💪';
       sc.textContent=star+' '+r+' / '+total+(ME&&ME.name?' – '+ME.name:'');
       var best=parseInt((store('c2p-'+id)||'0/').split('/')[0],10); if(r>=best) store('c2p-'+id, r+'/'+total);
       go.textContent='Try again ↺'; go.className='btn alt'; done=true; window.scrollTo({top:0,behavior:'smooth'});
       var n=parseInt(store('c2p-n-'+id)||'0',10)+1; store('c2p-n-'+id, String(n));
       var now=new Date();
+      var wr=writes.map(function(w){ w.el.readOnly=true; return {q:w.q, text:w.el.value.trim()}; }).filter(function(x){ return x.text; });
       send({prefix:prefix, level:(window.PRACTICE&&window.PRACTICE.level)||prefix, setId:id, setTitle:S.listening?S.title.replace('🎧 ','')+' · Listening':S.title, kind:S.listening?'listening':'practice',
             studentId:ME.studentId||'', studentName:ME.name, cls:ME.cls||'', login:!!ME.login,
             score:r, total:total, pct:Math.round(r*100/Math.max(1,total)), attempt:n,
+            status: wr.length ? 'pending' : 'released', writing: wr, autoScore: r, teacherScore: null,
             at:now.toISOString(), day:now.toISOString().slice(0,10)}, sc);
     } else {
       checks.forEach(function(c){c.reset();}); sc.textContent=total+' questions'; go.textContent='Check ✓'; go.className='btn'; done=false;

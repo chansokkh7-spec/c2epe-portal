@@ -1555,6 +1555,7 @@
 
         // "Finish Activity" rewards each module of each unit once, plus one badge per unit
         function completeActivity() {
+            if (window.C2PROGRESS) window.C2PROGRESS(state.tab, state.unit, state);
             markActivityComplete(state.tab);
             const gotStars = award(unitKey('finish-' + state.tab), 5);
             let gotBadge = false;

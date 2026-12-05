@@ -2640,6 +2640,7 @@
 
         // Has the real card list been confirmed by the server? Until then (slow / offline) an
         // empty card must NOT show "Coming Soon" - it may simply not have loaded yet.
+        console.log('Hub offline-fix v2');
         let systemsServerReady = false;
         let pendingCardId = null, pendingCardAt = 0;
         function initData() {
@@ -3934,7 +3935,18 @@
                     hubOffline();
                     return;
                 }
-                hubComingSoon();                                   // truly empty card: friendly note
+                // Double-check with the server itself. Only if the server answers AND the card is
+                // really empty do we say "Coming Soon"; any failure/timeout = connection problem.
+                var _t = setTimeout(function(){ _t = null; pendingCardId = id; pendingCardAt = Date.now(); hubOffline(); }, 6000);
+                systemsCollectionRef.doc(String(id)).get({ source: 'server' }).then(function(ds){
+                    if (_t === null) return; clearTimeout(_t);
+                    var dd = ds.exists ? ds.data() : null;
+                    if (dd && (dd.content || dd.video)) { systemsData[id] = dd; onCardClick(id); }
+                    else hubComingSoon();
+                }).catch(function(){
+                    if (_t === null) return; clearTimeout(_t);
+                    pendingCardId = id; pendingCardAt = Date.now(); hubOffline();
+                });
                 return;
             }
 

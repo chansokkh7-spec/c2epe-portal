@@ -1125,7 +1125,7 @@
                 <button type="button" class="filter-btn app-practices-toggle" id="videoLibToggle" aria-expanded="false" aria-controls="videoLibBody" onclick="toggleVideoLibrary()"><span>🎬 Video Library</span></button>
                 <button type="button" class="filter-btn app-practices-toggle" id="gameRoomToggle" aria-expanded="false" aria-controls="gameRoomBody" onclick="toggleGameRoom('games')"><span>🎮 Game Room</span></button>
                 <button type="button" class="filter-btn app-practices-toggle" id="practiceRoomToggle" aria-expanded="false" aria-controls="gameRoomBody" onclick="toggleGameRoom('practice')"><span>🎯 GEP Practice</span></button>
-                <button type="button" class="filter-btn app-practices-toggle" id="testingCenterBtn" onclick="window.open('https://chansokkh7-spec.github.io/c2epe-exam-prep/','_blank','noopener')"><span>📝 Testing Center</span></button>
+                <button type="button" class="filter-btn app-practices-toggle" id="testingCenterBtn" onclick="window.open(EXTERNAL_LINKS.examPrep,'_blank','noopener')"><span>📝 Testing Center</span></button>
                 <button type="button" class="filter-btn app-practices-toggle" id="course_ieltsBtn" onclick="openCourse('ielts')"><span>🎯 IELTS</span></button>
                 <button type="button" class="filter-btn app-practices-toggle" id="course_toeflBtn" onclick="openCourse('toefl')"><span>🌎 TOEFL</span></button>
                 <button type="button" class="filter-btn app-practices-toggle" id="course_toeicBtn" onclick="openCourse('toeic')"><span>💼 TOEIC</span></button>
@@ -1426,7 +1426,7 @@
                 <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
                     <input id="tchName" placeholder="Teacher name">
                     <input id="tchEmail" type="email" placeholder="teacher@gmail.com">
-                    <input id="tchPassword" type="text" placeholder="Password (at least 6 characters)">
+                    <input id="tchPassword" type="password" autocomplete="new-password" placeholder="Password (at least 6 characters)">
                     <button class="manage-students-btn" onclick="createTeacher()" id="tchCreateBtn">➕ Create teacher account</button>
                 </div>
                 <div id="tchMsg" style="min-height:1.3em;font-size:.88rem;margin:8px 0;"></div>
@@ -1756,7 +1756,7 @@
         let allStudentsCache = {}; // id -> {name, allowedSystems}
         let editingStudentId = null; // which student the admin form is currently editing
 
-        const TOTAL_SYSTEMS = 186; // English 12 + Health 12 + Technology 12 + Online Class 88-63=25 more + 1 extra Kindergarten slot + 3 extra Primary slots + 4 extra Secondary slots + 5 extra Master Level slots + 1 Online Class Bridge Course slot + 25 extra Online Class CEFR sub-level slots + 2 more Master Level Online Class slots (C1.4, C2.3) appended at 89-90 + 4 Pronunciation & Speaking slots appended at 91-94 + 4 Listening & Comprehension slots appended at 95-98 + 16 App Practices slots (Games 99-102, Reading 103-106, Roleplay 107-110, Weekly Mini-Test 111-114) + 8 new slots: Public Speaking 115-118, Debate 119-122 (each 4 levels Kindergarten/Primary/Secondary/Master Level) — split out of the original combined Roleplay/Public Speaking/Debate feature per admin request
+        const TOTAL_SYSTEMS = 186; // English 12 + Health 12 + Technology 12 + Online Class 88-63=25 more + 1 extra Kindergarten slot + 3 extra Primary slots + 4 extra Secondary slots + 5 extra Master Level slots + 1 Online Class Bridge Course slot + 25 extra Online Class CEFR sub-level slots + 2 more Master Level Online Class slots (C1.4, C2.3) appended at 89-90 + 4 Pronunciation & Speaking slots appended at 91-94 + 4 Listening & Comprehension slots appended at 95-98 + 32 App Practices base slots (8 categories x 4 levels, slots 91-122) + 64 extended App Practices sub-level slots (123-186, see AP_CATS)
 
         // Blank/unassigned slots default into fixed groups — 1-12 English,
         // 13-24 Health, 25-36 Technology, 37-49 Online Class (13: 37-40
@@ -1834,9 +1834,9 @@
         // appended right after Pronunciation & Speaking.
         const LISTENING_LEVELS = ['Kindergarten', 'Primary', 'Secondary', 'Master Level'];
 
-        // App Practices group — 4 more mini-categories, each split the
-        // same 4-level way, appended at the very end (99-114) so none of
-        // them can ever disturb an already-assigned slot below them.
+        // App Practices group: 8 mini-categories (see AP_CATS below). Each has
+        // 4 base levels at slots 91-122 and 8 extended sub-levels at slots
+        // 123-186. Appended at the end so no earlier slot number ever changes.
         const GAMES_LEVELS = ['Kindergarten', 'Primary', 'Secondary', 'Master Level'];
         const READING_LEVELS = ['Kindergarten', 'Primary', 'Secondary', 'Master Level'];
         const ROLEPLAY_LEVELS = ['Kindergarten', 'Primary', 'Secondary', 'Master Level'];
@@ -1885,7 +1885,13 @@
         }
         // New slots reuse the description / icon of their level's original slot.
         // Default lesson + video for Kindergarten App Practice cards (K0-K3 x 8 categories).
-        const AP_PRACTICE_BASE = 'https://chansokkh7-spec.github.io/c2epe-practice/';
+        // All third-party lesson/app links in one place. Change a host here only.
+        const EXTERNAL_LINKS = {
+            practiceBase: 'https://chansokkh7-spec.github.io/c2epe-practice/',
+            appsBase:     'https://chansokkh7-spec.github.io/c2epe-apps/',
+            examPrep:     'https://chansokkh7-spec.github.io/c2epe-exam-prep/'
+        };
+        const AP_PRACTICE_BASE = EXTERNAL_LINKS.practiceBase;
         function apDefaults(i) {
             const a = apInfo(i);
             if (!a || a.group !== 'Kindergarten') return null;
@@ -2102,6 +2108,30 @@
             if (i === 90) return ['data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%22400%22%20height%3D%22240%22%20viewBox%3D%220%200%20400%20240%22%3E%0A%3Crect%20width%3D%22400%22%20height%3D%22240%22%20fill%3D%22url%28%23bgGrad2%29%22/%3E%0A%3Cdefs%3E%0A%3ClinearGradient%20id%3D%22bgGrad2%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%22400%22%20y2%3D%22240%22%20gradientUnits%3D%22userSpaceOnUse%22%3E%0A%3Cstop%20offset%3D%220%22%20stop-color%3D%22%230a0f3d%22/%3E%0A%3Cstop%20offset%3D%221%22%20stop-color%3D%22%231e2a6b%22/%3E%0A%3C/linearGradient%3E%0A%3C/defs%3E%0A%3Cline%20x1%3D%2260%22%20y1%3D%2260%22%20x2%3D%22200%22%20y2%3D%22110%22%20stroke%3D%22%238ab4ff%22%20stroke-width%3D%222%22%20opacity%3D%220.55%22/%3E%0A%3Cline%20x1%3D%22170%22%20y1%3D%2240%22%20x2%3D%22200%22%20y2%3D%22110%22%20stroke%3D%22%238ab4ff%22%20stroke-width%3D%222%22%20opacity%3D%220.55%22/%3E%0A%3Cline%20x1%3D%22300%22%20y1%3D%2270%22%20x2%3D%22200%22%20y2%3D%22110%22%20stroke%3D%22%238ab4ff%22%20stroke-width%3D%222%22%20opacity%3D%220.55%22/%3E%0A%3Cline%20x1%3D%22300%22%20y1%3D%2270%22%20x2%3D%22360%22%20y2%3D%22150%22%20stroke%3D%22%238ab4ff%22%20stroke-width%3D%222%22%20opacity%3D%220.55%22/%3E%0A%3Cline%20x1%3D%22360%22%20y1%3D%22150%22%20x2%3D%22250%22%20y2%3D%22180%22%20stroke%3D%22%238ab4ff%22%20stroke-width%3D%222%22%20opacity%3D%220.55%22/%3E%0A%3Cline%20x1%3D%22250%22%20y1%3D%22180%22%20x2%3D%22200%22%20y2%3D%22110%22%20stroke%3D%22%238ab4ff%22%20stroke-width%3D%222%22%20opacity%3D%220.55%22/%3E%0A%3Cline%20x1%3D%22120%22%20y1%3D%22190%22%20x2%3D%22200%22%20y2%3D%22110%22%20stroke%3D%22%238ab4ff%22%20stroke-width%3D%222%22%20opacity%3D%220.55%22/%3E%0A%3Cline%20x1%3D%22120%22%20y1%3D%22190%22%20x2%3D%2240%22%20y2%3D%22140%22%20stroke%3D%22%238ab4ff%22%20stroke-width%3D%222%22%20opacity%3D%220.55%22/%3E%0A%3Cline%20x1%3D%2240%22%20y1%3D%22140%22%20x2%3D%2260%22%20y2%3D%2260%22%20stroke%3D%22%238ab4ff%22%20stroke-width%3D%222%22%20opacity%3D%220.55%22/%3E%0A%3Cline%20x1%3D%22170%22%20y1%3D%2240%22%20x2%3D%22300%22%20y2%3D%2270%22%20stroke%3D%22%238ab4ff%22%20stroke-width%3D%222%22%20opacity%3D%220.55%22/%3E%0A%3Cline%20x1%3D%22250%22%20y1%3D%22180%22%20x2%3D%22120%22%20y2%3D%22190%22%20stroke%3D%22%238ab4ff%22%20stroke-width%3D%222%22%20opacity%3D%220.55%22/%3E%0A%3Cline%20x1%3D%2260%22%20y1%3D%2260%22%20x2%3D%2240%22%20y2%3D%22140%22%20stroke%3D%22%238ab4ff%22%20stroke-width%3D%222%22%20opacity%3D%220.55%22/%3E%0A%3Ccircle%20cx%3D%2260%22%20cy%3D%2260%22%20r%3D%229%22%20fill%3D%22%2366aaff%22%20stroke%3D%22%230d1b4c%22%20stroke-width%3D%222%22/%3E%0A%3Ccircle%20cx%3D%22170%22%20cy%3D%2240%22%20r%3D%229%22%20fill%3D%22%2366aaff%22%20stroke%3D%22%230d1b4c%22%20stroke-width%3D%222%22/%3E%0A%3Ccircle%20cx%3D%22300%22%20cy%3D%2270%22%20r%3D%229%22%20fill%3D%22%2366aaff%22%20stroke%3D%22%230d1b4c%22%20stroke-width%3D%222%22/%3E%0A%3Ccircle%20cx%3D%22360%22%20cy%3D%22150%22%20r%3D%229%22%20fill%3D%22%2366aaff%22%20stroke%3D%22%230d1b4c%22%20stroke-width%3D%222%22/%3E%0A%3Ccircle%20cx%3D%22250%22%20cy%3D%22180%22%20r%3D%229%22%20fill%3D%22%2366aaff%22%20stroke%3D%22%230d1b4c%22%20stroke-width%3D%222%22/%3E%0A%3Ccircle%20cx%3D%22120%22%20cy%3D%22190%22%20r%3D%229%22%20fill%3D%22%2366aaff%22%20stroke%3D%22%230d1b4c%22%20stroke-width%3D%222%22/%3E%0A%3Ccircle%20cx%3D%2240%22%20cy%3D%22140%22%20r%3D%229%22%20fill%3D%22%2366aaff%22%20stroke%3D%22%230d1b4c%22%20stroke-width%3D%222%22/%3E%0A%3Ccircle%20cx%3D%22200%22%20cy%3D%22110%22%20r%3D%2213%22%20fill%3D%22%23FFD700%22%20stroke%3D%22%230d1b4c%22%20stroke-width%3D%222%22/%3E%0A%3Ctext%20x%3D%2230%22%20y%3D%22215%22%20font-family%3D%22Arial%2C%20sans-serif%22%20font-size%3D%2222%22%20font-weight%3D%22800%22%20fill%3D%22%23FFD700%22%3EComplexity%20Science%3C/text%3E%0A%3C/svg%3E'];
             return [];
         }
+
+        /* Safe JS string argument for an inline onclick="..." attribute.
+         * JSON-encodes the value (quotes/backslashes escaped), then HTML-escapes
+         * the result so the attribute parser decodes it back to a valid JS
+         * string literal. Use instead of wrapping escapeHtml() in '...'. */
+        /* Non-blocking on-page message (replaces window.alert). Text is set with
+         * textContent, so it is never parsed as HTML. */
+        function hubAlert(msg) {
+            let box = document.getElementById('hubToastBox');
+            if (!box) {
+                box = document.createElement('div');
+                box.id = 'hubToastBox';
+                box.setAttribute('role', 'status');
+                box.setAttribute('aria-live', 'polite');
+                box.style.cssText = 'position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:30000;display:flex;flex-direction:column;gap:8px;max-width:92vw;pointer-events:none;';
+                document.body.appendChild(box);
+            }
+            const el = document.createElement('div');
+            el.textContent = String(msg);
+            el.style.cssText = 'background:#132a5a;color:#fff;border:1px solid #2b56a8;border-radius:10px;padding:12px 16px;box-shadow:0 10px 30px rgba(0,0,0,.4);font-size:.95rem;pointer-events:auto;';
+            box.appendChild(el);
+            setTimeout(() => el.remove(), 5000);
+        }
+        function jsArg(v) { return escapeHtml(JSON.stringify(String(v ?? ''))); }
 
         /* Escapes text before it is inserted via innerHTML, to prevent
          * stored content (title/description) from being parsed as HTML. */
@@ -2517,7 +2547,7 @@
                 rows.sort((a, b) => String(a.name || '').localeCompare(String(b.name || '')));
                 box.innerHTML = rows.length ? rows.map(r => `<div class="teacher-row"><div><b>${escapeHtml(r.name || '')}</b><br><span style="color:#a9b8dc;font-size:.85rem;">${escapeHtml(r.email || '')}</span><br><span style="color:#e8c766;font-size:.8rem;">🎓 ${escapeHtml((r.classes || []).join(', ') || 'no classes set in Hub (Portal classes still apply)')}</span></div>
                     <div>${r.active === false ? '<span class="role-badge" style="background:#5a2a2a;color:#ffb3b3;">OFF</span>' : '<span class="role-badge" style="background:#1f5a34;color:#b8f5c9;">ON</span>'}
-                    <button class="manage-students-btn" style="margin-left:6px;" onclick="c2EditTeacherClasses('${r.id}', '${escapeHtml((r.classes || []).join(', '))}')">🎓 Classes</button>
+                    <button class="manage-students-btn" style="margin-left:6px;" onclick="c2EditTeacherClasses(${jsArg(r.id)}, ${jsArg((r.classes || []).join(', '))})">🎓 Classes</button>
                     <button class="manage-students-btn" style="margin-left:6px;" onclick="setTeacherActive('${r.id}', ${r.active === false})">${r.active === false ? 'Turn on' : 'Turn off'}</button></div></div>`).join('')
                     : '<p style="color:#a9b8dc;">No teacher accounts yet.</p>';
             } catch (e) { console.error(e); box.innerHTML = '<p style="color:#ff8a8a;">Could not load teachers. Check the Firestore rules for "staff".</p>'; }
@@ -2558,7 +2588,7 @@
         }
         async function setTeacherActive(uid, on) {
             try { await staffCollectionRef.doc(uid).update({ active: on }); loadTeachers(); }
-            catch (e) { console.error(e); alert('Could not update this teacher.'); }
+            catch (e) { console.error(e); hubAlert('Could not update this teacher.'); }
         }
 
         // Reflects the real, server-verified auth state — this is what
@@ -2608,8 +2638,13 @@
             4: { title: 'Grammar & Vocabulary Builder', category: 'english', desc: 'Worksheets and grammar practice exercises for students.', icon: '', slides: ['https://images.unsplash.com/photo-1434030216411-0b793f4b4173?w=400&q=80'], video: '', type: 'url', content: '' }
         };
 
+        // Has the real card list been confirmed by the server? Until then (slow / offline) an
+        // empty card must NOT show "Coming Soon" - it may simply not have loaded yet.
+        let systemsServerReady = false;
+        let pendingCardId = null, pendingCardAt = 0;
         function initData() {
             systemsCollectionRef.onSnapshot((snapshot) => {
+                if (snapshot.metadata && snapshot.metadata.fromCache === false) systemsServerReady = true;
                 const newSystemsData = {};
                 snapshot.forEach((doc) => {
                     newSystemsData[doc.id] = doc.data();
@@ -2622,6 +2657,9 @@
                     }
                 }
                 renderGrid();
+                if (systemsServerReady && pendingCardId && (Date.now() - pendingCardAt) < 45000) {
+                    var pid = pendingCardId; pendingCardId = null; onCardClick(pid);
+                }
             }, (err) => {
                 console.error('Failed to load systems from Firestore, using defaults:', err);
                 systemsData = defaultInitialData;
@@ -2676,7 +2714,7 @@
 
         async function deleteMarqueeImage(index) {
             if (marqueeImages.length <= 1) {
-                alert(t('alertMinOneImage'));
+                hubAlert(t('alertMinOneImage'));
                 return;
             }
             const previous = marqueeImages.slice();
@@ -2687,7 +2725,7 @@
             } catch (e) {
                 console.error('Failed to delete marquee image:', e);
                 marqueeImages = previous;
-                alert(t('alertUpdateFail'));
+                hubAlert(t('alertUpdateFail'));
             }
         }
 
@@ -2702,7 +2740,7 @@
             }
 
             if (newImages.length === 0) {
-                alert(t('alertBadImages'));
+                hubAlert(t('alertBadImages'));
                 event.target.value = '';
                 return;
             }
@@ -2712,16 +2750,18 @@
             try {
                 await marqueeDocRef.set({ images: marqueeImages }, { merge: true });
                 renderMarquee();
-                alert(t('alertMarqueeSaved'));
+                hubAlert(t('alertMarqueeSaved'));
             } catch (e) {
                 console.error('Failed to save marquee images:', e);
                 marqueeImages = previous;
-                alert(t('alertMarqueeSaveFail'));
+                hubAlert(t('alertMarqueeSaveFail'));
             } finally {
                 event.target.value = '';
             }
         }
 
+        // UI-only check: it shows or hides admin controls. The real protection
+        // must be enforced by Firestore Security Rules (not included in this file).
         function isAdmin() {
             return document.body.classList.contains('admin-mode');
         }
@@ -2868,9 +2908,9 @@
             if (v === null) return;
             const chosen = v.split(',').map(x => x.trim()).filter(Boolean);
             const bad = chosen.filter(x => !all.includes(x));
-            if (bad.length) { alert('Not a class name: ' + bad.join(', ')); return; }
+            if (bad.length) { hubAlert('Not a class name: ' + bad.join(', ')); return; }
             try { await staffCollectionRef.doc(uid).update({ classes: chosen }); loadTeachers(); }
-            catch (e) { console.error(e); alert('Could not save the classes.'); }
+            catch (e) { console.error(e); hubAlert('Could not save the classes.'); }
         }
         function studentCanAccess(sys) {
             if (staffRole === 'admin' || isAdmin()) return true;           // Admin sees everything
@@ -2893,7 +2933,32 @@
             return (MASTER_LEVEL_ORDER_OVERRIDE[i] !== undefined) ? MASTER_LEVEL_ORDER_OVERRIDE[i] : i;
         }
 
+        // One shared timer advances every visible carousel (instead of one timer per card).
+        let carouselTicker = null;
+        function startCarouselTicker() {
+            if (carouselTicker) return;
+            carouselTicker = setInterval(() => {
+                if (document.hidden) return;
+                document.querySelectorAll('.carousel-container').forEach(container => {
+                    const slides = container.querySelectorAll('.carousel-slide');
+                    if (slides.length < 2) return;
+                    const cur = Math.max(0, [...slides].findIndex(sl => sl.classList.contains('active')));
+                    slides[cur].classList.remove('active');
+                    slides[(cur + 1) % slides.length].classList.add('active');
+                });
+            }, 2500);
+        }
+        // Many callers ask for a re-render at once (each snapshot, each setting
+        // change). Coalesce them into a single rebuild per animation frame.
+        let renderGridQueued = false;
         function renderGrid() {
+            startCarouselTicker();
+            if (renderGridQueued) return;
+            renderGridQueued = true;
+            requestAnimationFrame(() => { renderGridQueued = false; renderGridNow(); });
+        }
+
+        function renderGridNow() {
             const grid = document.getElementById('systemGrid');
             grid.innerHTML = ''; c2AccessNote();
             if (currentStudent && !staffRole && currentStudent.fromPortal && !c2StudentActive(currentStudent)) {
@@ -2901,7 +2966,6 @@
                 return;
             }
 
-            Object.keys(carouselIntervals).forEach(key => clearInterval(carouselIntervals[key]));
             carouselIntervals = {};
 
             const searchInput = document.getElementById('searchInput').value.toLowerCase();
@@ -2933,9 +2997,9 @@
 
                 let contentHtml = `<button class="edit-btn admin-only" title="${escapeHtml(t('editBtnTitle'))}" onclick="event.stopPropagation(); openModal(${i});">⚙️</button>`;
                 if (unlocked && sys.category === 'online') {
-                    contentHtml += `<button class="edit-btn" title="Chat with your teacher" style="right:auto; left:10px;" onclick="event.stopPropagation(); openChat(${i}, '${escapeHtml(sys.title).replace(/'/g, "\\'")}');">💬</button>`;
-                    contentHtml += `<button class="edit-btn" title="Join live video class" style="right:auto; left:52px; background:rgba(122,45,58,0.75);" onclick="event.stopPropagation(); openLiveClass(${i}, '${escapeHtml(sys.title).replace(/'/g, "\\'")}');">📹</button>`;
-                    contentHtml += `<button class="edit-btn" title="Class schedule" style="right:auto; left:94px; background:rgba(17,94,89,0.8);" onclick="event.stopPropagation(); openStudentSchedule(${i}, '${escapeHtml(sys.title).replace(/'/g, "\\'")}');">📅</button>`;
+                    contentHtml += `<button class="edit-btn" title="Chat with your teacher" style="right:auto; left:10px;" onclick="event.stopPropagation(); openChat(${i}, ${jsArg(sys.title)});">💬</button>`;
+                    contentHtml += `<button class="edit-btn" title="Join live video class" style="right:auto; left:52px; background:rgba(122,45,58,0.75);" onclick="event.stopPropagation(); openLiveClass(${i}, ${jsArg(sys.title)});">📹</button>`;
+                    contentHtml += `<button class="edit-btn" title="Class schedule" style="right:auto; left:94px; background:rgba(17,94,89,0.8);" onclick="event.stopPropagation(); openStudentSchedule(${i}, ${jsArg(sys.title)});">📅</button>`;
                 }
                 if (sys.restricted) {
                     contentHtml += `<div class="lock-badge" title="This system is restricted">🔒</div>`;
@@ -2943,7 +3007,7 @@
 
                 if (sys.slides && sys.slides.length > 0) {
                     let slidesImg = sys.slides.map((img, idx) => 
-                        `<img src="${img}" class="carousel-slide ${idx === 0 ? 'active' : ''}" alt="Slide ${idx}">`
+                        `<img src="${img}" loading="lazy" decoding="async" class="carousel-slide ${idx === 0 ? 'active' : ''}" alt="Slide ${idx}">`
                     ).join('');
                     contentHtml += `<div class="carousel-container" id="carousel-${i}">${slidesImg}</div>`;
                 } else {
@@ -2956,7 +3020,7 @@
 
                 contentHtml += `
                     <div class="card-category">${catLabel}${levelBadge}</div>
-                    <img src="${iconSrc}" class="card-header-logo" alt="Logo">
+                    <img src="${iconSrc}" loading="lazy" decoding="async" class="card-header-logo" alt="Logo">
                     <span class="card-title">${escapeHtml(sys.title)}</span>
                     <span class="card-desc">${escapeHtml(sys.desc)}</span>
                     ${(!unlocked) ? '<span class="lock-reason">🔒 Student ID required</span>' : ''}
@@ -2966,18 +3030,7 @@
                 grid.appendChild(card);
 
                 if (sys.slides && sys.slides.length > 1) {
-                    let currentSlide = 0;
-                    carouselIntervals[i] = setInterval(() => {
-                        const container = document.getElementById(`carousel-${i}`);
-                        if (container) {
-                            const slides = container.querySelectorAll('.carousel-slide');
-                            if (slides.length > 1) {
-                                slides[currentSlide].classList.remove('active');
-                                currentSlide = (currentSlide + 1) % slides.length;
-                                slides[currentSlide].classList.add('active');
-                            }
-                        }
-                    }, 2500);
+                    carouselIntervals[i] = true; // advanced by the shared ticker
                 }
             }
         }
@@ -3071,8 +3124,11 @@
             if (body && !body.hidden) { speakRoomHistory = false; setPanel('speakRoomToggle', 'speakRoomBody', false); }
         });
         document.addEventListener('keydown', e => {
-            const body = document.getElementById('speakRoomBody');
-            if (e.key === 'Escape' && body && !body.hidden) setPanel('speakRoomToggle', 'speakRoomBody', false);
+            if (e.key !== 'Escape') return;
+            const sr = document.getElementById('speakRoomBody');
+            if (sr && !sr.hidden) { setPanel('speakRoomToggle', 'speakRoomBody', false); return; }
+            const ap = document.getElementById('appPracticesBody');
+            if (ap && !ap.hidden) setPanel('appPracticesToggle', 'appPracticesBody', false);
         });
         function closeAppPractices() {
             setPanel('appPracticesToggle', 'appPracticesBody', false);
@@ -3446,7 +3502,7 @@
         });
         // ---- Admin: add / edit / hide / delete games ----
         function grEdit(id) {
-            if (!isAdmin()) { alert('Only the Admin can add or change games.'); return; }
+            if (!isAdmin()) { hubAlert('Only the Admin can add or change games.'); return; }
             const g = grGames.find(x => x.id === id) || {};
             document.getElementById('grEditTitle').textContent = id ? '✏️ ' + g.title : '＋ Add games';
             const lv = (g.levels || []);
@@ -3565,23 +3621,23 @@
                 }
                 return Object.keys(ch).length ? [g, ch] : null;
             }).filter(Boolean);
-            if (!dups.length && !fixes.length) { alert('✅ Everything is already tidy.'); return; }
+            if (!dups.length && !fixes.length) { hubAlert('✅ Everything is already tidy.'); return; }
             if (!confirm('🧹 Tidy up the Game Room?\n\n• ' + fixes.length + ' game(s): fix levels / icons\n• ' + dups.length + ' duplicate copy(ies) to delete' + (dups.length ? ': ' + dups.map(d => d.title).join(', ') : '') + '\n\nPlay records are kept.')) return;
             try {
                 for (const [g, ch] of fixes) await db.collection('games').doc(g.id).set(ch, { merge: true });
                 for (const d of dups) { for (let i = 0; i < (d.chunks || 0); i++) await db.collection('game_code').doc(d.id + '_' + i).delete(); await db.collection('games').doc(d.id).delete(); }
                 await grLoad(); grRender();
-                alert('✅ Done: ' + fixes.length + ' fixed, ' + dups.length + ' duplicate(s) removed.');
-            } catch (e) { alert('❌ ' + (e.message || e)); }
+                hubAlert('✅ Done: ' + fixes.length + ' fixed, ' + dups.length + ' duplicate(s) removed.');
+            } catch (e) { hubAlert('❌ ' + (e.message || e)); }
         }
         async function grToggleActive(id) {
             const g = grGames.find(x => x.id === id); if (!g) return;
-            try { await db.collection('games').doc(id).set({ active: g.active === false }, { merge: true }); g.active = g.active === false; grRender(); } catch (e) { alert('❌ ' + (e.message || e)); }
+            try { await db.collection('games').doc(id).set({ active: g.active === false }, { merge: true }); g.active = g.active === false; grRender(); } catch (e) { hubAlert('❌ ' + (e.message || e)); }
         }
         async function grDelete(id) {
             const g = grGames.find(x => x.id === id); if (!g || !confirm('Delete “' + g.title + '”? Students will no longer see it.')) return;
             try { for (let i = 0; i < (g.chunks || 0); i++) await db.collection('game_code').doc(id + '_' + i).delete(); await db.collection('games').doc(id).delete(); grGames = grGames.filter(x => x.id !== id); grRender(); }
-            catch (e) { alert('❌ ' + (e.message || e)); }
+            catch (e) { hubAlert('❌ ' + (e.message || e)); }
         }
 
         // Links such as digital-hub.html?open=games (Portal → Apps & Services → Game Hub)
@@ -3661,7 +3717,7 @@
             let html = `<button class="filter-btn level-btn active" onclick="filterLevel('all', this)">All</button>`;
             groups.forEach((g, idx) => {
                 const icon = icons[idx] || '📚';
-                html += `<button class="filter-btn level-btn" onclick="filterLevel('${g.replace(/'/g, "\\'")}', this)">${icon} ${escapeHtml(g)}</button>`;
+                html += `<button class="filter-btn level-btn" onclick="filterLevel(${jsArg(g)}, this)">${icon} ${escapeHtml(g)}</button>`;
             });
             levelBar.innerHTML = html;
             levelBar.style.display = 'flex';
@@ -3858,13 +3914,27 @@
             document.body.appendChild(d); setTimeout(function(){ if (d.parentNode) d.remove(); }, 3200);
         }
 
+        function hubOffline() {
+            var old = document.getElementById('hubSoon'); if (old) old.remove();
+            var d = document.createElement('div'); d.id = 'hubSoon';
+            d.style.cssText = 'position:fixed;left:50%;bottom:36px;transform:translateX(-50%);z-index:30000;background:#132a5a;color:#fff;border:1.5px solid #d4a017;border-radius:14px;padding:14px 22px;font-weight:700;box-shadow:0 8px 28px rgba(0,0,0,.5);text-align:center;max-width:90vw;';
+            d.innerHTML = '\u23f3 Connecting\u2026 slow or no internet<div style="font-weight:400;font-size:.85rem;margin-top:3px;color:#9db4de">\u17a2\u17ca\u17b8\u1793\u1792\u17ba\u178e\u17b7\u178f\u1799\u17ba\u178f \u17ac\u1782\u17d2\u1798\u17b6\u1793\u17a2\u17ca\u17b8\u1793\u1792\u17ba\u178e\u17b7\u178f\u17d4 \u1780\u17c6\u1796\u17bb\u1784\u1796\u17d2\u1799\u17b6\u1799\u17b6\u1798\u1797\u17d2\u1787\u17b6\u1794\u17cb... \u179f\u17bc\u1798\u179a\u1784\u17cb\u1785\u17b6\u17c6\u1794\u1793\u17d2\u178f\u17b7\u1785\u17d4 Please wait a moment \u2014 it will open automatically.</div>';
+            document.body.appendChild(d); setTimeout(function(){ if (d.parentNode) d.remove(); }, 4500);
+        }
+
         function onCardClick(id) {
             let sys = systemsData[id];
             const apd = apDefaults(id);                           // built-in Kindergarten lesson + video
             if (apd && (!sys || (!sys.content && !sys.video))) sys = Object.assign({}, sys || {}, apd);
             if (!sys || (!sys.content && !sys.video)) {
                 if (isAdmin()) { openModal(id); return; }          // only the admin edits empty cards
-                hubComingSoon();                                   // students just see a friendly note
+                if (!systemsServerReady || navigator.onLine === false) {
+                    // Not confirmed by the server yet (slow / offline): do NOT say "Coming Soon".
+                    pendingCardId = id; pendingCardAt = Date.now();
+                    hubOffline();
+                    return;
+                }
+                hubComingSoon();                                   // truly empty card: friendly note
                 return;
             }
 
@@ -3878,7 +3948,7 @@
                 if (isSafeUrl(sys.content)) {
                     window.open(sys.content, '_blank', 'noopener,noreferrer');
                 } else {
-                    alert('Invalid link URL (must be http/https).');
+                    hubAlert('Invalid link URL (must be http/https).');
                 }
             } else {
                 // type === 'code': render in the sandboxed viewer, not a popup.
@@ -4155,7 +4225,7 @@
                 if (iconFile) {
                     const compressed = await new Promise(res => compressImage(iconFile, 120, 120, 0.7, res));
                     if (compressed) iconBase64 = compressed;
-                    else alert(t('alertIconFail'));
+                    else hubAlert(t('alertIconFail'));
                 }
 
                 if (slideFiles.length > 0) {
@@ -4165,7 +4235,7 @@
                         if (slideImg) compressedSlides.push(slideImg);
                     }
                     if (compressedSlides.length > 0) slidesArray = compressedSlides;
-                    else alert(t('alertSlideFail'));
+                    else hubAlert(t('alertSlideFail'));
                 }
 
                 const newEntry = {
@@ -4190,7 +4260,7 @@
                     closeModal();
                 } catch (storageErr) {
                     console.error('Failed to save system data:', storageErr);
-                    alert(t('alertSaveFail'));
+                    hubAlert(t('alertSaveFail'));
                 }
             } finally {
                 if (saveBtn) { saveBtn.disabled = false; saveBtn.textContent = originalBtnText; }
@@ -4400,7 +4470,7 @@
                     timestamp: firebase.firestore.FieldValue.serverTimestamp()
                 });
             } catch (e) {
-                alert('Could not send message. Please check your connection and try again.');
+                hubAlert('Could not send message. Please check your connection and try again.');
             }
         }
 
@@ -4408,12 +4478,12 @@
         // threads by (systemId, studentId), and show the most recent one
         // first so the teacher can quickly see who needs a reply.
         async function openChatInbox() {
-            if (!isAdmin()) { alert('Admin login required to view messages.'); return; }
+            if (!isAdmin()) { hubAlert('Admin login required to view messages.'); return; }
             document.getElementById('chatInboxOverlay').style.display = 'flex';
             const listEl = document.getElementById('chatInboxList');
             listEl.innerHTML = 'Loading...';
             try {
-                const snap = await messagesCollectionRef.orderBy('timestamp', 'desc').get();
+                const snap = await messagesCollectionRef.orderBy('timestamp', 'desc').limit(500).get();
                 const threads = {};
                 snap.forEach(doc => {
                     const m = doc.data();
@@ -4434,7 +4504,7 @@
                     const sysTitle = (systemsData[t.systemId] && systemsData[t.systemId].title) || `System ${t.systemId}`;
                     const preview = escapeHtml((t.lastText || '').slice(0, 60));
                     const who = t.lastSender === 'student' ? escapeHtml(t.studentName) : 'You';
-                    return `<div onclick="openChatThread(${t.systemId}, '${escapeHtml(t.studentId).replace(/'/g, "\\'")}', '${escapeHtml(t.studentName).replace(/'/g, "\\'")}', '${escapeHtml(sysTitle).replace(/'/g, "\\'")}')"
+                    return `<div onclick="openChatThread(${t.systemId}, ${jsArg(t.studentId)}, ${jsArg(t.studentName)}, ${jsArg(sysTitle)})"
                         style="padding:12px; border-radius:10px; background:rgba(255,255,255,0.05); margin-bottom:8px; cursor:pointer;">
                         <div style="font-weight:700; color:#d4a017; font-size:0.9rem;">${escapeHtml(t.studentName)} — ${escapeHtml(sysTitle)}</div>
                         <div style="font-size:0.8rem; color:#9db4de; margin-top:2px;">${who}: ${preview}</div>
@@ -4461,7 +4531,7 @@
         }
 
         function openCompletionsAdmin() {
-            if (!isAdmin()) { alert('Admin login required.'); return; }
+            if (!isAdmin()) { hubAlert('Admin login required.'); return; }
             document.getElementById('completionsAdminOverlay').style.display = 'flex';
             const sel = document.getElementById('completionSystemSelect');
             sel.innerHTML = onlineClassSystemOptions().map(o => `<option value="${o.id}">${escapeHtml(o.title)}</option>`).join('');
@@ -4477,24 +4547,24 @@
             const systemId = parseInt(document.getElementById('completionSystemSelect').value);
             const dateStr = document.getElementById('completionDate').value;
             const gradeRaw = document.getElementById('completionGrade').value.trim();
-            if (!studentId || !systemId || !dateStr) { alert('Please fill in Student ID, course, and date.'); return; }
+            if (!studentId || !systemId || !dateStr) { hubAlert('Please fill in Student ID, course, and date.'); return; }
             // Online Class requires a numeric score of at least
             // ONLINE_CLASS_PASS_THRESHOLD (80%) before a course can be
             // marked complete, so a student can't be waved through to the
             // next CEFR step without demonstrating readiness for it.
             const gradeNum = parseFloat(gradeRaw.replace('%', ''));
             if (!gradeRaw || isNaN(gradeNum)) {
-                alert(`A numeric final score is required (e.g. "85") to mark an Online Class course complete — the school policy is a minimum of ${ONLINE_CLASS_PASS_THRESHOLD}% to advance to the next level.`);
+                hubAlert(`A numeric final score is required (e.g. "85") to mark an Online Class course complete — the school policy is a minimum of ${ONLINE_CLASS_PASS_THRESHOLD}% to advance to the next level.`);
                 return;
             }
             if (gradeNum < ONLINE_CLASS_PASS_THRESHOLD) {
-                alert(`This student scored ${gradeNum}%, below the ${ONLINE_CLASS_PASS_THRESHOLD}% required to pass and advance. The course cannot be marked complete yet — the student should retake the assessment before moving to the next level.`);
+                hubAlert(`This student scored ${gradeNum}%, below the ${ONLINE_CLASS_PASS_THRESHOLD}% required to pass and advance. The course cannot be marked complete yet — the student should retake the assessment before moving to the next level.`);
                 return;
             }
             const grade = `${gradeNum}%`;
             try {
                 const studentDoc = await studentsCollectionRef.doc(studentId).get();
-                if (!studentDoc.exists) { alert('No student found with that Student ID. Please check and try again.'); return; }
+                if (!studentDoc.exists) { hubAlert('No student found with that Student ID. Please check and try again.'); return; }
                 const studentName = studentDoc.data().name || studentId;
                 const systemTitle = (systemsData[systemId] && systemsData[systemId].title) || defaultTitleFor(systemId);
                 await completionsCollectionRef.add({
@@ -4504,10 +4574,10 @@
                     markedAt: firebase.firestore.FieldValue.serverTimestamp()
                 });
                 document.getElementById('completionGrade').value = '';
-                alert(`Marked "${systemTitle}" as completed for ${studentName} (${grade} — passed).`);
+                hubAlert(`Marked "${systemTitle}" as completed for ${studentName} (${grade} — passed).`);
                 renderCompletionsAdminList();
             } catch (e) {
-                alert('Could not save completion record. Please check your connection and try again.');
+                hubAlert('Could not save completion record. Please check your connection and try again.');
             }
         }
 
@@ -4523,7 +4593,7 @@
                         <b style="color:#d4a017;">${escapeHtml(c.studentName)}</b> (${escapeHtml(c.studentId)}) — ${escapeHtml(c.systemTitle)}<br>
                         <span style="color:#9db4de;">Completed: ${escapeHtml(c.completedDate)}${c.grade ? ' · Grade: ' + escapeHtml(c.grade) : ''}</span><br>
                         <button class="btn-back" onclick="adminViewCertificate(${idx})" style="font-size:0.72rem; padding:4px 10px; margin-top:6px;">📄 View Certificate</button>
-                        <button class="btn-back" onclick="adminViewTranscript('${escapeHtml(c.studentId).replace(/'/g, "\\'")}')" style="font-size:0.72rem; padding:4px 10px; margin-top:6px; margin-left:6px;">📜 View Transcript</button>
+                        <button class="btn-back" onclick="adminViewTranscript(${jsArg(c.studentId)})" style="font-size:0.72rem; padding:4px 10px; margin-top:6px; margin-left:6px;">📜 View Transcript</button>
                     </div>`;
                 }).join('');
             } catch (e) {
@@ -4537,7 +4607,7 @@
         function adminViewCertificate(idx) {
             const c = window._adminCompletions[idx];
             const w = window.open('', '_blank');
-            if (!w) { alert('Please allow pop-ups to view the certificate.'); return; }
+            if (!w) { hubAlert('Please allow pop-ups to view the certificate.'); return; }
             w.document.write(certificateDocHtml(c.studentName, c.systemTitle, c.completedDate, c.grade));
             w.document.close();
         }
@@ -4546,14 +4616,14 @@
             if (!studentId) return;
             try {
                 const snap = await completionsCollectionRef.where('studentId', '==', studentId).get();
-                if (snap.empty) { alert('This student has no completed courses yet.'); return; }
+                if (snap.empty) { hubAlert('This student has no completed courses yet.'); return; }
                 const docs = snap.docs.map(d => d.data()).sort((a, b) => (a.completedDate < b.completedDate ? 1 : -1));
                 const prevMyCompletions = window._myCompletions;
                 window._myCompletions = docs; // downloadTranscript() reads from this shared slot
                 downloadTranscript();
                 window._myCompletions = prevMyCompletions; // restore, in case a student view is also open
             } catch (e) {
-                alert('Could not load this student\'s transcript. Please check your connection and try again.');
+                hubAlert('Could not load this student\'s transcript. Please check your connection and try again.');
             }
         }
 
@@ -4562,7 +4632,7 @@
         // existing completion row to click from.
         function adminLookupTranscript() {
             const studentId = document.getElementById('completionStudentId').value.trim();
-            if (!studentId) { alert('Please enter a Student ID first.'); return; }
+            if (!studentId) { hubAlert('Please enter a Student ID first.'); return; }
             adminViewTranscript(studentId);
         }
 
@@ -4647,7 +4717,7 @@
         }
 
         function openScheduleAdmin() {
-            if (!isAdmin()) { alert('Admin login required.'); return; }
+            if (!isAdmin()) { hubAlert('Admin login required.'); return; }
             document.getElementById('scheduleAdminOverlay').style.display = 'flex';
             const sel = document.getElementById('scheduleSystemSelect');
             sel.innerHTML = onlineClassSystemOptions().map(o => `<option value="${o.id}">${escapeHtml(o.title)}</option>`).join('');
@@ -4663,14 +4733,14 @@
             const startTime = document.getElementById('scheduleStartTime').value;
             const endTime = document.getElementById('scheduleEndTime').value;
             const teacherName = document.getElementById('scheduleTeacherName').value.trim();
-            if (!systemId || !startTime || !endTime) { alert('Please choose a course, start time, and end time.'); return; }
-            if (startTime >= endTime) { alert('End time must be after start time.'); return; }
+            if (!systemId || !startTime || !endTime) { hubAlert('Please choose a course, start time, and end time.'); return; }
+            if (startTime >= endTime) { hubAlert('End time must be after start time.'); return; }
             const systemTitle = (systemsData[systemId] && systemsData[systemId].title) || defaultTitleFor(systemId);
             try {
                 await schedulesCollectionRef.add({ systemId, systemTitle, dayOfWeek, startTime, endTime, teacherName: teacherName || null });
                 renderScheduleAdminList();
             } catch (e) {
-                alert('Could not save this time slot. Please check your connection and try again.');
+                hubAlert('Could not save this time slot. Please check your connection and try again.');
             }
         }
 
@@ -4698,7 +4768,7 @@
                 await schedulesCollectionRef.doc(docId).delete();
                 renderScheduleAdminList();
             } catch (e) {
-                alert('Could not remove this time slot. Please try again.');
+                hubAlert('Could not remove this time slot. Please try again.');
             }
         }
         document.addEventListener('change', (e) => {
@@ -4763,7 +4833,7 @@
         function downloadCertificate(idx) {
             const c = window._myCompletions[idx];
             const w = window.open('', '_blank');
-            if (!w) { alert('Please allow pop-ups to download your certificate.'); return; }
+            if (!w) { hubAlert('Please allow pop-ups to download your certificate.'); return; }
             w.document.write(certificateDocHtml(c.studentName, c.systemTitle, c.completedDate, c.grade));
             w.document.close();
         }
@@ -4795,7 +4865,7 @@
                 <script>window.onload = () => setTimeout(() => window.print(), 300);<\/script>
                 </body></html>`;
             const w = window.open('', '_blank');
-            if (!w) { alert('Please allow pop-ups to download your transcript.'); return; }
+            if (!w) { hubAlert('Please allow pop-ups to download your transcript.'); return; }
             w.document.write(html);
             w.document.close();
         }
@@ -4815,7 +4885,7 @@
         // itself has no built-in "download everything" button, and losing
         // the Firebase project would otherwise mean losing all of this data.
         async function downloadBackup() {
-            if (!isAdmin()) { alert('Admin login required to back up data.'); return; }
+            if (!isAdmin()) { hubAlert('Admin login required to back up data.'); return; }
             try {
                 const [systemsSnap, studentsSnap, activitySnap, resultsSnap, marqueeDoc] = await Promise.all([
                     systemsCollectionRef.get(),
@@ -4849,7 +4919,7 @@
                 URL.revokeObjectURL(url);
             } catch (e) {
                 console.error('Backup failed:', e);
-                alert('Could not create backup right now — please try again.');
+                hubAlert('Could not create backup right now — please try again.');
             }
         }
 
@@ -4942,11 +5012,11 @@
             container.innerHTML = ids.map(id => {
                 const s = allStudentsCache[id];
                 const count = (s.allowedSystems || []).length;
-                return `<div class="student-row" onclick="loadStudentIntoForm('${id.replace(/'/g,"\\'")}')">
+                return `<div class="student-row" onclick="loadStudentIntoForm(${jsArg(id)})">
                     <span><span class="sid">${escapeHtml(id)}</span> — <span class="sname">${escapeHtml(s.name || '')} (${count} System)</span></span>
                     <span>
-                        <button class="del-student" style="color:#38bdf8; margin-right:8px;" title="View this student's progress" onclick="event.stopPropagation(); viewStudentProgress('${id.replace(/'/g,"\\'")}', '${(s.name||'').replace(/'/g,"\\'")}')">📊</button>
-                        <button class="del-student" title="Delete this student" onclick="event.stopPropagation(); deleteStudentRow('${id.replace(/'/g,"\\'")}')">✕</button>
+                        <button class="del-student" style="color:#38bdf8; margin-right:8px;" title="View this student's progress" onclick="event.stopPropagation(); viewStudentProgress(${jsArg(id)}, ${jsArg(s.name || '')})">📊</button>
+                        <button class="del-student" title="Delete this student" onclick="event.stopPropagation(); deleteStudentRow(${jsArg(id)})">✕</button>
                     </span>
                 </div>`;
             }).join('');
@@ -5043,7 +5113,7 @@
             const idField = document.getElementById('editStudentId');
             const id = idField.value.trim().toUpperCase();
             const name = document.getElementById('editStudentName').value.trim();
-            if (!id) { alert('Please enter a Student ID.'); return; }
+            if (!id) { hubAlert('Please enter a Student ID.'); return; }
             const allowedSystems = Array.from(document.querySelectorAll('#studentSystemChecklist input:checked')).map(cb => parseInt(cb.value));
             const online = document.getElementById('isOnlineStudent').checked;
             try {
@@ -5051,7 +5121,7 @@
                     // a Student ID must belong to one student only — never overwrite someone else's
                     const taken = (await studentsCollectionRef.doc(id).get()).exists || !!(await lookupStudent(id));
                     if (taken) {
-                        alert('This Student ID is already used by another student. A new one has been suggested — please save again.');
+                        hubAlert('This Student ID is already used by another student. A new one has been suggested — please save again.');
                         idField.value = suggestNextStudentId();
                         return;
                     }
@@ -5069,7 +5139,7 @@
                 renderGrid();
             } catch (e) {
                 console.error('Failed to save student:', e);
-                alert('Could not save — please try again.');
+                hubAlert('Could not save — please try again.');
             }
         }
 
@@ -5083,7 +5153,7 @@
                 renderGrid();
             } catch (e) {
                 console.error('Failed to delete student:', e);
-                alert('Could not delete — please try again.');
+                hubAlert('Could not delete — please try again.');
             }
         }
 
@@ -5107,16 +5177,16 @@
         // (lessons + videos) hosted at its own URL, so a course can later be split into
         // its own site or department by changing only the url here.
         const COURSES = {
-            ielts:     { name: 'IELTS',                     url: 'https://chansokkh7-spec.github.io/c2epe-apps/IELTS-app.html' },
-            toefl:     { name: 'TOEFL',                     url: 'https://chansokkh7-spec.github.io/c2epe-apps/TOEFL-app.html' },
-            toeic:     { name: 'TOEIC',                     url: 'https://chansokkh7-spec.github.io/c2epe-apps/TOEIC-app.html' },
-            cambridge: { name: 'Cambridge English',         url: 'https://chansokkh7-spec.github.io/c2epe-apps/Cambridge-app.html' },
-            grade9:    { name: 'Cambodia Grade 9 English',  url: 'https://chansokkh7-spec.github.io/c2epe-apps/Cambodia-Grade9-app.html' },
-            grade12:   { name: 'Cambodia Grade 12 English', url: 'https://chansokkh7-spec.github.io/c2epe-apps/Cambodia-Grade12-app.html' },
-            eap:       { name: 'EAP / Bridge to University', url: 'https://chansokkh7-spec.github.io/c2epe-apps/EAP-app.html' },
-            writing:   { name: 'Writing Skills', url: 'https://chansokkh7-spec.github.io/c2epe-apps/Writing-app.html' },
-            computer:  { name: 'Computer Class', url: 'https://chansokkh7-spec.github.io/c2epe-apps/Computer-app.html' },
-            ai:        { name: 'AI Class', url: 'https://chansokkh7-spec.github.io/c2epe-apps/AI-app.html' }
+            ielts:     { name: 'IELTS',                     url: EXTERNAL_LINKS.appsBase + 'IELTS-app.html' },
+            toefl:     { name: 'TOEFL',                     url: EXTERNAL_LINKS.appsBase + 'TOEFL-app.html' },
+            toeic:     { name: 'TOEIC',                     url: EXTERNAL_LINKS.appsBase + 'TOEIC-app.html' },
+            cambridge: { name: 'Cambridge English',         url: EXTERNAL_LINKS.appsBase + 'Cambridge-app.html' },
+            grade9:    { name: 'Cambodia Grade 9 English',  url: EXTERNAL_LINKS.appsBase + 'Cambodia-Grade9-app.html' },
+            grade12:   { name: 'Cambodia Grade 12 English', url: EXTERNAL_LINKS.appsBase + 'Cambodia-Grade12-app.html' },
+            eap:       { name: 'EAP / Bridge to University', url: EXTERNAL_LINKS.appsBase + 'EAP-app.html' },
+            writing:   { name: 'Writing Skills', url: EXTERNAL_LINKS.appsBase + 'Writing-app.html' },
+            computer:  { name: 'Computer Class', url: EXTERNAL_LINKS.appsBase + 'Computer-app.html' },
+            ai:        { name: 'AI Class', url: EXTERNAL_LINKS.appsBase + 'AI-app.html' }
         };
         async function openCourse(id) {
             const c = COURSES[id]; if (!c) return;

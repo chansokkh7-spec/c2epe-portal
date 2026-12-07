@@ -24,7 +24,7 @@ messaging.onBackgroundMessage(function(payload) {
 });
 // ══════════════════ END FIREBASE CLOUD MESSAGING ══════════════════
 
-const CACHE_NAME = 'c2epe-v3';
+const CACHE_NAME = 'c2epe-v4';
 const urlsToCache = [
   './index.html',
   './manifest.json'

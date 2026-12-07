@@ -959,6 +959,7 @@ window.vidSrc=function(u){
     <div style="font-size:.85rem;margin:6px 0 12px;">ចង់ចុះឈ្មោះរៀនអង់គ្លេស? / Want to enroll?</div>
     <button onclick="openEnrollApplyPage()" style="background:#FFD700;color:#0b1f4d;border:none;padding:9px 18px;border-radius:20px;font-weight:800;cursor:pointer;margin:3px;">📝 ដាក់ពាក្យ / Apply</button>
     <a href="https://c2epe-website.web.app/" target="_blank" rel="noopener" style="display:inline-block;background:transparent;color:#FFD700;border:2px solid #FFD700;padding:7px 16px;border-radius:20px;font-weight:700;text-decoration:none;margin:3px;font-size:.9rem;">ℹ️ ព័ត៌មានបន្ថែម</a>
+    <button onclick="openRegisterOverlay()" style="display:inline-block;background:transparent;color:#FFD700;border:2px solid #FFD700;padding:7px 16px;border-radius:20px;font-weight:700;margin:3px;font-size:.9rem;cursor:pointer;">📋 ចុះឈ្មោះពេញលេញ</button>
   </div>
 
   <!-- POSTS -->
@@ -17715,8 +17716,15 @@ document.addEventListener('fbReady', function(){
 // PWA: Register service worker
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', function(){
-    navigator.serviceWorker.register('sw.js').catch(function(err){
+    navigator.serviceWorker.register('sw.js').then(function(reg){
+      try { reg.update(); setInterval(function(){ reg.update(); }, 30*60*1000); } catch(e){}
+    }).catch(function(err){
       console.error('SW registration failed:', err);
+    });
+    // When a new service worker takes over (new app version), reload once so the new page shows
+    var hadController = !!navigator.serviceWorker.controller, reloaded = false;
+    navigator.serviceWorker.addEventListener('controllerchange', function(){
+      if (!hadController || reloaded) return; reloaded = true; location.reload();
     });
   });
 }
@@ -23005,6 +23013,30 @@ async function myPhotoChosen(inp){
   window.addEventListener('scroll',function(){ if(!tick){ tick=true; requestAnimationFrame(upd); } },{passive:true});
   upd();
 })();
+</script>
+
+<!-- REGISTRATION OVERLAY (full registration page inside the Portal) -->
+<div id="reg-overlay" style="display:none;position:fixed;inset:0;z-index:100000;background:#081638;flex-direction:column;">
+  <div style="display:flex;align-items:center;gap:10px;background:#000080;padding:8px 12px;flex:0 0 auto;">
+    <button onclick="closeRegisterOverlay()" style="background:#FFD700;color:#0b1f4d;border:none;border-radius:20px;padding:7px 16px;font-weight:800;cursor:pointer;">← ត្រឡប់ក្រោយ</button>
+    <span style="color:#FFD700;font-weight:800;font-size:.95rem;">C2-EPE Digital Academy · ចុះឈ្មោះ</span>
+  </div>
+  <iframe id="reg-frame" title="Registration" style="flex:1 1 auto;width:100%;border:0;background:#fff;" allow="clipboard-write"></iframe>
+</div>
+<script>
+var REG_URL='https://chansokkh7-spec.github.io/c2epe-website/register.html';
+function openRegisterOverlay(){
+  var f=document.getElementById('reg-frame'); if(!f.getAttribute('src')) f.setAttribute('src',REG_URL);
+  document.getElementById('reg-overlay').style.display='flex'; document.body.style.overflow='hidden';
+}
+function closeRegisterOverlay(){
+  document.getElementById('reg-overlay').style.display='none'; document.body.style.overflow='';
+}
+window.addEventListener('message',function(e){
+  if(e.origin!=='https://chansokkh7-spec.github.io') return;
+  if(e.data && e.data.c2epe==='apply'){ closeRegisterOverlay(); if(typeof openEnrollApplyPage==='function') openEnrollApplyPage(); }
+});
+document.addEventListener('keydown',function(e){ if(e.key==='Escape'){ var o=document.getElementById('reg-overlay'); if(o&&o.style.display!=='none') closeRegisterOverlay(); }});
 </script>
 </body>
 </html>

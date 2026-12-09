@@ -1118,7 +1118,7 @@ window.vidSrc=function(u){
         <div id="parent-id-err" style="display:none;color:#e53935;font-size:.76rem;margin-bottom:10px;background:#ffebee;padding:7px 10px;border-radius:6px;"></div>
         <button onclick="loginWithStudentId()" id="parent-id-btn"
           style="width:100%;padding:11px;background:#388e3c;color:#fff;border:none;border-radius:8px;font-weight:700;cursor:pointer;font-size:.9rem;margin-bottom:8px;">
-          🔓 View My Child's Studies
+          🔓 Log In
         </button>
 
       </div>
@@ -7118,7 +7118,7 @@ async function loginWithStudentId(){
     if(snap.empty){
       errEl.style.display='block';
       errEl.textContent = signed.message || '❌ Student ID not found. Please check with your teacher.';
-      btn.disabled = false; btn.textContent = "🔓 View My Child's Studies";
+      btn.disabled = false; btn.textContent = "🔓 Log In";
       if(pinEl0) pinEl0.focus();
     } else {
       var d = snap.docs[0];
@@ -7126,7 +7126,7 @@ async function loginWithStudentId(){
       // C2 ACCESS: a student with a PIN must also type the PIN
       var pinEl = document.getElementById('parent-student-pin');
       var pinIn = pinEl ? pinEl.value.replace(/\D/g,'') : '';
-      if(s.online && s.classroom === false){ errEl.style.display='block'; errEl.innerHTML='💻 This is an <b>Online Class</b> Student ID. Please close this window and choose <b>💻 Online Class</b>. · នេះជា ID ថ្នាក់អនឡាញ'; btn.disabled = false; btn.textContent = "🔓 View My Child's Studies"; return; }
+      if(s.online && s.classroom === false){ errEl.style.display='block'; errEl.innerHTML='💻 This is an <b>Online Class</b> Student ID. Please close this window and choose <b>💻 Online Class</b>. · នេះជា ID ថ្នាក់អនឡាញ'; btn.disabled = false; btn.textContent = "🔓 Log In"; return; }
           if(pinEl) pinEl.value = '';
       // baseLevel() strips any leftover "-A/-B/-C" section suffix — needed
       // because older student records created before sections were
@@ -7154,7 +7154,7 @@ async function loginWithStudentId(){
     errEl.style.display='block';
     errEl.textContent = 'Error: ' + e.message;
   }
-  btn.disabled = false; btn.textContent = "🔓 View My Child's Studies";
+  btn.disabled = false; btn.textContent = "🔓 Log In";
 }
 function updateParentBanner(){
   var ec=document.getElementById('feed-enroll-card'); if(ec) ec.style.display=(!isTeacher && !studentSession)?'block':'none';
@@ -26036,8 +26036,8 @@ function closeCvOverlay(){
 }
 document.addEventListener('keydown',function(e){ if(e.key==='Escape'){ var o=document.getElementById('cv-overlay'); if(o&&o.style.display!=='none') closeCvOverlay(); }});
 </script>
-<div id="c2-version-tag" style="position:fixed;left:6px;bottom:4px;z-index:2147483000;font:600 10px/1 system-ui,sans-serif;color:#000080;background:rgba(255,215,0,.85);padding:2px 6px;border-radius:8px;pointer-events:none;opacity:.8">Version 4 · 9 Dec 2026</div>
+<div id="c2-version-tag" style="position:fixed;left:6px;bottom:4px;z-index:2147483000;font:600 10px/1 system-ui,sans-serif;color:#000080;background:rgba(255,215,0,.85);padding:2px 6px;border-radius:8px;pointer-events:none;opacity:.8">Version 5 · 9 Dec 2026</div>
 <style>@media print{#c2-version-tag{display:none!important}}</style>
-<script>window.C2_VERSION="4 (2026-12-09)";console.log("C2-EPE Portal version "+window.C2_VERSION);</script>
+<script>window.C2_VERSION="5 (2026-12-09)";console.log("C2-EPE Portal version "+window.C2_VERSION);</script>
 </body>
 </html>

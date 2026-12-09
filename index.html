@@ -84,9 +84,10 @@ window._fcmEnable = async function(){
     }
     // Reuse the app's existing sw.js registration (already set up for
     // PWA support) rather than registering a second worker file.
-    var reg = await navigator.serviceWorker.ready;
+    var withTimeout = function(p, ms, msg){ return Promise.race([p, new Promise(function(_, rej){ setTimeout(function(){ rej(new Error(msg)); }, ms); })]); };
+    var reg = await withTimeout(navigator.serviceWorker.ready, 10000, "The app service worker is not ready. Close the app completely, open it again and try once more.");
     var messaging = getMessaging(app);
-    var token = await getToken(messaging, { vapidKey: VAPID_KEY, serviceWorkerRegistration: reg });
+    var token = await withTimeout(getToken(messaging, { vapidKey: VAPID_KEY, serviceWorkerRegistration: reg }), 20000, "Timed out while getting the device token. Check the internet and try again.");
     if(!token) return { ok:false, reason:"Could not get a device token." };
     return { ok:true, token: token };
   } catch(e){
@@ -15061,13 +15062,14 @@ async function requestNotificationPermission(){
     });
   } catch(e){
     console.error("Saving FCM token failed:", e);
-    alert("Got permission, but couldn't save your device — please try again.");
+    alert("Got permission, but couldn't save your device: " + (e && e.message ? e.message : e));
     return;
   }
   var teacherBtn = document.getElementById("tools-notif-label");
   if(teacherBtn) teacherBtn.textContent = "Notifications On ✓";
   var parentLink = document.getElementById("parent-notif-link");
   if(parentLink) parentLink.textContent = "🔔 Notifications On ✓";
+  alert("✅ Notifications are ON for this device.");
 }
 
 // A small toast for when a push arrives while the tab is already open and

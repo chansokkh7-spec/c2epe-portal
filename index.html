@@ -1120,7 +1120,6 @@ window.vidSrc=function(u){
           style="width:100%;padding:11px;background:#388e3c;color:#fff;border:none;border-radius:8px;font-weight:700;cursor:pointer;font-size:.9rem;margin-bottom:8px;">
           🔓 View My Child's Studies
         </button>
-        <p style="font-size:.72rem;color:#999;text-align:center;margin-top:6px;">Don't have a Student ID? Please ask your child's teacher.</p>
 
       </div>
       <button onclick="closeParentModal()"
@@ -7167,7 +7166,7 @@ function updateParentBanner(){
     checkFeeDueSoonAlert();
     refreshExamLinkStatus();
   } else {
-    banner.innerHTML = '<a href="#" onclick="openEnrollApplyPage()" style="color:#c65a00;font-weight:700;">📝 New Family? Apply for Enrollment →</a> &nbsp;|&nbsp; <a href="#" onclick="showAuthModal()" style="color:#1565c0;font-weight:700;">Teacher? Sign in →</a>';
+    banner.innerHTML = '<a href="#" onclick="openCvOverlay();return false;" style="background:#1d4ed8;color:#fff;font-weight:700;font-size:.74rem;padding:3px 10px;border-radius:12px;text-decoration:none;white-space:nowrap;">📄 CV &amp; Cover Letter</a> &nbsp;|&nbsp; <a href="#" onclick="openEnrollApplyPage()" style="color:#c65a00;font-weight:700;">📝 New Family? Apply for Enrollment →</a> &nbsp;|&nbsp; <a href="#" onclick="showAuthModal()" style="color:#1565c0;font-weight:700;">Teacher? Sign in →</a>';
     banner.style.cssText = 'padding:5px 16px;text-align:center;font-size:.8rem;font-weight:600;background:#fff3e0;border-bottom:2px solid #FFA726;color:#e65100;';
     var feeAlert = document.getElementById('fee-due-alert');
     if(feeAlert) feeAlert.remove();
@@ -26019,8 +26018,26 @@ window.addEventListener('message',function(e){
 });
 document.addEventListener('keydown',function(e){ if(e.key==='Escape'){ var o=document.getElementById('reg-overlay'); if(o&&o.style.display!=='none') closeRegisterOverlay(); }});
 </script>
-<div id="c2-version-tag" style="position:fixed;left:6px;bottom:4px;z-index:2147483000;font:600 10px/1 system-ui,sans-serif;color:#000080;background:rgba(255,215,0,.85);padding:2px 6px;border-radius:8px;pointer-events:none;opacity:.8">Version 1 · 9 Dec 2026</div>
+<!-- CV & COVER LETTER MAKER overlay -->
+<div id="cv-overlay" style="display:none;position:fixed;inset:0;z-index:100000;background:#f5f5f7;flex-direction:column;">
+  <div style="display:flex;align-items:center;gap:10px;background:#000080;padding:8px 12px;flex:0 0 auto;">
+    <button onclick="closeCvOverlay()" style="background:#FFD700;color:#0b1f4d;border:none;border-radius:20px;padding:7px 16px;font-weight:800;cursor:pointer;">← ត្រឡប់ក្រោយ</button>
+    <span style="color:#FFD700;font-weight:800;font-size:.95rem;">📄 CV &amp; Cover Letter Maker</span>
+  </div>
+  <iframe id="cv-frame" title="CV and Cover Letter Maker" style="flex:1 1 auto;width:100%;border:0;background:#fff;"></iframe>
+</div>
+<script>
+function openCvOverlay(){
+  var f=document.getElementById('cv-frame'); if(!f.getAttribute('src')) f.setAttribute('src','cv-maker.html');
+  document.getElementById('cv-overlay').style.display='flex'; document.body.style.overflow='hidden';
+}
+function closeCvOverlay(){
+  document.getElementById('cv-overlay').style.display='none'; document.body.style.overflow='';
+}
+document.addEventListener('keydown',function(e){ if(e.key==='Escape'){ var o=document.getElementById('cv-overlay'); if(o&&o.style.display!=='none') closeCvOverlay(); }});
+</script>
+<div id="c2-version-tag" style="position:fixed;left:6px;bottom:4px;z-index:2147483000;font:600 10px/1 system-ui,sans-serif;color:#000080;background:rgba(255,215,0,.85);padding:2px 6px;border-radius:8px;pointer-events:none;opacity:.8">Version 4 · 9 Dec 2026</div>
 <style>@media print{#c2-version-tag{display:none!important}}</style>
-<script>window.C2_VERSION="1 (2026-12-09)";console.log("C2-EPE Portal version "+window.C2_VERSION);</script>
+<script>window.C2_VERSION="4 (2026-12-09)";console.log("C2-EPE Portal version "+window.C2_VERSION);</script>
 </body>
 </html>

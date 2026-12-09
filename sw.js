@@ -16,9 +16,12 @@ firebase.initializeApp({
 
 const messaging = firebase.messaging();
 messaging.onBackgroundMessage(function(payload) {
-  var n = payload.notification || {};
-  self.registration.showNotification(n.title || "C2-EPE School", {
-    body: n.body || "",
+  // A message that carries a "notification" part is already shown by the browser
+  // itself — showing it here as well produced every notification twice.
+  if (payload.notification) return;
+  var d = payload.data || {};
+  self.registration.showNotification(d.title || "C2-EPE School", {
+    body: d.body || "",
     icon: "./seg-shield.png"
   });
 });

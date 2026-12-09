@@ -17616,7 +17616,14 @@ function initAuth(){
   }
   if(!window._fb) return;
   window._fb.onAuthStateChanged(window._fb.auth, async user => {
-    if(user && String(user.uid).indexOf('stu_') === 0){ return; } // family sessions are not staff
+    if(user && String(user.uid).indexOf('stu_') === 0){
+      // Family sessions are not staff. But when the page is re-opened, Firebase
+      // restores this family sign-in and used to return here BEFORE the feed was
+      // started — leaving the grey loading boxes and the "Viewing as Parent" bar
+      // forever. Start the parent view + feed once if nothing has started it yet.
+      if(document.querySelector('.skeleton')){ setParentUI(); initFeed(); }
+      return;
+    }
     if(user){
       currentUser = user;
       try {

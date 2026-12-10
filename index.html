@@ -3401,6 +3401,14 @@ window.vidSrc=function(u){
           <div style="font-size:.78rem;color:#888;margin-top:2px;">Tell us about your child — our Admissions team will get back to you.</div>
         </div>
 
+        <div style="font-weight:800;font-size:.8rem;color:#000080;margin-bottom:6px;">How will your child study? · តើកូនរៀនបែបណា? *</div>
+        <input type="hidden" id="enr-mode" value="classroom">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px;">
+          <button type="button" id="enr-mode-classroom" onclick="enrSetMode('classroom')" style="padding:12px 8px;border-radius:12px;cursor:pointer;font-family:inherit;font-weight:800;font-size:.85rem;line-height:1.35;">🏫 រៀនផ្ទាល់<br><span style="font-weight:600;font-size:.72rem;">In-person at school</span></button>
+          <button type="button" id="enr-mode-online" onclick="enrSetMode('online')" style="padding:12px 8px;border-radius:12px;cursor:pointer;font-family:inherit;font-weight:800;font-size:.85rem;line-height:1.35;">💻 រៀនអនឡាញ<br><span style="font-weight:600;font-size:.72rem;">Online class</span></button>
+        </div>
+        <div id="enr-mode-note" style="display:none;background:#e8f0fe;border:1px solid #9db7f5;color:#0b1f4d;border-radius:8px;padding:8px 11px;font-size:.76rem;line-height:1.5;margin-bottom:12px;">💻 សិស្សរៀនអនឡាញ នឹងទទួលបាន Online Student ID ពីសាលា បន្ទាប់ពីយើងទទួលពាក្យ។ · Online students receive an Online Student ID from the school after we review your application.</div>
+
         <label style="font-size:.75rem;font-weight:600;color:#555;display:block;margin-bottom:3px;">Child's Full Name (English) *</label>
         <input type="text" id="enr-name-en" placeholder="e.g. Chan Dara" style="width:100%;padding:9px 11px;border:1.5px solid #e0e0e0;border-radius:7px;font-size:.85rem;outline:none;margin-bottom:10px;font-family:inherit;">
 
@@ -13114,7 +13122,16 @@ async function submitFrontDeskRegistration(){
   }
 }
 
+function enrSetMode(m){
+  document.getElementById("enr-mode").value = m;
+  var on = "background:#0b1f4d;color:#FFD700;border:2px solid #e8c766;", off = "background:#fff;color:#0b1f4d;border:2px solid #d0d7e6;";
+  var base = "padding:12px 8px;border-radius:12px;cursor:pointer;font-family:inherit;font-weight:800;font-size:.85rem;line-height:1.35;";
+  document.getElementById("enr-mode-classroom").style.cssText = base + (m==="classroom"?on:off);
+  document.getElementById("enr-mode-online").style.cssText = base + (m==="online"?on:off);
+  document.getElementById("enr-mode-note").style.display = m==="online" ? "block" : "none";
+}
 function openEnrollApplyPage(){
+  enrSetMode("classroom");
   document.getElementById("enroll-apply-page").style.display = "block";
   document.getElementById("enroll-apply-form-wrap").style.display = "block";
   document.getElementById("enroll-apply-success").style.display = "none";
@@ -13155,6 +13172,7 @@ async function submitEnrollApplication(){
   var data = {
     id: Date.now().toString(),
     childNameEn: nameEn, childNameKm: nameKm, dob: dob, gender: gender, levelApplied: level,
+    studyMode: (document.getElementById("enr-mode")||{}).value === "online" ? "online" : "classroom",
     parentName: parentName, parentPhone: parentPhone, parentEmail: parentEmail, notes: notes,
     status: "pending",
     submittedAt: new Date().toISOString(),
@@ -13287,7 +13305,7 @@ function renderAdmissionsList(){
       + "<div style='width:40px;height:40px;border-radius:50%;background:#e0f7fa;color:#00838f;display:flex;align-items:center;justify-content:center;font-weight:800;flex-shrink:0;'>"+(a.childNameEn||"?").charAt(0).toUpperCase()+"</div>"
       + "<div style='flex:1;min-width:0;'>"
       + "<div style='font-weight:700;font-size:.86rem;color:#1a1a2e;'>"+escapeHtml(a.childNameEn||a.childNameKm||"Unnamed")+(a.studyMode==="online"?" <span style='background:#fff3c4;color:#6b3f00;border-radius:8px;padding:1px 7px;font-size:.62rem;font-weight:800;'>💻 ONLINE · "+escapeHtml(a.onlineCourse||"")+"</span>":"")+"</div>"
-      + "<div style='font-size:.74rem;color:#999;'>"+escapeHtml(a.levelApplied||"")+" · Parent: "+escapeHtml(a.parentName||"")+" · "+submitted+"</div>"
+      + "<div style='font-size:.74rem;color:#999;'>"+(a.studyMode==="online"?"💻 Online · ":"🏫 In-person · ")+escapeHtml(a.levelApplied||"")+" · Parent: "+escapeHtml(a.parentName||"")+" · "+submitted+"</div>"
       + "</div>"
       + "<span style='background:"+st.color+"1a;color:"+st.color+";padding:3px 10px;border-radius:10px;font-size:.7rem;font-weight:700;white-space:nowrap;'>"+st.label+"</span>"
       + "</div>";
@@ -13347,6 +13365,7 @@ function openAppDetailModal(id){
     + "<div><div style='color:#999;font-size:.68rem;text-transform:uppercase;'>Date of Birth</div><div style='font-weight:600;'>"+escapeHtml(a.dob||"—")+"</div></div>"
     + "<div><div style='color:#999;font-size:.68rem;text-transform:uppercase;'>Gender</div><div style='font-weight:600;'>"+escapeHtml(a.gender||"—")+"</div></div>"
     + "<div><div style='color:#999;font-size:.68rem;text-transform:uppercase;'>Level Applying For</div><div style='font-weight:600;'>"+escapeHtml(a.levelApplied||"—")+"</div></div>"
+    + "<div><div style='color:#999;font-size:.68rem;text-transform:uppercase;'>Study type</div><div style='font-weight:600;'>"+(a.studyMode==="online"?"💻 Online class":"🏫 In-person")+"</div></div>"
     + "</div>"
     + "<div style='background:#f9f9fb;border-radius:8px;padding:10px 12px;margin-bottom:14px;font-size:.82rem;'>"
     + "<div style='font-weight:700;color:#000080;margin-bottom:4px;'>👨‍👩‍👧 Parent / Guardian</div>"
@@ -19799,6 +19818,7 @@ function sdOpenReport(){
  <button id="td-adm-docs" onclick="tdGo(openSchoolDocsEditor)">📜 Contract &amp; Rules</button>
       <button id="td-adm-idcards" onclick="tdGo(openIDCardPage)">🪪 Student ID Cards</button>
       <button id="td-adm-payqr" onclick="tdGo(openPaymentQRSettingsPage)" style="display:none;">💳 Payment QR (Owner)</button>
+      <button id="td-adm-online" onclick="location.href='online-dashboard.html'" style="display:none;">💻 Online Class</button>
       <button id="td-adm-schol" onclick="openScholarships()" style="display:none;">🎓 Scholarships</button>
       <button id="td-adm-roles" onclick="openRolesManager()" style="display:none;">🔐 Roles (Owner)</button>
       <button id="td-adm-cards" onclick="openStaffCards()" style="display:none;">🪪 Staff ID cards</button>
@@ -19916,7 +19936,7 @@ async function tdRefresh(){
   show('td-adm-admissions', canAdmissions); show('td-adm-frontdesk', canAdmissions);
   show('td-adm-dashboard', isAdm || (typeof currentAdminDeptHead !== 'undefined' && currentAdminDeptHead === 'hr'));
   var admDashLbl = document.getElementById('td-adm-dashboard-label'); if(admDashLbl) admDashLbl.textContent = isSchoolOwner() ? 'Owner Dashboard' : 'Admin Dashboard (staff)';
-  show('td-adm-sigs', isSchoolOwner() || isAdminEmail((currentUser && currentUser.email) || '')); show('td-adm-payqr', isSchoolOwner()); show('td-adm-roles', isSchoolOwner()); show('td-adm-layout', isSchoolOwner() || isAdminEmail((currentUser && currentUser.email) || '')); show('td-adm-cards', isSchoolOwner() || isAdminEmail((currentUser && currentUser.email) || '')); show('td-adm-schol', isSchoolOwner() || currentAdminDeptHead === 'finance');
+  show('td-adm-sigs', isSchoolOwner() || isAdminEmail((currentUser && currentUser.email) || '')); show('td-adm-payqr', isSchoolOwner()); show('td-adm-roles', isSchoolOwner()); show('td-adm-layout', isSchoolOwner() || isAdminEmail((currentUser && currentUser.email) || '')); show('td-adm-cards', isSchoolOwner() || isAdminEmail((currentUser && currentUser.email) || '')); show('td-adm-schol', isSchoolOwner() || currentAdminDeptHead === 'finance'); show('td-adm-online', isSchoolOwner() || isAdminEmail((currentUser && currentUser.email) || ''));
   show('td-adm-finance', canFinance); show('td-adm-fees', canFinance || isAdm); show('td-adm-idcards', isAdm || canAdmissions); show('td-adm-pricing', canAdmissions || canFinance || isAdm); show('td-adm-areq', canAdmissions || isAdm); show('td-adm-docs', canAdmissions || isAdm);
   show('td-adm-h', canAdmissions || canFinance || isAdm);
   show('td-adm-analytics', typeof anCan === 'function' && anCan());
@@ -26067,8 +26087,8 @@ window.addEventListener('message', async function(e){
 });
 document.addEventListener('keydown',function(e){ if(e.key==='Escape'){ var o=document.getElementById('cv-overlay'); if(o&&o.style.display!=='none') closeCvOverlay(); }});
 </script>
-<div id="c2-version-tag" style="position:fixed;left:6px;bottom:4px;z-index:2147483000;font:600 10px/1 system-ui,sans-serif;color:#000080;background:rgba(255,215,0,.85);padding:2px 6px;border-radius:8px;pointer-events:none;opacity:.8">Version 8 · 10 Dec 2026</div>
+<div id="c2-version-tag" style="position:fixed;left:6px;bottom:4px;z-index:2147483000;font:600 10px/1 system-ui,sans-serif;color:#000080;background:rgba(255,215,0,.85);padding:2px 6px;border-radius:8px;pointer-events:none;opacity:.8">Version 9</div>
 <style>@media print{#c2-version-tag{display:none!important}}</style>
-<script>window.C2_VERSION="8 (2026-12-10)";console.log("C2-EPE Portal version "+window.C2_VERSION);</script>
+<script>window.C2_VERSION="9 (2026-12-10)";console.log("C2-EPE Portal version "+window.C2_VERSION);</script>
 </body>
 </html>

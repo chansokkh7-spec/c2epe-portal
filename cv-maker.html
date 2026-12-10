@@ -104,9 +104,18 @@ button.on{background:#0b1f4d;border-color:#0b1f4d}
   <button id="bqa" onclick="setMode('qa')"></button>
   <button id="blang" onclick="toggleLang()">KM / EN</button>
   <button id="btr" onclick="trGen()">🌐 Translate</button>
+  <button id="bkey" onclick="keyBar()">🔑 AI code</button>
   <button onclick="window.print()">🖨 PDF</button>
  </div>
 </header>
+<div id="keybar" style="display:none;background:#fff8e1;border-bottom:2px solid #d4a017;padding:10px 16px;font-size:14px">
+ <div id="kmsg" style="margin-bottom:6px"></div>
+ <input id="kin" placeholder="XXXXXXXX" maxlength="12" style="padding:7px 10px;border:1px solid #bbb;border-radius:8px;text-transform:uppercase;letter-spacing:2px;width:170px">
+ <button class="sm" onclick="keySave()">Save</button>
+ <button class="sm" id="knew" style="display:none" onclick="keyNew()">➕ Owner: new 30-day code</button>
+ <button class="sm" id="krenew" style="display:none" onclick="keyNew(1)">🔁 Owner: renew this code +30 days</button>
+ <span id="kout" style="margin-left:8px;font-weight:700"></span>
+</div>
 <main>
  <section class="panel" id="form"></section>
  <section>
@@ -119,15 +128,15 @@ button.on{background:#0b1f4d;border-color:#0b1f4d}
 /* AI bridge: inside the Portal, ask the Portal page (which calls the school's aiAssist Cloud Function).
    Opened on its own, there is no AI, so the three AI tabs are hidden. */
 (function(){
- if(window.parent===window){var st=document.createElement("style");st.textContent="#bmt,#bmk,#brv{display:none}";document.head.appendChild(st);return}
+ if(window.parent===window){var st=document.createElement("style");st.textContent="#bmt,#bmk,#brv,#bkey,#keybar{display:none!important}";document.head.appendChild(st);return}
  function fixStr(s){var o="",q=false,e=false;for(var i=0;i<s.length;i++){var ch=s[i];if(q){if(e){o+=ch;e=false}else if(ch=="\\"){o+=ch;e=true}else if(ch=='"'){o+=ch;q=false}else if(ch=="\n"){o+="\\n"}else if(ch=="\r"){}else if(ch=="\t"){o+="\\t"}else o+=ch}else{if(ch=='"')q=true;o+=ch}}return o}
  function parse(t){t=String(t||"").replace(/```json|```/g,"");var a=t.indexOf("{"),b=t.lastIndexOf("}");if(a<0||b<a)throw new Error("bad json");var j=t.slice(a,b+1);try{return JSON.parse(j)}catch(e){return JSON.parse(fixStr(j).replace(/,(\s*[}\]])/g,"$1"))}}
  window.claude={use:async function(){return{json:function(prompt){return new Promise(function(res,rej){
   var id="ai"+Date.now()+Math.random(),to=setTimeout(function(){window.removeEventListener("message",h);rej(new Error("timeout"))},75000);
   function h(e){if(!e.data||e.data.c2aiReply!==id)return;clearTimeout(to);window.removeEventListener("message",h);
-   if(e.data.error)rej(new Error(e.data.error));else{try{res(parse(e.data.text))}catch(x){var tx=String(e.data.text||"");rej(new Error("parse: "+x.message+" | len="+tx.length+" | end="+tx.slice(-50).replace(/\s+/g," ")))}}}
+   if(e.data.error){if(/^code-/.test(e.data.error)&&window.keyBar)window.keyBar(e.data.error);rej(new Error(e.data.error))}else{try{res(parse(e.data.text))}catch(x){var tx=String(e.data.text||"");rej(new Error("parse: "+x.message+" | len="+tx.length+" | end="+tx.slice(-50).replace(/\s+/g," ")))}}}
   window.addEventListener("message",h);
-  window.parent.postMessage({c2ai:id,prompt:String(prompt)+"\n\nOUTPUT FORMAT (strict): return exactly ONE JSON object and nothing else. Your first character must be { and your last character must be }. Put ALL requested keys inside that object (summary, exp, edu, skills, letter, or whatever keys were listed). Never write any sentence outside the JSON."},"*")})}}}};
+  window.parent.postMessage({c2ai:id,code:(function(){try{return localStorage.getItem("c2aicode")||""}catch(e){return ""}})(),prompt:String(prompt)+"\n\nOUTPUT FORMAT (strict): return exactly ONE JSON object and nothing else. Your first character must be { and your last character must be }. Put ALL requested keys inside that object (summary, exp, edu, skills, letter, or whatever keys were listed). Never write any sentence outside the JSON."},"*")})}}}};
 })();
 </script>
 <script>
@@ -453,6 +462,20 @@ function certForm(x){var h="<h2>"+x.hCert+" ("+S.certs.length+")</h2>";S.certs.f
 function rmPhoto(){S.photo="";save();ui()}
 function photo(el){var f=el.files[0];if(!f)return;var r=new FileReader();r.onload=function(){var im=new Image();im.onload=function(){var s=Math.min(im.width,im.height),c=document.createElement("canvas");c.width=c.height=240;c.getContext("2d").drawImage(im,(im.width-s)/2,(im.height-s)/2,s,s,0,0,240,240);S.photo=c.toDataURL("image/jpeg",.82);save();ui()};im.src=r.result};r.readAsDataURL(f)}
 ui();
+</script>
+<script>
+function keyBar(err){var b=document.getElementById("keybar"),km=S.lang=="km";b.style.display="block";
+ var m=err=="code-expired"?(km?"លេខកូដផុតកំណត់ហើយ។ សូមបង់បន្ត ១ ខែ ($1)។":"This code has expired. Renew for 1 month ($1)."):err=="code-invalid"?(km?"លេខកូដមិនត្រឹមត្រូវ។":"That code is not valid."):err=="code-required"?(km?"AI ត្រូវការលេខកូដ ១ ខែ ($1)។ សិស្ស/គ្រូចូលគណនីប្រើឥតគិតថ្លៃ។ បើមានកូដ សូមបញ្ចូលខាងក្រោម។":"AI needs a 1-month code ($1). Students and teachers use it free after signing in. Enter your code below."):(km?"បញ្ចូលលេខកូដ AI របស់អ្នក។":"Enter your AI code.");
+ document.getElementById("kmsg").textContent=m;try{document.getElementById("kin").value=localStorage.getItem("c2aicode")||""}catch(e){}
+ try{window.parent.postMessage({c2who:1},"*")}catch(e){}}
+function keySave(){var v=(document.getElementById("kin").value||"").toUpperCase().replace(/[^A-Z0-9]/g,"");try{localStorage.setItem("c2aicode",v)}catch(e){}
+ document.getElementById("kout").textContent=v?"✅ Saved":"";if(v)setTimeout(function(){document.getElementById("keybar").style.display="none"},900)}
+function keyNew(renew){var o=document.getElementById("kout"),c=renew?(document.getElementById("kin").value||"").toUpperCase().replace(/[^A-Z0-9]/g,""):"";o.textContent="…";
+ window.parent.postMessage({c2new:Date.now(),days:30,code:c},"*")}
+window.addEventListener("message",function(e){var d=e.data||{};
+ if(d.c2whoReply!==undefined){document.getElementById("knew").style.display=d.c2whoReply?"inline-block":"none";document.getElementById("krenew").style.display=d.c2whoReply?"inline-block":"none"}
+ if(d.c2newReply){var o=document.getElementById("kout");if(d.error)o.textContent="❌ "+d.error.slice(0,60);else{document.getElementById("kin").value=d.code;o.textContent="✅ "+d.code+" → valid until "+d.until+" (give this code to the customer, then press Save only on your own device if testing)"}}});
+if(window.parent!==window)try{window.parent.postMessage({c2who:1},"*")}catch(e){}
 </script>
 </body>
 </html>

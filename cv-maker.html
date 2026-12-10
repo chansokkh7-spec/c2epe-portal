@@ -124,7 +124,7 @@ button.on{background:#0b1f4d;border-color:#0b1f4d}
  window.claude={use:async function(){return{json:function(prompt){return new Promise(function(res,rej){
   var id="ai"+Date.now()+Math.random(),to=setTimeout(function(){window.removeEventListener("message",h);rej(new Error("timeout"))},75000);
   function h(e){if(!e.data||e.data.c2aiReply!==id)return;clearTimeout(to);window.removeEventListener("message",h);
-   if(e.data.error)rej(new Error(e.data.error));else{try{res(parse(e.data.text))}catch(x){rej(x)}}}
+   if(e.data.error)rej(new Error(e.data.error));else{try{res(parse(e.data.text))}catch(x){var tx=String(e.data.text||"");rej(new Error("parse: "+x.message+" | len="+tx.length+" | end="+tx.slice(-50).replace(/\s+/g," ")))}}}
   window.addEventListener("message",h);
   window.parent.postMessage({c2ai:id,prompt:String(prompt)+"\n\nReply with valid JSON only. No code fences, no extra text."},"*")})}}}};
 })();
@@ -402,7 +402,7 @@ async function matchGen(){var x=t(),km=S.lang=="km",A=S.auto,st=document.getElem
  if(!(A.jd||"").trim()||!S.name){st.textContent=x.m_need;return}
  var sm=null;try{if(typeof claude!="undefined"&&claude.use)sm=await claude.use("sample")}catch(e){}
  if(!sm){st.textContent=x.m_nc;return}
- b.disabled=true;st.textContent=x.a_wait;var r=null;
+ b.disabled=true;st.textContent=x.a_wait;window.__aiErr="";var r=null;
  try{r=await sm.json("You tailor a CV to a job posting. Write in "+(km?"Khmer":"English")+". Use ONLY the candidate facts below; never invent skills, employers, dates or numbers. Reply with JSON only, with keys: score (number 0-100, how well the candidate matches the posting), summary (2-3 sentences tailored to the posting, without the person's name), skills (string: only the candidate's own skills, most relevant to the posting first, comma separated, at most 12), missing (array of up to 8 short keywords from the posting that the candidate does not show), letter (cover letter body in 3 short paragraphs tailored to the posting using only candidate facts, with no greeting and no closing).\n\nJob posting:\n"+A.jd+"\n\nCandidate:\nName: "+S.name+"\nTarget job: "+(S.job||"")+"\nSummary: "+(S.summary||"")+"\nSkills: "+(S.skills||"")+"\nExperience: "+JSON.stringify(S.exp)+"\nEducation: "+JSON.stringify(S.edu)+"\nCompany: "+(A.company||""))}catch(e){r=null}
  if(!r||typeof r!="object"||Array.isArray(r)){b.disabled=false;st.textContent=x.m_nc;return}
  var s=function(v){return v==null?"":String(v)};
@@ -421,7 +421,7 @@ async function autoGen(){var x=t(),km=S.lang=="km",A=S.auto,st=document.getEleme
  b.disabled=true;st.textContent=x.a_wait;
  var r=null,sm=null,fb=false;
  try{if(typeof claude!="undefined"&&claude.use)sm=await claude.use("sample")}catch(e){}
- if(sm){try{r=await sm.json("You write CV content. Write in "+(km?"Khmer":"English")+". Use ONLY the facts given below. Never invent employers, schools, dates, numbers or achievements; if a detail is missing, leave it empty. Reply with JSON only, with keys: summary (string), exp (array of objects with role, org, per, desc), edu (array of objects with school, deg, per), skills (string), letter (string). summary: 2-3 sentences without the person's name. exp: one item per experience line; desc is 2-3 short action lines separated by newlines, each starting with '- ', based only on what the person said. edu: one item per education line. skills: the person's skills, cleaned up, comma separated, at most 12. letter: cover letter body in 3 short paragraphs for the target job and company, with no greeting and no closing.\n\nFacts:\nName: "+S.name+"\nTarget job: "+S.job+"\nYears of experience: "+(A.yrs||"")+"\nSkills: "+(S.skills||"")+"\nEducation lines:\n"+(A.edu||"")+"\nExperience lines:\n"+(A.exp||"")+"\nCompany applying to: "+(A.company||""))}catch(e){r=null}}
+ if(sm){try{r=await sm.json("You write CV content. Write in "+(km?"Khmer":"English")+". Use ONLY the facts given below. Never invent employers, schools, dates, numbers or achievements; if a detail is missing, leave it empty. Reply with JSON only, with keys: summary (string), exp (array of objects with role, org, per, desc), edu (array of objects with school, deg, per), skills (string), letter (string). summary: 2-3 sentences without the person's name. exp: one item per experience line; desc is 2-3 short action lines separated by newlines, each starting with '- ', based only on what the person said. edu: one item per education line. skills: the person's skills, cleaned up, comma separated, at most 12. letter: cover letter body in 3 short paragraphs for the target job and company, with no greeting and no closing.\n\nFacts:\nName: "+S.name+"\nTarget job: "+S.job+"\nYears of experience: "+(A.yrs||"")+"\nSkills: "+(S.skills||"")+"\nEducation lines:\n"+(A.edu||"")+"\nExperience lines:\n"+(A.exp||"")+"\nCompany applying to: "+(A.company||""))}catch(e){r=null;window.__aiErr=String(e&&e.message||e).slice(0,160)}}
  if(!r||typeof r!="object"||Array.isArray(r)){r=localGen();fb=true}
  var s=function(v){return v==null?"":String(v)};
  S.summary=s(r.summary)||S.summary;
@@ -430,7 +430,7 @@ async function autoGen(){var x=t(),km=S.lang=="km",A=S.auto,st=document.getEleme
  if(r.skills)S.skills=s(r.skills);
  S.cl.pos=S.job;S.cl.company=A.company||"";S.cl.body=s(r.letter);
  save();autoForm();preview();
- document.getElementById("ast").textContent=(fb?x.a_fb+" ":"")+x.a_ok}
+ document.getElementById("ast").textContent=(fb?x.a_fb+(window.__aiErr?" ["+window.__aiErr+"] ":" "):"")+x.a_ok}
 function addCert(){S.certs.push({name:"",org:"",year:""});save();ui()}
 function rmCert(i){S.certs.splice(i,1);if(!S.certs.length)S.certs.push({name:"",org:"",year:""});save();ui()}
 function certForm(x){var h="<h2>"+x.hCert+" ("+S.certs.length+")</h2>";S.certs.forEach(function(e,i){h+='<div class="item">'+inp(x.cname,e.name,"setL('certs',"+i+",'name',")+'<div class="row"><div>'+inp(x.corg,e.org,"setL('certs',"+i+",'org',")+"</div><div>"+inp(x.per,e.year,"setL('certs',"+i+",'year',")+'</div></div><div style="margin-top:6px"><button class="sm" onclick="rmCert('+i+')">'+x.del+"</button></div></div>"});return h+'<button class="sm" onclick="addCert()">'+x.add+"</button>"}

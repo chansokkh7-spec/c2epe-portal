@@ -103,6 +103,7 @@ button.on{background:#0b1f4d;border-color:#0b1f4d}
   <button id="bcl" onclick="setMode('cl')"></button>
   <button id="bqa" onclick="setMode('qa')"></button>
   <button id="blang" onclick="toggleLang()">KM / EN</button>
+  <button id="btr" onclick="trGen()">🌐 Translate</button>
   <button onclick="window.print()">🖨 PDF</button>
  </div>
 </header>
@@ -209,7 +210,7 @@ function preview(){
 }
 function ui(){
  var x=t();
- document.documentElement.lang=S.lang;var bl=document.getElementById("blang");bl.innerHTML=(S.lang=="km"?"<b style=\"color:#ffd24a\">ខ្មែរ</b> / EN":"ខ្មែរ / <b style=\"color:#ffd24a\">EN</b>");bl.title=S.lang=="km"?"Switch to English":"ប្តូរទៅភាសាខ្មែរ";
+ document.documentElement.lang=S.lang;var bl=document.getElementById("blang");bl.innerHTML=(S.lang=="km"?"<b style=\"color:#ffd24a\">ខ្មែរ</b> / EN":"ខ្មែរ / <b style=\"color:#ffd24a\">EN</b>");var tb=document.getElementById("btr");if(tb&&!tb.disabled)tb.textContent=S.lang=="km"?"🌐 បកប្រែខ្លឹមសារ":"🌐 Translate content";bl.title=S.lang=="km"?"Switch to English":"ប្តូរទៅភាសាខ្មែរ";
  document.getElementById("ttl").textContent=x.ttl;
  var a=document.getElementById("bcv"),b=document.getElementById("bcl");
  a.textContent=x.cv;b.textContent=x.cl;document.getElementById("bau").textContent=x.auto;document.getElementById("bau").className=S.mode=="auto"?"on":"";document.getElementById("bmt").textContent=x.mt;document.getElementById("bmt").className=S.mode=="match"?"on":"";document.getElementById("bmk").textContent=x.mk;document.getElementById("bmk").className=S.mode=="mock"?"on":"";document.getElementById("brv").textContent=x.rv;document.getElementById("brv").className=S.mode=="review"?"on":"";
@@ -237,6 +238,21 @@ function addL(l){S[l].push(l=="exp"?{role:"",org:"",per:"",desc:""}:{school:"",d
 function rm(l,i){S[l].splice(i,1);if(!S[l].length)addL(l);else{save();ui()}}
 function setColor(i){S.color=i;save();ui()}
 function setMode(m){S.mode=m;save();ui()}
+async function trGen(){var b=document.getElementById("btr"),km=S.lang=="km",old=b.textContent;
+ var sm=null;try{if(typeof claude!="undefined"&&claude.use)sm=await claude.use("sample")}catch(e){}
+ if(!sm){b.textContent=km?"ត្រូវបើកក្នុង Portal":"Open inside Portal";setTimeout(function(){b.textContent=old},2500);return}
+ var P={summary:S.summary||"",exp:S.exp,edu:S.edu,skills:S.skills||"",letter:(S.cl&&S.cl.body)||""};
+ b.disabled=true;b.textContent=km?"កំពុងបកប្រែ…":"Translating…";
+ try{var r=await sm.json("Translate the text values of this CV data into "+(km?"Khmer":"English")+". Keep names of people, companies, schools, URLs, emails, phone numbers, dates and numbers unchanged. Keep the exact same JSON structure and keys. Do not add or invent facts. Reply with ONE JSON object only, no extra text.\n\n"+JSON.stringify(P),{cache:false});
+  var s=function(v){return v==null?"":String(v)};
+  if(r.summary!=null)S.summary=s(r.summary);
+  if(Array.isArray(r.exp)&&r.exp.length==S.exp.length)S.exp=r.exp.map(function(e,i){var o=S.exp[i];return{role:s(e.role),org:s(e.org)||o.org,per:s(e.per)||o.per,desc:s(e.desc)}});
+  if(Array.isArray(r.edu)&&r.edu.length==S.edu.length)S.edu=r.edu.map(function(e,i){var o=S.edu[i];return{school:s(e.school)||o.school,deg:s(e.deg),per:s(e.per)||o.per}});
+  if(r.skills!=null)S.skills=s(r.skills);
+  if(r.letter!=null&&S.cl)S.cl.body=s(r.letter);
+  save();ui();b.textContent=km?"✅ រួចរាល់":"✅ Done"}
+ catch(e){b.textContent=km?"បកប្រែមិនបាន":"Could not translate"}
+ b.disabled=false;setTimeout(function(){b.textContent=old},2500)}
 function toggleLang(){S.lang=S.lang=="km"?"en":"km";save();ui()}
 function gen(i){var x=t(),c=S.cl,pos=c.pos||(S.lang=="km"?"[តំណែង]":"[position]"),co=c.company||(S.lang=="km"?"[ក្រុមហ៊ុន]":"[company]");
  c.body=i==1?(S.lang=="km"?"ខ្ញុំចាប់អារម្មណ៍នឹងតំណែង "+pos+" នៅ "+co+"។ សូមមើល CV ដែលភ្ជាប់មកជាមួយ ហើយខ្ញុំរីករាយនឹងពិភាក្សាគ្រប់ពេល។":"I'm excited to apply for the "+pos+" role at "+co+". My CV is attached, and I'd be glad to talk anytime."):i==2?(S.lang=="km"?"ខ្ញុំមានចំណាប់អារម្មណ៍យ៉ាងខ្លាំងចំពោះ "+co+" ហើយជឿជាក់ថាជំនាញ និងបទពិសោធន៍របស់ខ្ញុំ ស័ក្តិសមនឹងតំណែង "+pos+"។ "+(S.summary||"")+"\n\nខ្ញុំរង់ចាំឱកាសបានជួបពិភាក្សាជាមួយលោក/លោកស្រី។ សូមអរគុណ!":"I've long admired "+co+", and I'm confident my skills and experience are a strong fit for the "+pos+" role. "+(S.summary||"")+"\n\nI'd love the chance to meet and discuss it further. Thank you!"):x.gentxt(S);save();ui()}

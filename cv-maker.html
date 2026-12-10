@@ -119,7 +119,8 @@ button.on{background:#0b1f4d;border-color:#0b1f4d}
    Opened on its own, there is no AI, so the three AI tabs are hidden. */
 (function(){
  if(window.parent===window){var st=document.createElement("style");st.textContent="#bmt,#bmk,#brv{display:none}";document.head.appendChild(st);return}
- function parse(t){t=String(t||"").replace(/```json|```/g,"");var a=t.indexOf("{"),b=t.lastIndexOf("}");if(a<0||b<a)throw new Error("bad json");return JSON.parse(t.slice(a,b+1))}
+ function fixStr(s){var o="",q=false,e=false;for(var i=0;i<s.length;i++){var ch=s[i];if(q){if(e){o+=ch;e=false}else if(ch=="\\"){o+=ch;e=true}else if(ch=='"'){o+=ch;q=false}else if(ch=="\n"){o+="\\n"}else if(ch=="\r"){}else if(ch=="\t"){o+="\\t"}else o+=ch}else{if(ch=='"')q=true;o+=ch}}return o}
+ function parse(t){t=String(t||"").replace(/```json|```/g,"");var a=t.indexOf("{"),b=t.lastIndexOf("}");if(a<0||b<a)throw new Error("bad json");var j=t.slice(a,b+1);try{return JSON.parse(j)}catch(e){return JSON.parse(fixStr(j).replace(/,(\s*[}\]])/g,"$1"))}}
  window.claude={use:async function(){return{json:function(prompt){return new Promise(function(res,rej){
   var id="ai"+Date.now()+Math.random(),to=setTimeout(function(){window.removeEventListener("message",h);rej(new Error("timeout"))},75000);
   function h(e){if(!e.data||e.data.c2aiReply!==id)return;clearTimeout(to);window.removeEventListener("message",h);

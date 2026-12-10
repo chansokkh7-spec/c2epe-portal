@@ -456,7 +456,7 @@ async function autoGen(){var x=t(),km=S.lang=="km",A=S.auto,st=document.getEleme
  if(r.skills)S.skills=s(r.skills);
  S.cl.pos=S.job;S.cl.company=A.company||"";S.cl.body=s(r.letter);
  save();autoForm();preview();
- document.getElementById("ast").textContent=(fb?x.a_fb+(window.__aiErr?" ["+window.__aiErr+"] ":" "):"")+x.a_ok}
+ document.getElementById("ast").textContent=(fb?(/code-/.test(window.__aiErr||"")?(km?"AI ត្រូវការលេខកូដ — សូមបញ្ចូលកូដនៅផ្នែកខាងលើ (🔑 AI code)។ ឥឡូវប្រើគំរូសាមញ្ញជំនួស។ ":"AI needs an access code — enter it in the bar at the top (🔑 AI code). A simple template was used for now. "):x.a_fb+(window.__aiErr?" ["+window.__aiErr+"] ":" ")):"")+x.a_ok}
 function addCert(){S.certs.push({name:"",org:"",year:""});save();ui()}
 function rmCert(i){S.certs.splice(i,1);if(!S.certs.length)S.certs.push({name:"",org:"",year:""});save();ui()}
 function certForm(x){var h="<h2>"+x.hCert+" ("+S.certs.length+")</h2>";S.certs.forEach(function(e,i){h+='<div class="item">'+inp(x.cname,e.name,"setL('certs',"+i+",'name',")+'<div class="row"><div>'+inp(x.corg,e.org,"setL('certs',"+i+",'org',")+"</div><div>"+inp(x.per,e.year,"setL('certs',"+i+",'year',")+'</div></div><div style="margin-top:6px"><button class="sm" onclick="rmCert('+i+')">'+x.del+"</button></div></div>"});return h+'<button class="sm" onclick="addCert()">'+x.add+"</button>"}
@@ -467,7 +467,7 @@ ui();
 <script>
 function keyBar(err){var b=document.getElementById("keybar"),km=S.lang=="km";b.style.display="block";
  var m=err=="code-expired"?(km?"លេខកូដផុតកំណត់ហើយ។ សូមបង់បន្ត ១ ខែ ($1)។":"This code has expired. Renew for 1 month ($1)."):err=="code-invalid"?(km?"លេខកូដមិនត្រឹមត្រូវ។":"That code is not valid."):err=="code-required"?(km?"AI ត្រូវការលេខកូដ ១ ខែ ($1)។ សិស្ស/គ្រូចូលគណនីប្រើឥតគិតថ្លៃ។ បើមានកូដ សូមបញ្ចូលខាងក្រោម។":"AI needs a 1-month code ($1). Students and teachers use it free after signing in. Enter your code below."):(km?"បញ្ចូលលេខកូដ AI របស់អ្នក។":"Enter your AI code.");
- document.getElementById("kmsg").textContent=m;try{document.getElementById("kin").value=localStorage.getItem("c2aicode")||""}catch(e){}
+ document.getElementById("kmsg").textContent=m;try{window.scrollTo(0,0);document.getElementById("keybar").scrollIntoView({block:"start"})}catch(e){}try{document.getElementById("kin").value=localStorage.getItem("c2aicode")||""}catch(e){}
  try{window.parent.postMessage({c2who:1},"*")}catch(e){}}
 function keySave(){var v=(document.getElementById("kin").value||"").toUpperCase().replace(/[^A-Z0-9]/g,"");try{localStorage.setItem("c2aicode",v)}catch(e){}
  document.getElementById("kout").textContent=v?"✅ Saved":"";if(v)setTimeout(function(){document.getElementById("keybar").style.display="none"},900)}

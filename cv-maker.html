@@ -246,12 +246,12 @@ async function trGen(){var b=document.getElementById("btr"),km=S.lang=="km",old=
  try{var r=await sm.json("Translate the text values of this CV data into "+(km?"Khmer":"English")+". Keep names of people, companies, schools, URLs, emails, phone numbers, dates and numbers unchanged. Keep the exact same JSON structure and keys. Do not add or invent facts. Reply with ONE JSON object only, no extra text.\n\n"+JSON.stringify(P),{cache:false});
   var s=function(v){return v==null?"":String(v)};
   if(r.summary!=null)S.summary=s(r.summary);
-  if(Array.isArray(r.exp)&&r.exp.length==S.exp.length)S.exp=r.exp.map(function(e,i){var o=S.exp[i];return{role:s(e.role),org:s(e.org)||o.org,per:s(e.per)||o.per,desc:s(e.desc)}});
-  if(Array.isArray(r.edu)&&r.edu.length==S.edu.length)S.edu=r.edu.map(function(e,i){var o=S.edu[i];return{school:s(e.school)||o.school,deg:s(e.deg),per:s(e.per)||o.per}});
+  if(Array.isArray(r.exp)&&r.exp.length)S.exp=r.exp.map(function(e,i){var o=S.exp[i]||{};return{role:s(e.role),org:s(e.org)||o.org,per:s(e.per)||o.per,desc:s(e.desc)}});
+  if(Array.isArray(r.edu)&&r.edu.length)S.edu=r.edu.map(function(e,i){var o=S.edu[i]||{};return{school:s(e.school)||o.school,deg:s(e.deg),per:s(e.per)||o.per}});
   if(r.skills!=null)S.skills=s(r.skills);
   if(r.letter!=null&&S.cl)S.cl.body=s(r.letter);
   save();ui();b.textContent=km?"✅ រួចរាល់":"✅ Done"}
- catch(e){b.textContent=km?"បកប្រែមិនបាន":"Could not translate"}
+ catch(e){var m=String(e&&e.message||e).slice(0,70);b.textContent=(km?"បកប្រែមិនបាន: ":"Failed: ")+m;b.disabled=false;setTimeout(function(){b.textContent=old},9000);return}
  b.disabled=false;setTimeout(function(){b.textContent=old},2500)}
 function toggleLang(){S.lang=S.lang=="km"?"en":"km";save();ui()}
 function gen(i){var x=t(),c=S.cl,pos=c.pos||(S.lang=="km"?"[តំណែង]":"[position]"),co=c.company||(S.lang=="km"?"[ក្រុមហ៊ុន]":"[company]");

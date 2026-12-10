@@ -26034,10 +26034,24 @@ function openCvOverlay(){
 function closeCvOverlay(){
   document.getElementById('cv-overlay').style.display='none'; document.body.style.overflow='';
 }
+// Bridge: the CV Maker (inside the overlay) asks Claude through the school's aiAssist Cloud Function
+window.addEventListener('message', async function(e){
+  var f=document.getElementById('cv-frame');
+  if(!f || e.source!==f.contentWindow || !e.data || !e.data.c2ai) return;
+  var id=e.data.c2ai, reply=function(o){ try{ e.source.postMessage(Object.assign({c2aiReply:id},o),'*'); }catch(x){} };
+  try{
+    var fnMod = await import("https://www.gstatic.com/firebasejs/10.12.0/firebase-functions.js");
+    var res = await fnMod.httpsCallable(fnMod.getFunctions(), 'aiAssist')({ prompt: String(e.data.prompt||'') });
+    reply({ text: (res.data && res.data.text) || '' });
+  }catch(err){
+    var code=String((err&&err.code)||''); console.warn('[aiAssist]', code, err&&err.message);
+    reply({ error: code.indexOf('resource-exhausted')>=0 ? 'limit' : 'unavailable' });
+  }
+});
 document.addEventListener('keydown',function(e){ if(e.key==='Escape'){ var o=document.getElementById('cv-overlay'); if(o&&o.style.display!=='none') closeCvOverlay(); }});
 </script>
-<div id="c2-version-tag" style="position:fixed;left:6px;bottom:4px;z-index:2147483000;font:600 10px/1 system-ui,sans-serif;color:#000080;background:rgba(255,215,0,.85);padding:2px 6px;border-radius:8px;pointer-events:none;opacity:.8">Version 5 · 9 Dec 2026</div>
+<div id="c2-version-tag" style="position:fixed;left:6px;bottom:4px;z-index:2147483000;font:600 10px/1 system-ui,sans-serif;color:#000080;background:rgba(255,215,0,.85);padding:2px 6px;border-radius:8px;pointer-events:none;opacity:.8">Version 6 · 9 Dec 2026</div>
 <style>@media print{#c2-version-tag{display:none!important}}</style>
-<script>window.C2_VERSION="5 (2026-12-09)";console.log("C2-EPE Portal version "+window.C2_VERSION);</script>
+<script>window.C2_VERSION="6 (2026-12-09)";console.log("C2-EPE Portal version "+window.C2_VERSION);</script>
 </body>
 </html>

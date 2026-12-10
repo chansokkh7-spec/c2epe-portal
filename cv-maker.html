@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="km">
+<head>
+<meta charset="utf-8">
+<title>CV និង Cover Letter Maker</title>
+<meta name="claude:search" content="A bilingual Khmer and English tool for building a CV (resume) and a cover letter. Fill in a form and see a live paper preview, pick an accent color, and save as PDF. Similar to a resume builder.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Khmer:wght@400;600;700&family=Inter:wght@400;600&display=swap">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+--bg:#f5f5f7;--card:#fff;--tx:#1d1d1f;--mu:#6e6e73;--bd:#d9d9de;--ac:#1d4ed8}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#111214;--card:#1c1d21;--tx:#f2f2f4;--mu:#9a9aa2;--bd:#34353b}}
+:root[data-theme="dark"]{--bg:#111214;--card:#1c1d21;--tx:#f2f2f4;--mu:#9a9aa2;--bd:#34353b}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.5 "Noto Sans Khmer","Inter",system-ui,sans-serif}
+header{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;padding:12px 16px;background:var(--card);border-bottom:1px solid var(--bd)}
+h1{font-size:17px;margin:0}
+.bar{display:flex;gap:6px;flex-wrap:wrap}
+button{font:inherit;cursor:pointer;border:1px solid var(--bd);background:var(--card);color:var(--tx);border-radius:8px;padding:6px 12px}
+button.on{background:var(--ac);color:#fff;border-color:var(--ac)}
+button.sm{padding:3px 9px;font-size:13px}
+main{display:grid;grid-template-columns:minmax(300px,420px) 1fr;gap:16px;padding:16px;max-width:1200px;margin:0 auto}
+@media (max-width:820px){main{grid-template-columns:1fr}}
+.panel{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:14px}
+h2{font-size:14px;margin:14px 0 6px;color:var(--mu);text-transform:uppercase;letter-spacing:.04em}
+h2:first-child{margin-top:0}
+label{display:block;font-size:13px;color:var(--mu);margin:8px 0 2px}
+input,textarea{width:100%;font:inherit;color:var(--tx);background:var(--bg);border:1px solid var(--bd);border-radius:8px;padding:7px 9px}
+textarea{resize:vertical;min-height:70px}
+.item{border:1px dashed var(--bd);border-radius:8px;padding:8px;margin:8px 0}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.colors{display:flex;gap:8px;margin-top:6px}
+.colors i{width:26px;height:26px;border-radius:50%;cursor:pointer;border:2px solid transparent}
+.colors i.on{border-color:var(--tx)}
+.note{font-size:12px;color:var(--mu);margin-top:10px}
+.hide{display:none!important}
+.paperwrap{overflow-x:auto}
+#paper{background:#fff;color:#222;width:100%;max-width:794px;min-height:600px;margin:0 auto;padding:36px 40px;box-shadow:0 2px 14px rgba(0,0,0,.18);border-radius:4px;line-height:1.55;font-size:13.5px}
+#paper h1{font-size:28px;margin:0;color:var(--pc)}
+#paper .t{font-size:15px;color:#555;margin:2px 0 6px}
+#paper .ct{font-size:12.5px;color:#555;border-bottom:2px solid var(--pc);padding-bottom:10px;margin-bottom:6px}
+#paper h3{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--pc);border-bottom:1px solid #ddd;margin:16px 0 6px;padding-bottom:2px}
+#paper .h{display:flex;justify-content:space-between;gap:10px;font-weight:600}
+#paper .h span:last-child{font-weight:400;color:#666;white-space:nowrap}
+#paper p{margin:2px 0;white-space:pre-wrap}
+#paper .sub{color:#555}
+@media print{
+ header,#form,.note{display:none!important}
+ body{background:#fff}main{display:block;padding:0}
+ .paperwrap{overflow:visible}
+ #paper{box-shadow:none;max-width:none;padding:0}
+}
+#paper .hd{display:flex;gap:16px;align-items:center}
+#paper .hd>div{flex:1;min-width:0}
+#paper .ph{width:92px;height:92px;border-radius:50%;object-fit:cover;flex:none}
+#paper.tp1 .hd{background:var(--pc);margin:-36px -40px 10px;padding:26px 40px}
+#paper.tp1 h1,#paper.tp1 .t,#paper.tp1 .ct{color:#fff}
+#paper.tp1 .ct{border-color:rgba(255,255,255,.5)}
+#paper.tp2 .hd{flex-direction:column;text-align:center}
+#paper.tp2 h3{text-align:center}
+#paper{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+#paper.tp3{font-family:Arial,"Noto Sans Khmer",sans-serif}
+#paper.tp3 h1{font-size:24px}
+#paper.tp3 h3{border-bottom:1px solid #111}
+#paper.tp3 .ct{border-color:#111}
+#paper.tp4 h1{text-transform:uppercase;font-size:26px}
+#paper.tp4 h3{background:#eaf0fb;border:none;border-left:4px solid var(--pc);padding:3px 8px}
+@media print{#paper.tp1 .hd{margin:0 0 10px;padding:20px}}
+#paper .ph.sq{width:84px;height:112px;border-radius:3px}
+details.q{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:8px 12px;margin:6px 0}
+details.q summary{cursor:pointer;font-weight:600}
+details.q p{margin:8px 0 2px;color:var(--mu)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+</style>
+</head>
+<body>
+<header>
+ <h1 id="ttl"></h1>
+ <div class="bar">
+  <button id="bau" onclick="setMode('auto')"></button>
+  <button id="bmt" onclick="setMode('match')"></button>
+  <button id="bmk" onclick="setMode('mock')"></button>
+  <button id="brv" onclick="setMode('review')"></button>
+  <button id="bcv" onclick="setMode('cv')"></button>
+  <button id="bcl" onclick="setMode('cl')"></button>
+  <button id="bqa" onclick="setMode('qa')"></button>
+  <button id="blang" onclick="toggleLang()">KM / EN</button>
+  <button onclick="window.print()">🖨 PDF</button>
+ </div>
+</header>
+<main>
+ <section class="panel" id="form"></section>
+ <section>
+  <div class="paperwrap"><div id="paper"></div></div>
+  <div id="qa" class="hide"></div>
+  <p class="note" id="hint"></p>
+ </section>
+</main>
+<script>
+/* AI bridge: inside the Portal, ask the Portal page (which calls the school's aiAssist Cloud Function).
+   Opened on its own, there is no AI, so the three AI tabs are hidden. */
+(function(){
+ if(window.parent===window){var st=document.createElement("style");st.textContent="#bmt,#bmk,#brv{display:none}";document.head.appendChild(st);return}
+ function parse(t){t=String(t||"").replace(/```json|```/g,"");var a=t.indexOf("{"),b=t.lastIndexOf("}");if(a<0||b<a)throw new Error("bad json");return JSON.parse(t.slice(a,b+1))}
+ window.claude={use:async function(){return{json:function(prompt){return new Promise(function(res,rej){
+  var id="ai"+Date.now()+Math.random(),to=setTimeout(function(){window.removeEventListener("message",h);rej(new Error("timeout"))},75000);
+  function h(e){if(!e.data||e.data.c2aiReply!==id)return;clearTimeout(to);window.removeEventListener("message",h);
+   if(e.data.error)rej(new Error(e.data.error));else{try{res(parse(e.data.text))}catch(x){rej(x)}}}
+  window.addEventListener("message",h);
+  window.parent.postMessage({c2ai:id,prompt:String(prompt)+"\n\nReply with valid JSON only. No code fences, no extra text."},"*")})}}}};
+})();
+</script>
+<script>
+var COLORS=["#1d4ed8","#0f766e","#9f1239","#b45309","#374151"];
+var T={
+km:{ttl:"កម្មវិធីបង្កើត CV និង Cover Letter",cv:"CV",cl:"Cover Letter",
+ info:"ព័ត៌មានផ្ទាល់ខ្លួន",name:"ឈ្មោះពេញ",job:"តួនាទី / មុខតំណែង",email:"អ៊ីមែល",phone:"លេខទូរស័ព្ទ",addr:"អាសយដ្ឋាន",
+ sum:"សេចក្តីសង្ខេប",exp:"បទពិសោធន៍ការងារ",edu:"ការអប់រំ",skills:"ជំនាញ (ញែកដោយសញ្ញាក្បៀស)",langs:"ភាសា និងកម្រិត CEFR (ឧ. English C1, Khmer Native)",
+ role:"មុខតំណែង",org:"ក្រុមហ៊ុន",per:"រយៈពេល",desc:"ការពិពណ៌នា",school:"សាលា / សាកលវិទ្យាល័យ",deg:"កម្រិត / ជំនាញ",
+ add:"+ បន្ថែម",del:"លុប",color:"ពណ៌",photo:"រូបថត",rmph:"លុបរូបថត",tpl:"ទម្រង់ CV",tn:["បុរាណ","ទំនើប","កណ្ដាល","ស្តង់ដារ ATS","បែប Europass"],cert:"វិញ្ញាបនបត្រ / គម្រោង (មួយបន្ទាត់ក្នុងមួយធាតុ)",hCert:"វិញ្ញាបនបត្រ និងគម្រោង",cname:"ឈ្មោះវិញ្ញាបនបត្រ / គម្រោង",corg:"ស្ថាប័នផ្តល់",stdl:"ស្តង់ដារ CV",sn:["ជាតិ (កម្ពុជា)","អន្តរជាតិ"],stdn:"ជាតិ៖ មានរូបថត និងព័ត៌មានផ្ទាល់ខ្លួន (ថ្ងៃកំណើត ភេទ សញ្ជាតិ)។ អន្តរជាតិ៖ គ្មានរូបថត គ្មានព័ត៌មានផ្ទាល់ខ្លួន តាមស្តង់ដារ ATS។",dob:"ថ្ងៃខែឆ្នាំកំណើត",gender:"ភេទ",nat:"សញ្ជាតិ",marital:"ស្ថានភាពគ្រួសារ",hPers:"ព័ត៌មានផ្ទាល់ខ្លួន",qa:"សំណួរ-ចម្លើយ",auto:"✨ ស្វ័យប្រវត្តិ",mt:"🎯 ផ្គូផ្គងការងារ",mk:"🎤 សម្ភាសន៍ពិសោធន៍",rv:"🔍 ពិនិត្យ CV",m_h:"បិទភ្ជាប់ការផ្សាយជួលបុគ្គលិក ប្រព័ន្ធនឹងកែ CV និង Cover Letter ឱ្យត្រូវនឹងការងារនោះ",m_jd:"ការផ្សាយជួលបុគ្គលិក (Job Description)",m_go:"🎯 ផ្គូផ្គង និងកែឱ្យ",m_score:"ពិន្ទុផ្គូផ្គង",m_miss:"ពាក្យគន្លឹះដែលនៅខ្វះ (បន្ថែមបើអ្នកមានពិតប្រាកដ)",m_need:"សូមបិទភ្ជាប់ការផ្សាយជួលបុគ្គលិក និងបំពេញ CV មុន",m_ok:"រួចរាល់! បានកែសេចក្ដីសង្ខេប ជំនាញ និង Cover Letter។ បទពិសោធន៍មិនត្រូវបានកែទេ។",m_nc:"មុខងារនេះត្រូវការ Claude ដែលមិនអាចប្រើបាននៅទីនេះ។",a_h:"វាយតែព័ត៌មានសង្ខេប ប្រព័ន្ធនឹងសរសេរ CV និង Cover Letter ឱ្យ",a_yrs:"បទពិសោធន៍ការងារ (ឆ្នាំ)",a_edu:"ការអប់រំ (មួយបន្ទាត់ ឧ. Bachelor of IT, RUPP, 2020)",a_exp:"បទពិសោធន៍ (មួយបន្ទាត់ ឧ. Teacher, ABC School, 2021-2024, បង្រៀនអង់គ្លេស)",a_co:"ក្រុមហ៊ុនដែលដាក់ពាក្យ",a_go:"✨ សរសេរ CV និង Cover Letter",a_wait:"កំពុងសរសេរ...",a_ok:"រួចរាល់! សូមពិនិត្យ ហើយកែបានតាមចិត្ត។",a_need:"សូមវាយឈ្មោះ និងតំណែងជាមុន",a_fb:"មិនអាចប្រើ Claude បានទេ ប្រើគំរូសាមញ្ញជំនួស។",a_note:"ប្រព័ន្ធប្រើតែព័ត៌មានដែលអ្នកផ្តល់ ហើយមិនបង្កើតក្រុមហ៊ុន ឬកាលបរិច្ឆេទក្លែងក្លាយទេ។ សូមពិនិត្យមុនប្រើ។",st:["ផ្លូវការ","ខ្លី","ចាប់អារម្មណ៍"],ref:"អ្នកធានា (មួយនាក់ក្នុងមួយបន្ទាត់)",hRef:"អ្នកធានា",link:"គេហទំព័រ / LinkedIn",
+ to:"ឈ្មោះអ្នកទទួល",company:"ក្រុមហ៊ុន",pos:"តំណែងដែលដាក់ពាក្យ",date:"កាលបរិច្ឆេទ",body:"ខ្លឹមសារសំបុត្រ",gen:"បង្កើតសំបុត្រគំរូ",
+ hint:"ដើម្បីរក្សាទុកជា PDF៖ ចុចប៊ូតុង 🖨 PDF នៅខាងលើ ហើយជ្រើស Save as PDF។ ទិន្នន័យត្រូវបានរក្សាទុកក្នុងឧបករណ៍របស់អ្នក។",
+ hSum:"អំពីខ្ញុំ",hExp:"បទពិសោធន៍ការងារ",hEdu:"ការអប់រំ",hSk:"ជំនាញ",hLg:"ភាសា",close:"ដោយក្តីគោរព,",
+ dear:function(n){return "ជម្រាបសួរ "+(n||"លោក/លោកស្រី")+","},
+ gentxt:function(s){return "ខ្ញុំសូមដាក់ពាក្យស្នើសុំតំណែង "+(s.cl.pos||"[តំណែង]")+" នៅ "+(s.cl.company||"[ក្រុមហ៊ុន]")+"។ "+(s.summary||"")+"\n\nខ្ញុំសូមអរគុណចំពោះពេលវេលា និងការពិចារណារបស់លោក/លោកស្រី ហើយសង្ឃឹមថានឹងមានឱកាសពិភាក្សាបន្ថែម។"}},
+en:{ttl:"CV & Cover Letter Maker",cv:"CV",cl:"Cover Letter",
+ info:"Personal details",name:"Full name",job:"Job title",email:"Email",phone:"Phone",addr:"Address",
+ sum:"Summary",exp:"Work experience",edu:"Education",skills:"Skills (comma separated)",langs:"Languages with CEFR level (e.g. English C1, Khmer Native)",
+ role:"Role",org:"Company",per:"Period",desc:"Description",school:"School / University",deg:"Degree / Major",
+ add:"+ Add",del:"Remove",color:"Color",photo:"Photo",rmph:"Remove photo",tpl:"CV template",tn:["Classic","Modern","Centered","ATS standard","Europass-style"],cert:"Certificates / projects (one per line)",hCert:"Certificates & Projects",cname:"Certificate / project name",corg:"Issued by",stdl:"CV standard",sn:["National (Cambodia)","International"],stdn:"National: photo and personal details (date of birth, gender, nationality). International: no photo, no personal details, ATS-friendly.",dob:"Date of birth",gender:"Gender",nat:"Nationality",marital:"Marital status",hPers:"Personal details",qa:"Interview Q&A",auto:"✨ Auto-write",mt:"🎯 Job match",mk:"🎤 Mock interview",rv:"🔍 CV review",m_h:"Paste a job posting and the system tailors your CV and cover letter to it.",m_jd:"Job posting (Job Description)",m_go:"🎯 Match and tailor",m_score:"Match score",m_miss:"Missing keywords (add only if you truly have them)",m_need:"Paste a job posting and fill in your CV first",m_ok:"Done! Summary, skills and cover letter were tailored. Experience was not changed.",m_nc:"This needs Claude, which is not available here.",a_h:"Type a few details and the system writes your CV and cover letter.",a_yrs:"Years of experience",a_edu:"Education (one per line, e.g. Bachelor of IT, RUPP, 2020)",a_exp:"Experience (one per line, e.g. Teacher, ABC School, 2021-2024, taught English)",a_co:"Company you are applying to",a_go:"✨ Write my CV and cover letter",a_wait:"Writing...",a_ok:"Done! Please review and edit as you like.",a_need:"Enter your name and target job first",a_fb:"Claude is not available here, so a simple template was used.",a_note:"It only uses the facts you give and never invents employers or dates. Please review before using.",st:["Formal","Short","Enthusiastic"],ref:"References (one per line)",hRef:"References",link:"Website / LinkedIn",
+ to:"Recipient name",company:"Company",pos:"Position applied for",date:"Date",body:"Letter body",gen:"Generate sample letter",
+ hint:"To save as PDF, press the 🖨 PDF button above and choose Save as PDF. Your data is saved on this device.",
+ hSum:"About me",hExp:"Experience",hEdu:"Education",hSk:"Skills",hLg:"Languages",close:"Sincerely,",
+ dear:function(n){return "Dear "+(n||"Hiring Manager")+","},
+ gentxt:function(s){return "I am writing to apply for the "+(s.cl.pos||"[position]")+" position at "+(s.cl.company||"[company]")+". "+(s.summary||"")+"\n\nThank you for your time and consideration. I would welcome the opportunity to discuss how I can contribute to your team."}}
+};
+var S={lang:"km",mode:"cv",color:0,photo:"",tpl:0,cert:"",std:"nat",dob:"",gender:"",nat:"",marital:"",ref:"",link:"",certs:[{name:"",org:"",year:""}],name:"",job:"",email:"",phone:"",addr:"",summary:"",skills:"",langs:"",
+ exp:[{role:"",org:"",per:"",desc:""}],edu:[{school:"",deg:"",per:""}],
+ cl:{to:"",company:"",pos:"",date:new Date().toISOString().slice(0,10),body:""}};
+try{var sv=localStorage.getItem("cvmaker");if(sv){var o=JSON.parse(sv);if(o&&o.exp)S=o}}catch(e){}
+if(!S.certs){S.certs=(S.cert||"").split("\n").filter(function(s){return s.trim()}).map(function(s){return{name:s,org:"",year:""}});if(!S.certs.length)S.certs=[{name:"",org:"",year:""}]}
+if(!S.auto)S.auto={};
+function save(){try{localStorage.setItem("cvmaker",JSON.stringify(S))}catch(e){}}
+function t(){return T[S.lang]}
+function esc(x){return String(x==null?"":x).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+function inp(l,v,fn,ta){var a='oninput="'+fn+'this.value)"';return "<label>"+l+"</label>"+(ta?"<textarea "+a+">"+esc(v)+"</textarea>":'<input value="'+esc(v)+'" '+a+">")}
+function buildForm(){
+ var x=t(),h="";
+ if(S.mode=="cv"){
+  h+=stdBar(x)+"<h2>"+x.info+"</h2>"+inp(x.name,S.name,"setF('name',")+inp(x.job,S.job,"setF('job',")+
+   '<div class="row"><div>'+inp(x.email,S.email,"setF('email',")+"</div><div>"+inp(x.phone,S.phone,"setF('phone',")+"</div></div>"+
+   inp(x.addr,S.addr,"setF('addr',")+inp(x.link,S.link||"","setF('link',")+persForm(x)+inp(x.sum,S.summary,"setF('summary',",1)+
+   "<h2>"+x.exp+"</h2>";
+  S.exp.forEach(function(e,i){h+='<div class="item"><div class="row"><div>'+inp(x.role,e.role,"setL('exp',"+i+",'role',")+"</div><div>"+inp(x.org,e.org,"setL('exp',"+i+",'org',")+"</div></div>"+inp(x.per,e.per,"setL('exp',"+i+",'per',")+inp(x.desc,e.desc,"setL('exp',"+i+",'desc',",1)+'<div style="margin-top:6px"><button class="sm" onclick="rm(\'exp\','+i+')">'+x.del+"</button></div></div>"});
+  h+='<button class="sm" onclick="addL(\'exp\')">'+x.add+"</button><h2>"+x.edu+"</h2>";
+  S.edu.forEach(function(e,i){h+='<div class="item">'+inp(x.school,e.school,"setL('edu',"+i+",'school',")+'<div class="row"><div>'+inp(x.deg,e.deg,"setL('edu',"+i+",'deg',")+"</div><div>"+inp(x.per,e.per,"setL('edu',"+i+",'per',")+'</div></div><div style="margin-top:6px"><button class="sm" onclick="rm(\'edu\','+i+')">'+x.del+"</button></div></div>"});
+  h+='<button class="sm" onclick="addL(\'edu\')">'+x.add+"</button>"+inp(x.skills,S.skills,"setF('skills',")+inp(x.langs,S.langs,"setF('langs',")+certForm(x)+inp(x.ref,S.ref||"","setF('ref',",1)+"<label>"+x.tpl+'</label><div class="bar">'+x.tn.map(function(n,i){return '<button class="sm '+(i==(S.tpl||0)?"on":"")+'" onclick="setTpl('+i+')">'+n+"</button>"}).join("")+"</div>"+
+   "<label>"+x.color+'</label><div class="colors">'+COLORS.map(function(c,i){return '<i class="'+(i==S.color?"on":"")+'" style="background:'+c+'" onclick="setColor('+i+')"></i>'}).join("")+"</div>";
+ }else{
+  h+="<h2>"+x.cl+"</h2>"+inp(x.to,S.cl.to,"setC('to',")+inp(x.company,S.cl.company,"setC('company',")+inp(x.pos,S.cl.pos,"setC('pos',")+
+   '<label>'+x.date+'</label><input type="date" value="'+esc(S.cl.date)+'" oninput="setC(\'date\',this.value)">'+
+   inp(x.body,S.cl.body,"setC('body',",1)+'<div style="margin-top:8px"><div class="note" style="margin:0 0 4px">'+x.gen+'</div><button onclick="gen(0)">'+x.st[0]+'</button> <button onclick="gen(1)">'+x.st[1]+'</button> <button onclick="gen(2)">'+x.st[2]+'</button></div>'+
+   '<p class="note">'+(S.lang=="km"?"ព័ត៌មានអ្នកផ្ញើយកពីផ្ទាំង CV។":"Your contact details are taken from the CV tab.")+"</p>";
+ }
+ document.getElementById("form").innerHTML=h;
+}
+function contact(){return [S.email,S.phone,S.addr,S.link].filter(Boolean).map(esc).join(" · ")}
+function preview(){
+ var x=t(),p=document.getElementById("paper"),h="",SM=S.mode;if(SM=="auto"||SM=="match")S.mode="cv";
+ p.style.setProperty("--pc",S.tpl==4?"#0e4194":S.tpl==3?"#111":COLORS[S.color]);
+ p.className="tp"+(S.tpl||0);
+ h+='<div class="hd">'+(S.mode=="cv"&&S.photo&&S.std!="intl"&&S.tpl!=3?'<img class="ph'+(S.std!="intl"?" sq":"")+'" src="'+S.photo+'" alt="">':"")+"<div><h1>"+esc(S.name||(S.lang=="km"?"ឈ្មោះរបស់អ្នក":"Your Name"))+"</h1>"+(S.job?'<div class="t">'+esc(S.job)+"</div>":"")+'<div class="ct">'+(contact()||"&nbsp;")+"</div></div></div>";
+ if(S.mode=="cv"){
+  if(S.std!="intl"){var pr=[[x.dob,S.dob],[x.gender,S.gender],[x.nat,S.nat],[x.marital,S.marital]].filter(function(r){return r[1]});if(pr.length)h+="<h3>"+x.hPers+"</h3><p>"+pr.map(function(r){return esc(r[0])+": "+esc(r[1])}).join(" · ")+"</p>"}
+  if(S.summary)h+="<h3>"+x.hSum+"</h3><p>"+esc(S.summary)+"</p>";
+  var ex=S.exp.filter(function(e){return e.role||e.org||e.desc});
+  if(ex.length){h+="<h3>"+x.hExp+"</h3>";ex.forEach(function(e){h+='<div class="h"><span>'+esc(e.role)+"</span><span>"+esc(e.per)+'</span></div><div class="sub">'+esc(e.org)+"</div><p>"+esc(e.desc)+"</p>"})}
+  var ed=S.edu.filter(function(e){return e.school||e.deg});
+  if(ed.length){h+="<h3>"+x.hEdu+"</h3>";ed.forEach(function(e){h+='<div class="h"><span>'+esc(e.school)+"</span><span>"+esc(e.per)+'</span></div><div class="sub">'+esc(e.deg)+"</div>"})}
+  if(S.skills.trim())h+="<h3>"+x.hSk+"</h3><p>"+esc(S.skills)+"</p>";
+  if(S.langs.trim())h+="<h3>"+x.hLg+"</h3><p>"+esc(S.langs)+"</p>";
+  var cs=S.certs.filter(function(e){return e.name||e.org});if(cs.length){h+="<h3>"+x.hCert+"</h3>";cs.forEach(function(e){h+='<div class="h"><span>'+esc(e.name)+(e.org?" · "+esc(e.org):"")+"</span><span>"+esc(e.year)+"</span></div>"})}
+  if((S.ref||"").trim())h+="<h3>"+x.hRef+"</h3><p>"+esc(S.ref)+"</p>";
+ }else{
+  h+='<p style="margin-top:18px;color:#666">'+esc(S.cl.date)+"</p>";
+  if(S.cl.company||S.cl.to)h+='<p style="margin-top:10px">'+esc(S.cl.to)+(S.cl.to&&S.cl.company?"<br>":"")+esc(S.cl.company)+"</p>";
+  h+=(S.cl.pos?'<p style="margin-top:16px"><b>'+(S.lang=="km"?"ប្រធានបទ៖ ពាក្យសុំតំណែង ":"Re: Application for ")+esc(S.cl.pos)+"</b></p>":"")+'<p style="margin-top:16px">'+esc(x.dear(S.cl.to))+'</p><p style="margin-top:10px">'+esc(S.cl.body)+'</p><p style="margin-top:18px">'+x.close+"<br><b>"+esc(S.name)+"</b></p>";
+ }
+ p.innerHTML=h;S.mode=SM;check();
+}
+function ui(){
+ var x=t();
+ document.documentElement.lang=S.lang;
+ document.getElementById("ttl").textContent=x.ttl;
+ var a=document.getElementById("bcv"),b=document.getElementById("bcl");
+ a.textContent=x.cv;b.textContent=x.cl;document.getElementById("bau").textContent=x.auto;document.getElementById("bau").className=S.mode=="auto"?"on":"";document.getElementById("bmt").textContent=x.mt;document.getElementById("bmt").className=S.mode=="match"?"on":"";document.getElementById("bmk").textContent=x.mk;document.getElementById("bmk").className=S.mode=="mock"?"on":"";document.getElementById("brv").textContent=x.rv;document.getElementById("brv").className=S.mode=="review"?"on":"";
+ a.className=S.mode=="cv"?"on":"";b.className=S.mode=="cl"?"on":"";
+ document.getElementById("hint").textContent=x.hint;
+ var q=S.mode=="qa"||S.mode=="mock"||S.mode=="review";document.getElementById("qa").className=q?"":"hide";document.querySelector(".paperwrap").className=q?"paperwrap hide":"paperwrap";document.getElementById("hint").className=q?"note hide":"note";document.getElementById("bqa").textContent=x.qa;document.getElementById("bqa").className=q?"on":"";
+ if(S.mode=="qa")qaUi();else if(S.mode=="mock")mockUi();else if(S.mode=="review")reviewUi();else{if(S.mode=="auto")autoForm();else if(S.mode=="match")matchForm();else buildForm();preview()}
+}
+function check(){var f=document.getElementById("form"),c=document.getElementById("chk");
+ if(!c){c=document.createElement("div");c.id="chk";f.appendChild(c)}
+ if(S.mode!="cv"||S.std!="intl"){c.innerHTML="";return}
+ var km=S.lang=="km",ex=S.exp.filter(function(e){return e.role||e.org||e.desc}),sl=S.skills.split(",").filter(function(s){return s.trim()}).length,tot=JSON.stringify([S.summary,S.exp,S.edu,S.skills,S.langs,S.certs,S.ref]).length;
+ var L=[[S.email&&S.phone,"អ៊ីមែល និងលេខទូរស័ព្ទ","Email and phone included"],
+ [S.summary.length>=80&&S.summary.length<=600,"សេចក្តីសង្ខេប ៨០–៦០០ តួអក្សរ","Summary of 80–600 characters"],
+ [ex.length&&ex.every(function(e){return e.role&&e.org&&e.per}),"បទពិសោធន៍នីមួយៗមានតំណែង ក្រុមហ៊ុន និងរយៈពេល","Each job has role, company and dates"],
+ [ex.length&&ex.every(function(e){return (e.desc||"").length>=30}),"បទពិសោធន៍នីមួយៗពិពណ៌នាសមិទ្ធផល","Each job describes achievements"],
+ [sl>=5,"ជំនាញយ៉ាងតិច ៥","At least 5 skills listed"],
+ [/(A1|A2|B1|B2|C1|C2|native)/i.test(S.langs),"ភាសាមានកម្រិត CEFR (A1–C2)","Languages with CEFR level (A1–C2)"],
+ [tot<4500,"ប្រវែងសមនឹង ១–២ ទំព័រ","Length fits 1–2 pages"]];
+ c.innerHTML="<h2>"+(km?"បញ្ជីពិនិត្យស្តង់ដារអន្តរជាតិ (ATS)":"International standard checklist (ATS)")+"</h2>"+L.map(function(r){var ok=!!r[0];return '<div style="font-size:13px;color:'+(ok?"#15803d":"var(--mu)")+'">'+(ok?"✓ ":"○ ")+(km?r[1]:r[2])+"</div>"}).join("")+'<p class="note">'+(km?"រៀបបទពិសោធន៍ពីថ្មីបំផុតមុន។ ទម្រង់ ATS គ្មានរូបថត និងមានជួរតែមួយ ដើម្បីឱ្យកម្មវិធីរបស់អ្នកជ្រើសរើសអានបាន។":"List jobs newest first. The ATS template has no photo and one column, so recruiter software can read it.")+"</p>"}
+function setF(k,v){S[k]=v;save();preview()}
+function setC(k,v){S.cl[k]=v;save();preview()}
+function setL(l,i,k,v){S[l][i][k]=v;save();preview()}
+function addL(l){S[l].push(l=="exp"?{role:"",org:"",per:"",desc:""}:{school:"",deg:"",per:""});save();ui()}
+function rm(l,i){S[l].splice(i,1);if(!S[l].length)addL(l);else{save();ui()}}
+function setColor(i){S.color=i;save();ui()}
+function setMode(m){S.mode=m;save();ui()}
+function toggleLang(){S.lang=S.lang=="km"?"en":"km";save();ui()}
+function gen(i){var x=t(),c=S.cl,pos=c.pos||(S.lang=="km"?"[តំណែង]":"[position]"),co=c.company||(S.lang=="km"?"[ក្រុមហ៊ុន]":"[company]");
+ c.body=i==1?(S.lang=="km"?"ខ្ញុំចាប់អារម្មណ៍នឹងតំណែង "+pos+" នៅ "+co+"។ សូមមើល CV ដែលភ្ជាប់មកជាមួយ ហើយខ្ញុំរីករាយនឹងពិភាក្សាគ្រប់ពេល។":"I'm excited to apply for the "+pos+" role at "+co+". My CV is attached, and I'd be glad to talk anytime."):i==2?(S.lang=="km"?"ខ្ញុំមានចំណាប់អារម្មណ៍យ៉ាងខ្លាំងចំពោះ "+co+" ហើយជឿជាក់ថាជំនាញ និងបទពិសោធន៍របស់ខ្ញុំ ស័ក្តិសមនឹងតំណែង "+pos+"។ "+(S.summary||"")+"\n\nខ្ញុំរង់ចាំឱកាសបានជួបពិភាក្សាជាមួយលោក/លោកស្រី។ សូមអរគុណ!":"I've long admired "+co+", and I'm confident my skills and experience are a strong fit for the "+pos+" role. "+(S.summary||"")+"\n\nI'd love the chance to meet and discuss it further. Thank you!"):x.gentxt(S);save();ui()}
+function setTpl(i){S.tpl=i;save();ui()}
+function stdBar(x){return '<label>'+x.stdl+'</label><div class="bar">'+x.sn.map(function(n,i){return '<button class="'+((S.std=="intl")==(i==1)?"on":"")+'" onclick="setStd('+i+')">'+n+"</button>"}).join("")+'</div><p class="note" style="margin:4px 0 0">'+x.stdn+"</p>"}
+function setStd(i){if(i==1){S.std="intl";S.tpl=3;S.lang="en"}else{S.std="nat";S.tpl=0;S.lang="km"}save();ui()}
+function persForm(x){if(S.std=="intl")return"";return "<h2>"+x.hPers+'</h2><div class="row"><div>'+inp(x.dob,S.dob||"","setF('dob',")+"</div><div>"+inp(x.gender,S.gender||"","setF('gender',")+'</div></div><div class="row"><div>'+inp(x.nat,S.nat||"","setF('nat',")+"</div><div>"+inp(x.marital,S.marital||"","setF('marital',")+'</div></div><label>'+x.photo+'</label><input type="file" accept="image/*" onchange="photo(this)">'+(S.photo?'<button class="sm" style="margin-top:6px" onclick="rmPhoto()">'+x.rmph+'</button>':"")}
+var QS={c:-1,q:""};
+var QC=[["About you","អំពីខ្លួនអ្នក"],["Strengths & weaknesses","ចំណុចខ្លាំង-ខ្សោយ"],["Experience","បទពិសោធន៍"],["Teamwork & communication","ការងារជាក្រុម"],["Problem solving","ដោះស្រាយបញ្ហា"],["Motivation & goals","គោលដៅ និងការលើកទឹកចិត្ត"],["Company & role","ក្រុមហ៊ុន និងតំណែង"],["Salary & conditions","ប្រាក់ខែ និងលក្ខខណ្ឌ"],["Behavioral (STAR)","ឥរិយាបថ (STAR)"],["Closing & your questions","ការបញ្ចប់"]];
+var QA=[
+["Tell me about yourself.","Give three parts: your present role or studies, key skills and achievements, and why you want this job. Keep it under 90 seconds."],
+["Why did you apply for this job?","Link the job's duties to your skills and goals, and mention something specific about the organization."],
+["What are your hobbies?","Name one or two that show useful traits, such as teamwork from sports or discipline from learning languages."],
+["Describe yourself in three words.","Pick three job-relevant traits, such as reliable, curious and organized, and give a quick example of each."],
+["What makes you different from other candidates?","Combine your unique mix of skills, experience and attitude, with one proof point."],
+["Where are you from and where do you live now?","Answer briefly, and mention that your commute or relocation plan will not affect your work."],
+["What languages do you speak?","List each language with an honest CEFR level, and say how you use it at work or study."],
+["What did you study and why?","Explain your choice of major and the skills from it that apply to this job."],
+["How would your friends describe you?","Use positive, honest traits that also fit the workplace, such as helpful and dependable."],
+["What is your biggest achievement so far?","Choose one result with numbers or clear impact, and explain your role and what you learned."],
+["What are your strengths?","Pick two or three strengths that match the job, each with a short real example."],
+["What is your greatest weakness?","Name a real but minor weakness, and show the steps you are taking to improve it."],
+["How do you handle criticism?","Listen without defending, ask for details, and apply the feedback. Give an example of improving after feedback."],
+["What skill are you currently improving?","Name a skill relevant to the job and the course, practice or project you use."],
+["Are you a perfectionist?","Say you value quality but also meet deadlines, and that you prioritize what matters most."],
+["How do you manage stress?","Describe healthy habits: planning, short breaks, prioritizing, and asking for help early."],
+["What is your biggest professional mistake?","Share a small real mistake, own it, and explain the fix and the lesson you now apply."],
+["Are you more of a leader or a follower?","Say you can do both depending on the situation, and give one example of each."],
+["How do you stay organized?","Mention tools such as to-do lists, calendars and priorities, with a short example."],
+["What motivates you to do your best?","Link motivation to learning, results and helping the team, not only money."],
+["Walk me through your CV.","Go from newest to oldest, highlighting only what is relevant to this job."],
+["What were your main responsibilities in your last job?","List three or four key duties, and add one result you achieved."],
+["Which job did you enjoy most and why?","Pick one and tie the reasons to the new role, such as learning or teamwork."],
+["Why did you leave your last job?","Stay positive: seeking growth, new challenges or a better fit. Never criticize your former employer."],
+["Do you have a gap in your CV?","Explain honestly and briefly, then mention what you learned or did during that time."],
+["Have you ever worked without supervision?","Yes, and explain how you set goals, tracked progress and reported results."],
+["What experience do you have in our industry?","Mention direct experience, or transferable skills and projects that show you learn quickly."],
+["What tools or software do you use?","List the tools in the job description first, with your level and a real use case."],
+["Tell me about a project you are proud of.","Describe the goal, your role, the actions you took and the measurable result."],
+["What would your previous manager say about you?","Share real positive feedback you received, such as reliability or initiative."],
+["Do you prefer working alone or in a team?","Say you can do both, and give an example where each worked well."],
+["How do you handle conflict with a coworker?","Talk privately, listen, find common ground, and focus on solutions, not blame."],
+["Describe your communication style.","Clear, respectful and adaptable; you confirm understanding and give updates early."],
+["How do you work with people from different cultures?","Show respect, ask questions, avoid assumptions and learn their working style."],
+["Tell me about a time you helped a teammate.","Describe the need, what you did, and how the team result improved."],
+["How do you give feedback to others?","Be specific and kind, focus on behavior and results, and suggest improvements."],
+["What would you do if a teammate was not doing their share?","Talk to them first to understand, offer help, then involve the manager if needed."],
+["How do you explain complex ideas simply?","Use plain words, examples and visuals, and check that the listener understands."],
+["Have you ever led a team?","Describe the team size, your role, how you motivated people and the result."],
+["How do you handle disagreement with your manager?","Respectfully share your view with facts, listen, then support the final decision."],
+["Tell me about a difficult problem you solved.","Use STAR: situation, task, action, result. Highlight your thinking and the outcome."],
+["How do you prioritize tasks?","Sort by urgency and impact, set deadlines, and communicate when priorities change."],
+["What do you do when you don't know the answer?","Admit it, research or ask experts, and follow up with a solution."],
+["How do you handle tight deadlines?","Break work into steps, focus on essentials, and warn stakeholders early if risks appear."],
+["Describe a time you decided with limited information.","Explain the facts you used, the risk you accepted and the result."],
+["How do you handle multiple tasks at once?","Use a schedule, rank the tasks, and finish the most important first."],
+["Tell me about a time you improved a process.","Describe the old problem, your change and the time or cost saved."],
+["What would you do if your mistake affected a customer?","Apologize, fix it quickly, tell your manager and prevent it next time."],
+["How do you approach learning something new?","Break it down, use courses and practice, ask mentors, and apply it to real tasks."],
+["Describe a time you were creative at work.","Give a situation where a new idea saved time or improved results."],
+["Where do you see yourself in five years?","Show ambition connected to this field: growing skills and taking more responsibility here."],
+["What are your career goals?","Share short- and long-term goals, and how this job is a step toward them."],
+["Why should we hire you?","Summarize your matching skills, proven results and enthusiasm for the role."],
+["What do you want to learn in this job?","Name skills that benefit both you and the company."],
+["What does success mean to you?","Achieving goals, growing, and contributing to the team's results."],
+["Are you willing to learn new skills?","Yes, and give an example of a recent skill you learned on your own."],
+["Are you willing to work overtime or weekends?","Answer honestly for your situation, and show flexibility when business needs require it."],
+["Are you willing to travel or relocate?","Be honest about your limits and show openness within them."],
+["What are you passionate about?","Choose something connected to the job, and show energy with examples."],
+["How long do you plan to stay with us?","Say you want a long-term career where you can grow and contribute."],
+["What do you know about our company?","Mention its products, mission and recent news you researched, and what attracts you."],
+["Why do you want to work here?","Connect the company's values and projects with your skills and goals."],
+["What do you think this role involves?","Summarize the main duties from the job post and add how you would create value."],
+["What would you do in your first 90 days?","Learn the team and processes, deliver small wins, and plan bigger goals with your manager."],
+["Who are our competitors?","Name two or three, and one thing that makes this company stand out."],
+["How can you contribute to our company?","Match your skills to their needs and give one concrete idea."],
+["What do you like about our products or services?","Be specific, positive and honest, and suggest one small improvement."],
+["What kind of work environment do you prefer?","Describe a respectful, collaborative place with clear goals that matches the company culture."],
+["What does good customer service mean to you?","Listening, solving problems quickly, being polite and following up."],
+["What do you expect from your manager?","Clear goals, regular feedback and support for your growth."],
+["What are your salary expectations?","Give a researched range based on the market and your experience, and say you are open to discuss."],
+["Why do you deserve that salary?","Point to your skills, results and the value you bring, supported by market data."],
+["Are you applying to other companies?","Answer honestly and say this job is a strong match for your goals."],
+["When can you start?","State your notice period or real availability and offer a smooth handover."],
+["Are you available for full-time work?","Confirm your availability and any fixed commitments clearly."],
+["What benefits matter most to you?","Mention learning opportunities, stable work and fair pay, not only perks."],
+["Would you accept a probation period?","Yes, it is normal; ask what goals will be reviewed."],
+["What working hours do you prefer?","Say you are flexible within company schedules, and mention any real constraints."],
+["Do you have any conditions for accepting the job?","Keep them reasonable and clear, such as salary range, location or schedule."],
+["Do you have any questions about the contract?","Ask about duties, probation, the review process, leave and working hours."],
+["Tell me about a time you failed.","Use STAR, take responsibility, and focus on what you changed afterwards."],
+["Tell me about a time you worked under pressure.","Describe the situation, your calm actions and the successful outcome."],
+["Describe a time you showed initiative.","Share how you noticed a need and acted without being asked, with the result."],
+["Tell me about a time you handled a difficult customer.","Listen, show empathy, solve the issue and follow up to restore trust."],
+["Describe a time you had to adapt to change.","Explain the change, how you adjusted quickly and the positive result."],
+["Tell me about a time you met a tough goal.","State the goal, your plan, the effort and the measured result."],
+["Describe a time you disagreed with a decision.","Show respectful communication, listening, and how you supported the outcome."],
+["Tell me about a time you taught someone something.","Describe how you explained it, checked progress and saw improvement."],
+["Describe a time you took responsibility.","Explain the problem, how you owned it and what you did to solve it."],
+["Tell me about a time you went above and beyond.","Show extra effort for a customer or team, with specific impact."],
+["Do you have any questions for us?","Yes: ask about the team, expectations, growth and next steps. Never just say no."],
+["What would you like to ask about the team?","Ask about team size, working style and how success is measured."],
+["What does a typical day look like in this role?","A good question to show interest in real tasks and routines."],
+["What are the biggest challenges of this position?","Shows maturity; listen and connect your skills to those challenges."],
+["How will my performance be evaluated?","Asking this shows you care about results and clear goals."],
+["What are the next steps in the hiring process?","Ask politely about the timeline so you can follow up appropriately."],
+["Is there anything that concerns you about my profile?","Gives you a chance to address doubts directly and professionally."],
+["Is there anything else you would like to add?","Briefly repeat your top strengths and your enthusiasm for the job."],
+["How should you end the interview?","Thank them, restate your interest, shake hands, and ask about the next step."],
+["How do you follow up after an interview?","Send a short thank-you email within 24 hours, mention one topic discussed and restate your interest."]
+];
+function qaUi(){var km=S.lang=="km",chips='<button class="sm '+(QS.c<0?"on":"")+'" onclick="qaCat(-1)">'+(km?"ទាំងអស់":"All")+"</button>";
+ QC.forEach(function(c,i){chips+='<button class="sm '+(QS.c==i?"on":"")+'" onclick="qaCat('+i+')">'+c[km?1:0]+"</button>"});
+ document.getElementById("form").innerHTML="<h2>"+(km?"សំណួរសម្ភាសន៍ ១០០":"100 Interview Q&A")+"</h2><label>"+(km?"ស្វែងរក":"Search")+'</label><input value="'+esc(QS.q)+'" oninput="qaSearch(this.value)"><label>'+(km?"ប្រភេទ":"Category")+'</label><div class="chips">'+chips+'</div><p class="note">'+(km?"ចម្លើយជាភាសាអង់គ្លេស ជាគំរូណែនាំ។ សូមប្តូរជាពាក្យ និងឧទាហរណ៍ពិតរបស់អ្នកផ្ទាល់។":"Sample answers are guidance. Rewrite them in your own words with your real examples.")+"</p>";
+ qaList()}
+function qaList(){var km=S.lang=="km",q=QS.q.toLowerCase(),h="",n=0;
+ QA.forEach(function(r,i){var c=i/10|0;if(QS.c>=0&&c!=QS.c)return;if(q&&(r[0]+" "+r[1]).toLowerCase().indexOf(q)<0)return;n++;h+='<details class="q"><summary>'+(i+1)+". "+esc(r[0])+"</summary><p>"+esc(r[1])+'</p><p class="note" style="margin-top:4px">'+esc(QC[c][km?1:0])+"</p></details>"});
+ document.getElementById("qa").innerHTML='<p class="note" style="margin:0 0 6px">'+n+" / 100</p>"+h}
+function qaSearch(v){QS.q=v;qaList()}
+function qaCat(i){QS.c=i;qaUi()}
+function setA(k,v){S.auto[k]=v;save()}
+function L(a,b){return S.lang=="km"?a:b}
+async function smp(){try{if(typeof claude!="undefined"&&claude.use)return await claude.use("sample")}catch(e){}return null}
+function cvText(){return "Name: "+S.name+"\nTarget job: "+(S.job||"")+"\nSummary: "+(S.summary||"")+"\nSkills: "+(S.skills||"")+"\nLanguages: "+(S.langs||"")+"\nExperience: "+JSON.stringify(S.exp)+"\nEducation: "+JSON.stringify(S.edu)+"\nCertificates: "+JSON.stringify(S.certs)}
+var MK={q:"",log:[]},RV=null;
+function bx(h){document.getElementById("qa").innerHTML=h}
+function mockUi(){
+ document.getElementById("form").innerHTML="<h2>"+t().mk+'</h2><p class="note" style="margin:0 0 4px">'+L("Claude សួរសំណួរសម្ភាសន៍ម្តងមួយ ហើយវាយតម្លៃចម្លើយរបស់អ្នក។ ប្រើព័ត៌មាន CV និងតំណែងដែលអ្នកបានបំពេញ។","Claude asks one interview question at a time and scores your answer. It uses your CV and target job.")+'</p><div><button class="on" id="mkn" onclick="mockNext()">'+L("សំណួរថ្មី","New question")+'</button></div><label>'+L("ចម្លើយរបស់អ្នក","Your answer")+'</label><textarea id="mans" style="min-height:140px"></textarea><div style="margin-top:8px"><button id="mks" onclick="mockSend()">'+L("ផ្ញើចម្លើយ","Send answer")+'</button></div><p class="note" id="mkt"></p>';
+ mockShow()}
+function mockShow(){var h="";if(MK.q)h+='<details class="q" open><summary>'+esc(MK.q)+"</summary></details>";
+ MK.log.slice().reverse().forEach(function(e){h+='<details class="q"><summary>'+esc(e.q)+" — "+esc(e.r.score)+"/10</summary><p><b>"+L("ចម្លើយរបស់អ្នក","Your answer")+":</b> "+esc(e.a)+"</p><p><b>"+L("ចំណុចល្អ","Good")+":</b> "+esc(e.r.good)+"</p><p><b>"+L("ត្រូវកែ","Improve")+":</b> "+esc(e.r.improve)+"</p><p><b>"+L("ចម្លើយគំរូប្រសើរជាង","Stronger answer")+":</b> "+esc(e.r.better)+"</p></details>"});
+ bx(h||'<p class="note">'+L("ចុច សំណួរថ្មី ដើម្បីចាប់ផ្តើម។","Press New question to start.")+"</p>")}
+async function mockNext(){var sm=await smp(),st=document.getElementById("mkt");
+ if(!sm){st.textContent=t().m_nc;return}
+ if(!S.job){st.textContent=t().a_need;return}
+ var b=document.getElementById("mkn");b.disabled=true;st.textContent=t().a_wait;
+ try{var r=await sm.json("You are a job interviewer. Write in "+(S.lang=="km"?"Khmer":"English")+". Ask ONE interview question for the target job, based on the candidate CV below. Do not repeat these earlier questions: "+JSON.stringify(MK.log.map(function(e){return e.q}))+". Reply with JSON only, with key q (string).\n\n"+cvText(),{cache:false});MK.q=String(r.q||"")}catch(e){st.textContent=t().m_nc;b.disabled=false;return}
+ b.disabled=false;st.textContent="";document.getElementById("mans").value="";mockShow()}
+async function mockSend(){var sm=await smp(),st=document.getElementById("mkt"),a=document.getElementById("mans").value.trim();
+ if(!MK.q||!a){st.textContent=L("សូមមានសំណួរ និងវាយចម្លើយជាមុន","Get a question and type your answer first");return}
+ if(!sm){st.textContent=t().m_nc;return}
+ var b=document.getElementById("mks");b.disabled=true;st.textContent=t().a_wait;
+ try{var r=await sm.json("You are an interview coach. Write in "+(S.lang=="km"?"Khmer":"English")+". Score the candidate answer to the interview question for the target job. Be honest and specific. Reply with JSON only, with keys: score (integer 1-10), good (string, what worked), improve (string, concrete changes), better (string, a stronger sample answer of 3-5 sentences that uses ONLY facts from the CV or the candidate answer, never invented ones).\n\nQuestion: "+MK.q+"\nCandidate answer: "+a+"\n\n"+cvText(),{cache:false});
+  MK.log.push({q:MK.q,a:a,r:{score:Math.max(1,Math.min(10,Math.round(Number(r.score)||1))),good:String(r.good||""),improve:String(r.improve||""),better:String(r.better||"")}});MK.q=""}catch(e){st.textContent=t().m_nc;b.disabled=false;return}
+ b.disabled=false;st.textContent="";document.getElementById("mans").value="";mockShow()}
+function reviewUi(){document.getElementById("form").innerHTML="<h2>"+t().rv+'</h2><p class="note" style="margin:0 0 4px">'+L("Claude ពិនិត្យ CV របស់អ្នកដូចអ្នកជ្រើសរើសបុគ្គលិក ហើយផ្តល់ពិន្ទុ និងអនុសាសន៍ជាក់លាក់។","Claude reviews your CV like a recruiter and gives a score and concrete fixes.")+'</p><div><button class="on" id="rvb" onclick="reviewGo()">'+L("ពិនិត្យ CV របស់ខ្ញុំ","Review my CV")+'</button></div><p class="note" id="rvt"></p>';reviewShow()}
+function reviewShow(){if(!RV){bx('<p class="note">'+L("ចុចប៊ូតុងដើម្បីពិនិត្យ CV។","Press the button to review your CV.")+"</p>");return}
+ var li=function(a){return "<ul>"+a.map(function(k){return "<li>"+esc(k)+"</li>"}).join("")+"</ul>"};
+ bx('<details class="q" open><summary>'+L("ពិន្ទុ","Score")+": "+esc(RV.score)+"/100</summary><p><b>"+L("ចំណុចខ្លាំង","Strengths")+"</b></p>"+li(RV.strengths)+"<p><b>"+L("ត្រូវកែ","Fixes")+"</b></p>"+li(RV.fixes)+"</details>")}
+async function reviewGo(){var sm=await smp(),st=document.getElementById("rvt");
+ if(!S.name){st.textContent=t().a_need;return}
+ if(!sm){st.textContent=t().m_nc;return}
+ var b=document.getElementById("rvb");b.disabled=true;st.textContent=t().a_wait;
+ try{var r=await sm.json("You are an experienced recruiter. Review the CV below for the target job. Write in "+(S.lang=="km"?"Khmer":"English")+". Be honest and specific, and refer only to what is in the CV. Reply with JSON only, with keys: score (integer 0-100), strengths (array of up to 4 strings), fixes (array of up to 6 strings, each a concrete change).\n\n"+cvText(),{cache:false});
+  var s=function(v){return String(v)};RV={score:Math.max(0,Math.min(100,Math.round(Number(r.score)||0))),strengths:(Array.isArray(r.strengths)?r.strengths:[]).slice(0,4).map(s),fixes:(Array.isArray(r.fixes)?r.fixes:[]).slice(0,6).map(s)}}catch(e){st.textContent=t().m_nc;b.disabled=false;return}
+ b.disabled=false;st.textContent="";reviewShow()}
+function goMode(i){setMode(i?"cl":"cv")}
+function matchForm(){var x=t(),A=S.auto,h="<h2>"+x.mt+'</h2><p class="note" style="margin:0 0 4px">'+x.m_h+"</p>"+inp(x.m_jd,A.jd||"","setA('jd',",1)+'<div style="margin-top:10px"><button class="on" id="mbtn" onclick="matchGen()">'+x.m_go+'</button></div><p class="note" id="mst"></p>';
+ if(A.mscore!=null){h+="<h2>"+x.m_score+": "+esc(A.mscore)+"/100</h2>";if((A.mmiss||[]).length)h+="<label>"+x.m_miss+'</label><div class="chips">'+A.mmiss.map(function(k){return '<span style="border:1px solid var(--bd);border-radius:12px;padding:1px 9px;font-size:13px">'+esc(k)+"</span>"}).join("")+"</div>"}
+ h+='<div class="bar" style="margin-top:10px"><button class="sm" onclick="goMode(0)">'+x.cv+'</button><button class="sm" onclick="goMode(1)">'+x.cl+"</button></div>";
+ document.getElementById("form").innerHTML=h}
+async function matchGen(){var x=t(),km=S.lang=="km",A=S.auto,st=document.getElementById("mst"),b=document.getElementById("mbtn");
+ if(!(A.jd||"").trim()||!S.name){st.textContent=x.m_need;return}
+ var sm=null;try{if(typeof claude!="undefined"&&claude.use)sm=await claude.use("sample")}catch(e){}
+ if(!sm){st.textContent=x.m_nc;return}
+ b.disabled=true;st.textContent=x.a_wait;var r=null;
+ try{r=await sm.json("You tailor a CV to a job posting. Write in "+(km?"Khmer":"English")+". Use ONLY the candidate facts below; never invent skills, employers, dates or numbers. Reply with JSON only, with keys: score (number 0-100, how well the candidate matches the posting), summary (2-3 sentences tailored to the posting, without the person's name), skills (string: only the candidate's own skills, most relevant to the posting first, comma separated, at most 12), missing (array of up to 8 short keywords from the posting that the candidate does not show), letter (cover letter body in 3 short paragraphs tailored to the posting using only candidate facts, with no greeting and no closing).\n\nJob posting:\n"+A.jd+"\n\nCandidate:\nName: "+S.name+"\nTarget job: "+(S.job||"")+"\nSummary: "+(S.summary||"")+"\nSkills: "+(S.skills||"")+"\nExperience: "+JSON.stringify(S.exp)+"\nEducation: "+JSON.stringify(S.edu)+"\nCompany: "+(A.company||""))}catch(e){r=null}
+ if(!r||typeof r!="object"||Array.isArray(r)){b.disabled=false;st.textContent=x.m_nc;return}
+ var s=function(v){return v==null?"":String(v)};
+ if(s(r.summary))S.summary=s(r.summary);if(s(r.skills))S.skills=s(r.skills);if(s(r.letter)){S.cl.body=s(r.letter);S.cl.pos=S.job||S.cl.pos;S.cl.company=A.company||S.cl.company}
+ A.mscore=Math.max(0,Math.min(100,Math.round(Number(r.score)||0)));A.mmiss=Array.isArray(r.missing)?r.missing.slice(0,8).map(s):[];
+ save();matchForm();preview();document.getElementById("mst").textContent=x.m_ok}
+function autoForm(){var x=t(),A=S.auto;
+ document.getElementById("form").innerHTML="<h2>"+x.auto+'</h2><p class="note" style="margin:0 0 4px">'+x.a_h+"</p>"+inp(x.name,S.name,"setF('name',")+inp(x.job,S.job,"setF('job',")+'<div class="row"><div>'+inp(x.email,S.email,"setF('email',")+"</div><div>"+inp(x.phone,S.phone,"setF('phone',")+"</div></div>"+inp(x.a_yrs,A.yrs||"","setA('yrs',")+inp(x.skills,S.skills,"setF('skills',",1)+inp(x.a_edu,A.edu||"","setA('edu',",1)+inp(x.a_exp,A.exp||"","setA('exp',",1)+inp(x.a_co,A.company||"","setA('company',")+'<div style="margin-top:10px"><button class="on" id="abtn" onclick="autoGen()">'+x.a_go+'</button></div><p class="note" id="ast"></p><div class="bar" style="margin-top:6px"><button class="sm" onclick="goMode(0)">'+x.cv+'</button><button class="sm" onclick="goMode(1)">'+x.cl+'</button></div><p class="note">'+x.a_note+"</p>"}
+function localGen(){var km=S.lang=="km",A=S.auto,tr=function(s){return s.trim()},sk=(S.skills||"").split(",").map(tr).filter(Boolean),top=sk.slice(0,5).join(", "),y=A.yrs;
+ var sum=km?S.job+(y?" ដែលមានបទពិសោធន៍ "+y+" ឆ្នាំ":"")+(top?" មានជំនាញ "+top:"")+"។":"A "+S.job+(y?" with "+y+" years of experience":"")+(top?" skilled in "+top:"")+".";
+ var ls=function(s){return (s||"").split("\n").filter(function(l){return l.trim()}).map(function(l){return l.split(",").map(tr)})};
+ S.summary=sum;S.cl.pos=S.job;S.cl.company=A.company||"";
+ return {summary:sum,exp:ls(A.exp).map(function(p){return{role:p[0]||"",org:p[1]||"",per:p[2]||"",desc:p.slice(3).join(", ")}}),edu:ls(A.edu).map(function(p){return{school:p[1]||"",deg:p[0]||"",per:p[2]||""}}),skills:sk.join(", "),letter:t().gentxt(S)}}
+async function autoGen(){var x=t(),km=S.lang=="km",A=S.auto,st=document.getElementById("ast"),b=document.getElementById("abtn");
+ if(!S.name||!S.job){st.textContent=x.a_need;return}
+ b.disabled=true;st.textContent=x.a_wait;
+ var r=null,sm=null,fb=false;
+ try{if(typeof claude!="undefined"&&claude.use)sm=await claude.use("sample")}catch(e){}
+ if(sm){try{r=await sm.json("You write CV content. Write in "+(km?"Khmer":"English")+". Use ONLY the facts given below. Never invent employers, schools, dates, numbers or achievements; if a detail is missing, leave it empty. Reply with JSON only, with keys: summary (string), exp (array of objects with role, org, per, desc), edu (array of objects with school, deg, per), skills (string), letter (string). summary: 2-3 sentences without the person's name. exp: one item per experience line; desc is 2-3 short action lines separated by newlines, each starting with '- ', based only on what the person said. edu: one item per education line. skills: the person's skills, cleaned up, comma separated, at most 12. letter: cover letter body in 3 short paragraphs for the target job and company, with no greeting and no closing.\n\nFacts:\nName: "+S.name+"\nTarget job: "+S.job+"\nYears of experience: "+(A.yrs||"")+"\nSkills: "+(S.skills||"")+"\nEducation lines:\n"+(A.edu||"")+"\nExperience lines:\n"+(A.exp||"")+"\nCompany applying to: "+(A.company||""))}catch(e){r=null}}
+ if(!r||typeof r!="object"||Array.isArray(r)){r=localGen();fb=true}
+ var s=function(v){return v==null?"":String(v)};
+ S.summary=s(r.summary)||S.summary;
+ if(Array.isArray(r.exp)&&r.exp.length)S.exp=r.exp.map(function(e){return{role:s(e.role),org:s(e.org),per:s(e.per),desc:s(e.desc)}});
+ if(Array.isArray(r.edu)&&r.edu.length)S.edu=r.edu.map(function(e){return{school:s(e.school),deg:s(e.deg),per:s(e.per)}});
+ if(r.skills)S.skills=s(r.skills);
+ S.cl.pos=S.job;S.cl.company=A.company||"";S.cl.body=s(r.letter);
+ save();autoForm();preview();
+ document.getElementById("ast").textContent=(fb?x.a_fb+" ":"")+x.a_ok}
+function addCert(){S.certs.push({name:"",org:"",year:""});save();ui()}
+function rmCert(i){S.certs.splice(i,1);if(!S.certs.length)S.certs.push({name:"",org:"",year:""});save();ui()}
+function certForm(x){var h="<h2>"+x.hCert+" ("+S.certs.length+")</h2>";S.certs.forEach(function(e,i){h+='<div class="item">'+inp(x.cname,e.name,"setL('certs',"+i+",'name',")+'<div class="row"><div>'+inp(x.corg,e.org,"setL('certs',"+i+",'org',")+"</div><div>"+inp(x.per,e.year,"setL('certs',"+i+",'year',")+'</div></div><div style="margin-top:6px"><button class="sm" onclick="rmCert('+i+')">'+x.del+"</button></div></div>"});return h+'<button class="sm" onclick="addCert()">'+x.add+"</button>"}
+function rmPhoto(){S.photo="";save();ui()}
+function photo(el){var f=el.files[0];if(!f)return;var r=new FileReader();r.onload=function(){var im=new Image();im.onload=function(){var s=Math.min(im.width,im.height),c=document.createElement("canvas");c.width=c.height=240;c.getContext("2d").drawImage(im,(im.width-s)/2,(im.height-s)/2,s,s,0,0,240,240);S.photo=c.toDataURL("image/jpeg",.82);save();ui()};im.src=r.result};r.readAsDataURL(f)}
+ui();
+</script>
+</body>
+</html>

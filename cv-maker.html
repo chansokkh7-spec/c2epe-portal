@@ -105,6 +105,7 @@ button.on{background:#0b1f4d;border-color:#0b1f4d}
   <button id="blang" onclick="toggleLang()">KM / EN</button>
   <button id="btr" onclick="trGen()">🌐 Translate</button>
   <button id="bkey" onclick="keyBar()">🔑 AI code</button>
+  <button id="bshare" onclick="shareCv()">📤 Share</button>
   <button onclick="window.print()">🖨 PDF</button>
  </div>
 </header>
@@ -476,6 +477,25 @@ window.addEventListener("message",function(e){var d=e.data||{};
  if(d.c2whoReply!==undefined){document.getElementById("knew").style.display=d.c2whoReply?"inline-block":"none";document.getElementById("krenew").style.display=d.c2whoReply?"inline-block":"none"}
  if(d.c2newReply){var o=document.getElementById("kout");if(d.error)o.textContent="❌ "+d.error.slice(0,60);else{document.getElementById("kin").value=d.code;o.textContent="✅ "+d.code+" → valid until "+d.until+" (give this code to the customer, then press Save only on your own device if testing)"}}});
 if(window.parent!==window)try{window.parent.postMessage({c2who:1},"*")}catch(e){}
+</script>
+<script>
+/* Share a read-only CV by link: the CV is packed into the link itself (no server, nothing stored). */
+function b64u(buf){var b=new Uint8Array(buf),s="";for(var i=0;i<b.length;i+=8192)s+=String.fromCharCode.apply(null,b.subarray(i,i+8192));return btoa(s).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"")}
+function unb64u(t){t=t.replace(/-/g,"+").replace(/_/g,"/");while(t.length%4)t+="=";var s=atob(t),b=new Uint8Array(s.length);for(var i=0;i<s.length;i++)b[i]=s.charCodeAt(i);return b}
+async function pack(str){var cs=new Blob([new TextEncoder().encode(str)]).stream().pipeThrough(new CompressionStream("gzip"));return b64u(await new Response(cs).arrayBuffer())}
+async function unpack(t){var ds=new Blob([unb64u(t)]).stream().pipeThrough(new DecompressionStream("gzip"));return new TextDecoder().decode(await new Response(ds).arrayBuffer())}
+async function shareCv(){var b=document.getElementById("bshare"),km=S.lang=="km",old=b.textContent;
+ try{var keys=["lang","mode","color","tpl","std","name","job","email","phone","addr","link","dob","gender","nat","marital","ref","summary","skills","langs","exp","edu","certs","cl"],o={};
+  keys.forEach(function(k){o[k]=S[k]});if(o.mode!="cl")o.mode="cv";
+  var tok=await pack(JSON.stringify(o));var url=location.href.split("#")[0].split("?")[0]+"#v1="+tok;
+  if(navigator.share){try{await navigator.share({title:(S.name||"CV")+" · CV",text:(km?"CV របស់ ":"CV of ")+(S.name||""),url:url});b.textContent="✅";setTimeout(function(){b.textContent=old},2000);return}catch(e){if(e&&e.name=="AbortError")return}}
+  try{await navigator.clipboard.writeText(url);b.textContent=km?"✅ បានចម្លងតំណ":"✅ Link copied"}catch(e){window.prompt(km?"ចម្លងតំណនេះ៖":"Copy this link:",url)}
+  setTimeout(function(){b.textContent=old},2500)}catch(e){b.textContent=km?"មិនអាចបង្កើតតំណ":"Could not make link";setTimeout(function(){b.textContent=old},2500)}}
+(function(){var h=location.hash||"";if(h.indexOf("#v1=")!==0)return;window.VIEW=true;
+ var st=document.createElement("style");st.textContent="#form,#qa,#bau,#bmt,#bmk,#brv,#bqa,#btr,#bkey,#bshare,#keybar{display:none!important}main{display:block!important;max-width:900px;margin:0 auto}";document.head.appendChild(st);
+ var _ui=ui;ui=function(){_ui();var n=document.getElementById("hint");if(n){n.className="note";n.innerHTML=(S.lang=="km"?"CV នេះបង្កើតដោយ ":"This CV was made with ")+'<a href="https://chansokkh7-spec.github.io/c2epe-portal/" style="color:#0b1f4d;font-weight:700">C2-EPE Digital Academy</a>'}};
+ save=function(){};
+ unpack(h.slice(4)).then(function(t){var o=JSON.parse(t);for(var k in o)S[k]=o[k];S.photo="";if(S.mode!="cl")S.mode="cv";ui()}).catch(function(){var n=document.getElementById("hint");if(n)n.textContent="This link is not valid."})})();
 </script>
 </body>
 </html>

@@ -209,7 +209,7 @@ function preview(){
 }
 function ui(){
  var x=t();
- document.documentElement.lang=S.lang;
+ document.documentElement.lang=S.lang;var bl=document.getElementById("blang");bl.innerHTML=(S.lang=="km"?"<b style=\"color:#ffd24a\">ខ្មែរ</b> / EN":"ខ្មែរ / <b style=\"color:#ffd24a\">EN</b>");bl.title=S.lang=="km"?"Switch to English":"ប្តូរទៅភាសាខ្មែរ";
  document.getElementById("ttl").textContent=x.ttl;
  var a=document.getElementById("bcv"),b=document.getElementById("bcl");
  a.textContent=x.cv;b.textContent=x.cl;document.getElementById("bau").textContent=x.auto;document.getElementById("bau").className=S.mode=="auto"?"on":"";document.getElementById("bmt").textContent=x.mt;document.getElementById("bmt").className=S.mode=="match"?"on":"";document.getElementById("bmk").textContent=x.mk;document.getElementById("bmk").className=S.mode=="mock"?"on":"";document.getElementById("brv").textContent=x.rv;document.getElementById("brv").className=S.mode=="review"?"on":"";

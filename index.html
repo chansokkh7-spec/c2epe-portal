@@ -622,6 +622,7 @@ window.vidSrc=function(u){
         <button onclick="closeParentInfoMenu();window.open('digital-hub.html?open=practice', '_blank', 'noopener,noreferrer')" class="tools-item">🎯 <span>GEP Practice Hub</span></button>
       </div>
       <div style="padding:6px;border-top:1px solid #eee;">
+        <button onclick="closeParentInfoMenu();openCvOverlay()" class="tools-item">📄 <span>CV &amp; Cover Letter</span></button>
         <button onclick="closeParentInfoMenu();showParentModal()" class="tools-item">🔄 <span>Switch child</span></button>
         <button onclick="closeParentInfoMenu();logoutStudentSession()" class="tools-item" style="color:#e53935;">🚪 <span>Log out</span></button>
       </div>
@@ -19498,6 +19499,7 @@ body.dash-open #ai-chat-bubble,body.dash-open #ai-chat-panel{display:none !impor
       <button onclick="sdOpenNews()">📰 School News</button>
       <h4>ACCOUNT</h4>
       <button onclick="sdProfile()">👤 My Profile</button>
+      <button onclick="sdGo(openCvOverlay)">📄 CV &amp; Cover Letter</button>
       <button onclick="sdGo(requestNotificationPermission)">🔔 Notifications</button>
       <button onclick="sdGo(showParentModal)">🔄 Switch child</button>
       <button onclick="sdLogout()" style="color:#ff8a80">🚪 Log out</button>
@@ -19802,6 +19804,7 @@ function sdOpenReport(){
       <button id="td-adm-cards" onclick="openStaffCards()" style="display:none;">🪪 Staff ID cards</button>
       <button id="td-adm-sigs" onclick="openReportSignatures()" style="display:none;">✍️ Signatures &amp; seal</button>
       <h4>MORE</h4>
+      <button onclick="openCvOverlay()">📄 CV &amp; Cover Letter</button>
       <button onclick="tdAllTools(event)">🛠️ All Tools</button>
       <button onclick="tdLogout()" style="color:#ff8a80">🚪 Log out</button>
     </nav>
@@ -26019,7 +26022,7 @@ window.addEventListener('message',function(e){
 document.addEventListener('keydown',function(e){ if(e.key==='Escape'){ var o=document.getElementById('reg-overlay'); if(o&&o.style.display!=='none') closeRegisterOverlay(); }});
 </script>
 <!-- CV & COVER LETTER MAKER overlay -->
-<div id="cv-overlay" style="display:none;position:fixed;inset:0;z-index:100000;background:#f5f5f7;flex-direction:column;">
+<div id="cv-overlay" style="display:none;position:fixed;inset:0;z-index:1000000;background:#f5f5f7;flex-direction:column;">
   <div style="display:flex;align-items:center;gap:10px;background:#000080;padding:8px 12px;flex:0 0 auto;">
     <button onclick="closeCvOverlay()" style="background:#FFD700;color:#0b1f4d;border:none;border-radius:20px;padding:7px 16px;font-weight:800;cursor:pointer;">← ត្រឡប់ក្រោយ</button>
     <span style="color:#FFD700;font-weight:800;font-size:.95rem;">📄 CV &amp; Cover Letter Maker</span>
@@ -26064,8 +26067,8 @@ window.addEventListener('message', async function(e){
 });
 document.addEventListener('keydown',function(e){ if(e.key==='Escape'){ var o=document.getElementById('cv-overlay'); if(o&&o.style.display!=='none') closeCvOverlay(); }});
 </script>
-<div id="c2-version-tag" style="position:fixed;left:6px;bottom:4px;z-index:2147483000;font:600 10px/1 system-ui,sans-serif;color:#000080;background:rgba(255,215,0,.85);padding:2px 6px;border-radius:8px;pointer-events:none;opacity:.8">Version 7 · 10 Dec 2026</div>
+<div id="c2-version-tag" style="position:fixed;left:6px;bottom:4px;z-index:2147483000;font:600 10px/1 system-ui,sans-serif;color:#000080;background:rgba(255,215,0,.85);padding:2px 6px;border-radius:8px;pointer-events:none;opacity:.8">Version 8 · 10 Dec 2026</div>
 <style>@media print{#c2-version-tag{display:none!important}}</style>
-<script>window.C2_VERSION="7 (2026-12-10)";console.log("C2-EPE Portal version "+window.C2_VERSION);</script>
+<script>window.C2_VERSION="8 (2026-12-10)";console.log("C2-EPE Portal version "+window.C2_VERSION);</script>
 </body>
 </html>

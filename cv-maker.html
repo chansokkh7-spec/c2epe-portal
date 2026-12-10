@@ -126,7 +126,7 @@ button.on{background:#0b1f4d;border-color:#0b1f4d}
   function h(e){if(!e.data||e.data.c2aiReply!==id)return;clearTimeout(to);window.removeEventListener("message",h);
    if(e.data.error)rej(new Error(e.data.error));else{try{res(parse(e.data.text))}catch(x){var tx=String(e.data.text||"");rej(new Error("parse: "+x.message+" | len="+tx.length+" | end="+tx.slice(-50).replace(/\s+/g," ")))}}}
   window.addEventListener("message",h);
-  window.parent.postMessage({c2ai:id,prompt:String(prompt)+"\n\nReply with valid JSON only. No code fences, no extra text."},"*")})}}}};
+  window.parent.postMessage({c2ai:id,prompt:String(prompt)+"\n\nOUTPUT FORMAT (strict): return exactly ONE JSON object and nothing else. Your first character must be { and your last character must be }. Put ALL requested keys inside that object (summary, exp, edu, skills, letter, or whatever keys were listed). Never write any sentence outside the JSON."},"*")})}}}};
 })();
 </script>
 <script>

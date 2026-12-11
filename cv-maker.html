@@ -47,10 +47,11 @@ textarea{resize:vertical;min-height:70px}
 #paper .sub{color:#555}
 @media print{
  header,#form,.note{display:none!important}
- body{background:#fff}main{display:block;padding:0}
- .paperwrap{overflow:visible}
- #paper{box-shadow:none;max-width:none;padding:0}
+ html,body,main,.paperwrap{background:#fff!important}main{display:block;padding:0;margin:0}
+ .paperwrap{overflow:visible;margin:0;padding:0}
+ #paper{box-shadow:none;border-radius:0;max-width:none;width:210mm;min-height:296mm;margin:0;padding:14mm 16mm;box-sizing:border-box;background:#fff}
 }
+@page{size:A4;margin:0}
 #paper .hd{display:flex;gap:16px;align-items:center}
 #paper .hd>div{flex:1;min-width:0}
 #paper .ph{width:92px;height:92px;border-radius:50%;object-fit:cover;flex:none}
@@ -66,7 +67,7 @@ textarea{resize:vertical;min-height:70px}
 #paper.tp3 .ct{border-color:#111}
 #paper.tp4 h1{text-transform:uppercase;font-size:26px}
 #paper.tp4 h3{background:#eaf0fb;border:none;border-left:4px solid var(--pc);padding:3px 8px}
-@media print{#paper.tp1 .hd{margin:0 0 10px;padding:20px}}
+@media print{#paper.tp1 .hd{margin:-14mm -16mm 10px;padding:8mm 16mm}}
 #paper .ph.sq{width:84px;height:112px;border-radius:3px}
 details.q{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:8px 12px;margin:6px 0}
 details.q summary{cursor:pointer;font-weight:600}

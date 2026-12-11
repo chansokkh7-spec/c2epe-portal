@@ -12139,7 +12139,12 @@ function c2PayRecalc(){
 async function c2PayToQR(){
   var cfg = await loadPaymentQRConfig(); c2Pay.banks = (cfg && cfg.banks) || []; c2Pay.bank = 0;
   document.getElementById("c2-pay-sum").textContent = c2Pay.course + " · Total $" + c2Pay.total.toFixed(2);
-  if(!c2Pay.banks.length){ document.getElementById("c2-pay-banks").innerHTML = ""; document.getElementById("c2-pay-qr").innerHTML = "<div style='color:#c65a00;font-size:.85rem;'>No payment QR is set up yet — please pay at the Front Desk.</div>"; }
+  var zero = c2Pay.total <= 0.001, refEl = document.getElementById("c2-pay-ref");
+  if(refEl){ refEl.style.display = zero ? "none" : ""; if(refEl.previousElementSibling && refEl.previousElementSibling.tagName === "LABEL") refEl.previousElementSibling.style.display = zero ? "none" : ""; }
+  if(zero){
+    document.getElementById("c2-pay-banks").innerHTML = "";
+    document.getElementById("c2-pay-qr").innerHTML = "<div style='background:#e8f5e9;color:#1b5e20;border-radius:10px;padding:14px;font-weight:700;font-size:.9rem;'>🎓 Your scholarship covers this plan. Nothing to pay — just send the request and the school will confirm.</div>";
+  } else if(!c2Pay.banks.length){ document.getElementById("c2-pay-banks").innerHTML = ""; document.getElementById("c2-pay-qr").innerHTML = "<div style='color:#c65a00;font-size:.85rem;'>No payment QR is set up yet — please pay at the Front Desk.</div>"; }
   else c2PayBank(0);
   document.getElementById("c2-pay-ref").value = ""; document.getElementById("c2-pay-msg2").style.display = "none";
   document.getElementById("c2-pay-send").disabled = false;
@@ -12154,7 +12159,8 @@ function c2PayBank(i){
 }
 async function c2PaySend(){
   var ref = document.getElementById("c2-pay-ref").value.trim(), msg = document.getElementById("c2-pay-msg2");
-  if(ref.length < 4){ msg.style.cssText = "display:block;background:#ffebee;color:#c62828;padding:8px 10px;border-radius:8px;font-size:.8rem;"; msg.textContent = "Please type the transaction reference from your bank app."; return; }
+  var zeroPay = c2Pay.total <= 0.001; if(zeroPay) ref = "FREE-SCHOLARSHIP";
+  if(!zeroPay && ref.length < 4){ msg.style.cssText = "display:block;background:#ffebee;color:#c62828;padding:8px 10px;border-radius:8px;font-size:.8rem;"; msg.textContent = "Please type the transaction reference from your bank app."; return; }
   var btn = document.getElementById("c2-pay-send"); btn.disabled = true; btn.textContent = "Sending…";
   var st = c2Pay.student;
   var data = { kind:"tuition-plan", studentId: studentSession.studentId, studentName: st.nameEn || st.nameKm || studentSession.name, cls: c2Pay.course,

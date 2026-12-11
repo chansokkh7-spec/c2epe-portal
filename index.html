@@ -2606,6 +2606,10 @@ window.vidSrc=function(u){
         <div style="font-size:.76rem;font-weight:700;color:#555;margin-bottom:6px;">Plan · គម្រោង</div>
         <div id="c2-pay-plans" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px;"></div>
         <div id="c2-pay-lines" style="background:#f7f8ff;border-radius:10px;padding:10px 12px;font-size:.84rem;"></div>
+        <div id="c2-pay-gamebox" style="margin-top:10px;display:none;">
+          <div style="display:flex;gap:6px;"><input id="c2-pay-gcode" maxlength="14" autocomplete="off" placeholder="🎮 Game discount code · កូដហ្គេម" style="flex:1;padding:9px;border:1.5px solid #e0e0e0;border-radius:8px;text-transform:uppercase;box-sizing:border-box;"><button onclick="c2GameApply()" style="padding:9px 14px;background:#d6aa4c;color:#0b1a3b;border:none;border-radius:8px;font-weight:800;cursor:pointer;">Apply</button></div>
+          <div id="c2-pay-gmsg" style="font-size:.78rem;margin-top:5px;"></div>
+        </div>
         <div id="c2-pay-msg1" style="display:none;margin-top:10px;"></div>
         <button id="c2-pay-next" onclick="c2PayToQR()" style="width:100%;margin-top:14px;padding:12px;background:#7b1fa2;color:#fff;border:none;border-radius:9px;font-weight:800;font-size:.92rem;cursor:pointer;">Continue to payment ▶</button>
       </div>
@@ -11876,7 +11880,7 @@ async function c2OpenPay(){
   if(st.online && st.onlineCourse) opts.push(st.onlineCourse);
   if(!opts.length && st.cls) opts.push(st.cls);
   document.getElementById("c2-pay-course").innerHTML = opts.map(function(c){ return "<option>"+escapeHtml(c)+"</option>"; }).join("");
-  c2Pay.plan = 1;
+  c2Pay.plan = 1; c2Pay.game = null; try{ document.getElementById('c2-pay-gcode').value = ''; document.getElementById('c2-pay-gmsg').textContent = ''; }catch(e){}
   ["c2-pay-step2","c2-pay-step3"].forEach(function(id){ document.getElementById(id).style.display = "none"; });
   document.getElementById("c2-pay-step1").style.display = "block";
   document.getElementById("c2-pay-modal").style.display = "block";
@@ -11891,6 +11895,13 @@ function c2PaidBefore(kind, year){
   });
 }
 function c2PickPlan(m){ c2Pay.plan = m; c2PayRecalc(); }
+async function c2GameApply(){
+  var code = document.getElementById('c2-pay-gcode').value.trim().toUpperCase(), gm = document.getElementById('c2-pay-gmsg');
+  if(!code){ c2Pay.game = null; c2PayRecalc(); gm.textContent = ''; return; }
+  gm.style.color = '#555'; gm.textContent = '⏳ Checking…';
+  try { var r = (await gmFn('gameCheckCode', { code: code })).data; c2Pay.game = { code: r.code, percent: r.percent, tier: r.tier }; c2PayRecalc(); }
+  catch(e){ c2Pay.game = null; c2PayRecalc(); var m = String(e && e.message || ''); gm.style.color = '#c62828'; gm.textContent = /used/.test(m) ? "❌ This code was already used." : /expired/.test(m) ? "❌ This code has expired." : "❌ Code not valid for this student."; }
+}
 // School-wide special promotion (Tuition Pricing → 🎁): extra % off the tuition of the chosen plans until a date
 function c2Promo(cfg, m){
   var pr = cfg && cfg.promo, t = c2Today();
@@ -11926,8 +11937,17 @@ function c2PayRecalc(){
   if(p.admission > 0 && !st.admissionPaid && !c2PaidBefore("admission")) lines.push({ kind:"admission", name:"Admission fee", desc:"One time · ថ្លៃចុះឈ្មោះ", amount:Number(p.admission) });
   if(p.exam > 0 && !c2PaidBefore("exam", year)) lines.push({ kind:"exam", name:"Yearly exam fee", desc:"School year " + year, amount:Number(p.exam), year: year });
   if(p.__discount){ lines[0].desc += " · 🌾 Province rate −" + p.__discount + "%"; }
+  document.getElementById('c2-pay-gamebox').style.display = (!isOnline && studentSession) ? 'block' : 'none';
   var promo = c2Promo(c2Pay.cfg, c2Pay.plan);
   if(promo){ lines[0].amount = Math.round(lines[0].amount * (100 - promo.pct)) / 100; lines[0].desc += " · 🎁 " + promo.label + " −" + promo.pct + "%"; }
+  c2Pay.gameApplied = false;
+  if(c2Pay.game && !isOnline){
+    var gBase = p[1] > 0 ? p[1] * pl.m : Number(p[c2Pay.plan]), curPct = gBase > 0 ? (1 - lines[0].amount / gBase) * 100 : 0, gm = document.getElementById('c2-pay-gmsg');
+    if(c2Pay.game.percent > curPct + 0.01){
+      lines[0].amount = Math.round(gBase * (100 - c2Pay.game.percent)) / 100; lines[0].desc += " · 🎮 " + c2Pay.game.tier + " −" + c2Pay.game.percent + "%"; c2Pay.gameApplied = true;
+      gm.style.color = "#2e7d32"; gm.textContent = "✅ Game code applied: −" + c2Pay.game.percent + "% (" + c2Pay.game.tier + ")";
+    } else { gm.style.color = "#8d6e00"; gm.textContent = "ℹ️ Your other discount for this plan is already as good or better, so the code is kept for later."; }
+  }
   c2Pay.lines = lines; c2Pay.total = lines.reduce(function(a,l){ return a + l.amount; }, 0);
   document.getElementById("c2-pay-lines").innerHTML = lines.map(function(l){ return "<div style='display:flex;justify-content:space-between;gap:8px;padding:3px 0;'><span>"+escapeHtml(l.name)+"<br><small style='color:#888;'>"+escapeHtml(l.desc)+"</small></span><b>$"+l.amount.toFixed(2)+"</b></div>"; }).join("")
     + "<div style='display:flex;justify-content:space-between;border-top:1.5px solid #c5cae9;margin-top:6px;padding-top:6px;font-weight:800;color:#000080;'><span>Total · សរុប</span><span>$"+c2Pay.total.toFixed(2)+"</span></div>";
@@ -11956,9 +11976,10 @@ async function c2PaySend(){
   var data = { kind:"tuition-plan", studentId: studentSession.studentId, studentName: st.nameEn || st.nameKm || studentSession.name, cls: c2Pay.course,
     feeType: "Tuition — " + c2Pay.course + " · " + (TP_PLANS.find(function(x){ return x.m === c2Pay.plan; }) || {}).label, amount: Math.round(c2Pay.total*100)/100,
     months: c2Pay.plan, lines: c2Pay.lines, bank: (c2Pay.banks[c2Pay.bank] || {}).bankName || "", reference: ref,
-    status:"pending", claimedAt: new Date().toISOString(), source:"student-dashboard" };
+    gameCode: c2Pay.gameApplied && c2Pay.game ? c2Pay.game.code : "", status:"pending", claimedAt: new Date().toISOString(), source:"student-dashboard" };
   try {
-    var {db, collection, addDoc} = window._fb; await addDoc(collection(db,"paymentClaims"), data);
+    var {db, collection, addDoc} = window._fb; var cdoc = await addDoc(collection(db,"paymentClaims"), data);
+    if(data.gameCode){ try{ await gmFn("gameUseCode", { code: data.gameCode, claim: cdoc.id }); }catch(e){ console.warn("gameUseCode", e); } }
     try { localStorage.setItem("c2_pay_pending_" + studentSession.studentId, new Date().toISOString()); } catch(e){}
     document.getElementById("c2-pay-step2").style.display = "none"; document.getElementById("c2-pay-step3").style.display = "block";
   } catch(e){ msg.style.cssText = "display:block;background:#ffebee;color:#c62828;padding:8px 10px;border-radius:8px;font-size:.8rem;"; msg.textContent = "Could not send: " + e.message; btn.disabled = false; btn.textContent = "✅ I have paid · ខ្ញុំបានបង់ហើយ"; }
@@ -19565,6 +19586,7 @@ body.dash-open #ai-chat-bubble,body.dash-open #ai-chat-panel{display:none !impor
       <button onclick="sdGo(openMsgPage)">💬 Messages</button>
       <button onclick="sdGo(openAnnouncePage)">📢 Announcements</button>
       <button onclick="sdGo(openStudentSharePage)">📸 Share My Work</button>
+      <button onclick="sdGo(openGames)">🎮 Spin &amp; Learn</button>
       <button onclick="sdOpenNews()">📰 School News</button>
       <h4>ACCOUNT</h4>
       <button onclick="sdProfile()">👤 My Profile</button>
@@ -19665,6 +19687,13 @@ function sdRing(pct){
     + "<div style='color:#d6aa4c;font-size:.75rem;margin-top:4px'>"+(pct? (p>=90?"Outstanding!":p>=75?"Great work!":p>=60?"Keep going!":"You can do it!") : "No scores yet")+"</div>";
 }
 
+
+function sdGameCard(){
+  try {
+    if(!studentSession || isTeacher) return; var box = document.getElementById('sd-content'); if(!box || document.getElementById('sd-game-card')) return;
+    box.insertAdjacentHTML('afterbegin', "<button id='sd-game-card' onclick='openGames()' style='width:100%;display:flex;align-items:center;gap:12px;background:linear-gradient(135deg,#0b1a3b,#1b3570);color:#fff;border:0;border-radius:16px;padding:14px 18px;margin-bottom:14px;cursor:pointer;font-family:inherit;text-align:left'><span style='font-size:2rem'>🎡</span><span style='flex:1'><b style='display:block;font-size:1rem;color:#ffe082'>Spin &amp; Learn · បង្វិល និងរៀន</b><span style='font-size:.82rem;color:#cfd6ea'>Answer questions, save points, win a tuition discount code!</span></span><span style='font-size:1.4rem'>▶</span></button>");
+  } catch(e){}
+}
 // Prominent "Pay tuition" card on the student/parent home page
 async function sdTuitionCard(){
   try {
@@ -19728,7 +19757,7 @@ async function sdShowDashboard(){
          + "<div style='text-align:center'><button class='sd-btn' onclick='sdOpenReport()'>🖨️ VIEW &amp; PRINT</button><div class='sd-muted' style='margin-top:4px'>Full report card</div></div>" : "")
     + "</div>";
   window.__sdReport = r;
-  sdTuitionCard();
+  sdTuitionCard(); sdGameCard();
   box.insertAdjacentHTML('beforeend', sdTermResultsHTML(d));
   sdEnhance(d);
   var certs = await loadMyCertificates();
@@ -20086,6 +20115,114 @@ async function tdRefresh(){
     + (top.length ? "<ul class='td-top'>" + top.map(function(x,i){ var s = studentById[x.r.studentId] || {nameEn:x.r.student}; return "<li><span style='width:20px;font-weight:800;color:#c9a227'>"+(i+1)+"</span>"+tdAvatar(s,i)+"<span style='flex:1;min-width:0'>"+tdEsc(x.r.student||s.nameEn||'—')+"<br><span style='color:#8a93a8;font-size:.7rem'>"+tdEsc(x.r.cls||'')+"</span></span><b>"+Math.round(x.overall)+"%</b></li>"; }).join('') + "</ul>" : "<div class='td-sub'>Scores appear when report cards are added.</div>")
     + "</div></div>";
 }
+</script>
+
+
+<!-- ═════════ 🎡 STUDENT GAMES (spin → question → points → tuition discount code) ═════════ -->
+<style>
+#gm{display:none;position:fixed;inset:0;z-index:30500;background:linear-gradient(160deg,#0b1a3b,#1b3570);overflow-y:auto;font-family:inherit;color:#fff}
+#gm .gm-top{display:flex;align-items:center;gap:10px;padding:12px 16px;position:sticky;top:0;background:rgba(11,26,59,.96);z-index:2}
+#gm .gm-top button{background:rgba(255,255,255,.14);color:#fff;border:0;border-radius:20px;padding:7px 14px;cursor:pointer;font-family:inherit;font-weight:700}
+#gm .gm-wrap{max-width:560px;margin:0 auto;padding:6px 16px 40px;text-align:center}
+#gm .gm-card{background:rgba(255,255,255,.1);border-radius:16px;padding:14px;margin-bottom:14px}
+#gm .gm-bar{height:12px;background:rgba(255,255,255,.18);border-radius:8px;overflow:hidden;margin:8px 0 4px}
+#gm .gm-bar i{display:block;height:100%;background:linear-gradient(90deg,#d6aa4c,#ffe082);border-radius:8px;transition:width .6s}
+#gm .gm-wheelbox{position:relative;width:min(300px,78vw);height:min(300px,78vw);margin:10px auto 14px}
+#gm .gm-pointer{position:absolute;left:50%;top:-8px;transform:translateX(-50%);width:0;height:0;border-left:13px solid transparent;border-right:13px solid transparent;border-top:26px solid #ffe082;z-index:3;filter:drop-shadow(0 2px 3px rgba(0,0,0,.5))}
+#gm svg.gm-wheel{width:100%;height:100%;transition:transform 4.2s cubic-bezier(.12,.7,.1,1)}
+#gm .gm-spin{background:linear-gradient(90deg,#d6aa4c,#f4cf6b);color:#0b1a3b;border:0;border-radius:30px;padding:14px 38px;font-size:1.1rem;font-weight:900;cursor:pointer;font-family:inherit}
+#gm .gm-spin:disabled{opacity:.5;cursor:not-allowed}
+#gm .gm-q{font-size:1.1rem;font-weight:800;line-height:1.5;margin:6px 0 12px}
+#gm .gm-opt{display:block;width:100%;margin:8px 0;padding:13px;border:2px solid rgba(255,255,255,.25);background:rgba(255,255,255,.08);color:#fff;border-radius:12px;font-size:1rem;font-weight:700;cursor:pointer;font-family:inherit}
+#gm .gm-opt.ok{background:#2e7d32;border-color:#81c784}#gm .gm-opt.no{background:#c62828;border-color:#ef9a9a}
+#gm .gm-code{background:#fff8e1;color:#5d4600;border:2px dashed #d6aa4c;border-radius:14px;padding:12px;margin-bottom:14px}
+#gm .gm-code b{font-size:1.5rem;letter-spacing:3px;color:#0b1a3b;display:block;margin:4px 0}
+#gm .gm-tiers{display:flex;gap:6px;justify-content:center;font-size:.78rem;flex-wrap:wrap}
+#gm .gm-tiers span{background:rgba(255,255,255,.12);border-radius:10px;padding:4px 9px}
+</style>
+<div id="gm">
+  <div class="gm-top"><button onclick="gmClose()">◀ Back</button><b style="flex:1;font-size:1.05rem">🎮 Spin &amp; Learn · បង្វិល និងរៀន</b></div>
+  <div class="gm-wrap">
+    <div class="gm-card" id="gm-head">⏳ …</div>
+    <div id="gm-code"></div>
+    <div id="gm-play">
+      <div class="gm-wheelbox"><div class="gm-pointer"></div><svg id="gm-wheel" class="gm-wheel" viewBox="-150 -150 300 300"></svg></div>
+      <button class="gm-spin" id="gm-spin" onclick="gmSpin()">🎡 SPIN</button>
+      <div id="gm-msg" style="margin-top:10px;font-size:.88rem;color:#ffe082;min-height:20px"></div>
+    </div>
+    <div class="gm-card" id="gm-qbox" style="display:none"></div>
+    <div class="gm-card" style="font-size:.8rem;text-align:left;color:#cfd6ea">🎯 Each spin = 1 question. Correct answer = points. Points reset each month and never change your school grades. Reach a level to get a one-time tuition discount code.<br>ឆ្លើយត្រូវទទួលបានពិន្ទុ។ ពិន្ទុមិនប៉ះពាល់ពិន្ទុសិក្សាទេ ហើយទទួលបានកូដបញ្ចុះតម្លៃថ្លៃសិក្សា។</div>
+  </div>
+</div>
+<script>
+var GM_CATS = [['vocab','🧠','Vocabulary','#1e88e5'],['grammar','✏️','Grammar','#8e24aa'],['scramble','🔤','Scramble','#43a047'],['listen','🎧','Listen','#fb8c00'],['match','🃏','Match','#e53935']];
+var gmState = null, gmRot = 0, gmBusy = false;
+function gmFn(name, data){ return import("https://www.gstatic.com/firebasejs/10.12.0/firebase-functions.js").then(function(m){ return m.httpsCallable(m.getFunctions(), name)(data || {}); }); }
+function gmErr(e){ var m = String((e && (e.message || e.code)) || ''); if(/no-plays-left/.test(m)) return "No plays left today — come back tomorrow! · អស់លេងថ្ងៃនេះហើយ"; if(/game-off/.test(m)) return "The game is paused by the school."; if(/student-sign-in|unauthenticated/.test(m)) return "Please log in with your Student ID first."; return "Could not connect. Please try again."; }
+function gmDrawWheel(){
+  var h = '', n = GM_CATS.length, a = 360/n;
+  GM_CATS.forEach(function(c,i){
+    var s = (i*a-90)*Math.PI/180, e = ((i+1)*a-90)*Math.PI/180, m = ((i+.5)*a-90)*Math.PI/180, R = 146;
+    h += "<path d='M0 0 L"+(R*Math.cos(s)).toFixed(1)+" "+(R*Math.sin(s)).toFixed(1)+" A"+R+" "+R+" 0 0 1 "+(R*Math.cos(e)).toFixed(1)+" "+(R*Math.sin(e)).toFixed(1)+" Z' fill='"+c[3]+"' stroke='#fff' stroke-width='3'/>";
+    var tx = 92*Math.cos(m), ty = 92*Math.sin(m), rot = (i+.5)*a;
+    h += "<g transform='translate("+tx.toFixed(1)+" "+ty.toFixed(1)+") rotate("+rot+")'><text y='-4' text-anchor='middle' font-size='26'>"+c[1]+"</text><text y='20' text-anchor='middle' font-size='13' font-weight='800' fill='#fff'>"+c[2]+"</text></g>";
+  });
+  h += "<circle r='18' fill='#0b1a3b' stroke='#ffe082' stroke-width='4'/>";
+  document.getElementById('gm-wheel').innerHTML = "<g id='gm-wg'>"+h+"</g>";
+}
+function gmRender(){
+  var st = gmState; if(!st) return;
+  var span = st.next ? st.next.points : (st.tiers[st.tiers.length-1].points), pct = Math.min(100, Math.round(st.points / span * 100));
+  document.getElementById('gm-head').innerHTML = "<div style='display:flex;justify-content:space-between;font-weight:800'><span>⭐ "+st.points+" pts</span><span>"+(st.tier?("🏅 "+st.tier+" · −"+st.percent+"%"):"No level yet")+"</span></div>"
+    + "<div class='gm-bar'><i style='width:"+pct+"%'></i></div>"
+    + "<div style='font-size:.8rem;color:#cfd6ea'>"+(st.next?("Next: "+st.next.name+" at "+st.next.points+" pts (−"+st.next.percent+"%) · "+(st.next.points-st.points)+" more"):"🎉 Top level reached this month!")+" · 🎡 "+st.playsLeft+"/"+st.playsPerDay+" plays left today</div>"
+    + "<div class='gm-tiers' style='margin-top:8px'>"+st.tiers.map(function(t){ return "<span>"+t.name+" "+t.points+" → −"+t.percent+"%</span>"; }).join('')+"</div>";
+  document.getElementById('gm-code').innerHTML = st.code ? "<div class='gm-code'>🎁 Your discount code · កូដបញ្ចុះតម្លៃ ("+st.code.tier+" −"+st.code.percent+"%)<b>"+st.code.code+"</b><small>Use it once in Pay tuition · valid until "+st.code.until+"</small></div>" : "";
+  document.getElementById('gm-spin').disabled = gmBusy || !st.enabled || st.playsLeft <= 0;
+  if(!st.enabled) document.getElementById('gm-msg').textContent = "The game is paused by the school.";
+}
+async function gmLoad(){
+  try { gmState = (await gmFn('gameState')).data; gmRender(); }
+  catch(e){ document.getElementById('gm-head').textContent = gmErr(e); }
+}
+function openGames(){
+  if(!studentSession){ alert("Please log in with your Student ID to play."); return; }
+  document.getElementById('gm').style.display = 'block'; document.body.style.overflow = 'hidden';
+  document.getElementById('gm-qbox').style.display = 'none'; document.getElementById('gm-play').style.display = 'block';
+  gmDrawWheel(); gmLoad();
+}
+function gmClose(){ document.getElementById('gm').style.display = 'none'; document.body.style.overflow = ''; try{ if(window.speechSynthesis) speechSynthesis.cancel(); }catch(e){} if(typeof sdShowDashboard==='function' && document.getElementById('sd') && document.getElementById('sd').style.display!=='none') sdShowDashboard(); }
+async function gmSpin(){
+  if(gmBusy) return; gmBusy = true; var btn = document.getElementById('gm-spin'), msg = document.getElementById('gm-msg'); btn.disabled = true; msg.textContent = '';
+  var q;
+  try { q = (await gmFn('gameSpin')).data; } catch(e){ msg.textContent = gmErr(e); gmBusy = false; gmLoad(); return; }
+  var idx = Math.max(0, GM_CATS.findIndex(function(c){ return c[0] === q.cat; })), a = 360/GM_CATS.length;
+  var gmTarget = idx*a + a/2 + (Math.random()*a*.6 - a*.3); gmRot = gmRot + 360*5 + (((360 - gmTarget) - (gmRot % 360)) % 360 + 360) % 360;
+  window.__gmTarget = gmTarget;
+  var w = document.getElementById('gm-wheel'); w.style.transform = "rotate("+gmRot+"deg)";
+  await new Promise(function(r){ setTimeout(r, 4400); });
+  gmShowQ(q, GM_CATS[idx]);
+}
+function gmSpeak(w){ try { var u = new SpeechSynthesisUtterance(w); u.lang = 'en-US'; u.rate = .85; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch(e){} }
+function gmShowQ(q, cat){
+  window.__gmQ = q;
+  var box = document.getElementById('gm-qbox'); document.getElementById('gm-play').style.display = 'none'; box.style.display = 'block';
+  box.innerHTML = "<div style='font-size:.85rem;color:#ffe082;font-weight:800'>"+cat[1]+" "+cat[2]+"</div>"
+    + (q.speak ? "<button class='gm-spin' style='padding:10px 24px;font-size:1rem;margin:8px 0' onclick='gmSpeak(window.__gmQ.speak)'>🔊 Play sound</button>" : "")
+    + "<div class='gm-q'>"+sdEsc(q.prompt)+"</div>"
+    + q.options.map(function(o,i){ return "<button class='gm-opt' onclick='gmAnswer("+i+",this)'>"+sdEsc(o)+"</button>"; }).join('');
+  if(q.speak) setTimeout(function(){ gmSpeak(q.speak); }, 250);
+}
+async function gmAnswer(i, btn){
+  var box = document.getElementById('gm-qbox'); box.querySelectorAll('.gm-opt').forEach(function(b){ b.disabled = true; });
+  var r;
+  try { r = (await gmFn('gameAnswer', { choice: i })).data; }
+  catch(e){ box.insertAdjacentHTML('beforeend', "<div style='color:#ffab91;margin-top:8px'>"+gmErr(e)+"</div><button class='gm-spin' style='margin-top:10px' onclick='gmNext()'>OK</button>"); return; }
+  var opts = box.querySelectorAll('.gm-opt'); if(opts[r.correctIndex]) opts[r.correctIndex].classList.add('ok'); if(!r.correct && btn) btn.classList.add('no');
+  var extra = r.newCode ? "<div class='gm-code' style='margin-top:12px'>🎉 New level: "+r.newCode.tier+" (−"+r.newCode.percent+"%)!<b>"+r.newCode.code+"</b><small>Your tuition discount code · use it once in Pay tuition</small></div>" : "";
+  box.insertAdjacentHTML('beforeend', "<div style='margin-top:12px;font-weight:900;font-size:1.1rem;color:"+(r.correct?"#a5d6a7":"#ffab91")+"'>"+(r.correct?("✅ Correct! +"+r.gained+" pts"):"❌ Not this time — the green answer is correct")+"</div>"+extra+"<button class='gm-spin' style='margin-top:12px' onclick='gmNext()'>Continue ▶</button>");
+}
+function gmNext(){ document.getElementById('gm-qbox').style.display = 'none'; document.getElementById('gm-play').style.display = 'block'; gmBusy = false; gmLoad(); }
 </script>
 
 <!-- ═════════ CERTIFICATES: issue (teachers), view/print (everyone), verify (public via QR) ═════════ -->

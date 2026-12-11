@@ -17732,7 +17732,7 @@ function renderReportsList(reports){
 // ── ACADEMIC PASSPORT / PORTFOLIO REPORT CARDS ──
 var CORE_FIELDS = [["homework","Homework"],["participation","Class Participation"],["monthlyQuiz","Monthly Quiz"],["midTerm","Mid-Term Test"],["finalTest","Final Test"],["project","Project"]];
 var LANG_FIELDS = [["reading","Reading Skill"],["listening","Listening Skill"],["speaking","Speaking Skill"],["vocabulary","Vocabulary Skill"]];
-var LIFE_FIELDS = [["aiIct","AI & ICT Education"],["financial","Financial Education"],["leadership","Leadership Education"],["health","Health Education"],["lifeSkills","Life Skills"]];
+var LIFE_FIELDS = [["aiIct","AI & ICT Education"],["financial","Financial Education"],["psychMoney","Psychology of Money"],["entrepreneurship","Entrepreneurship"],["leadership","Leadership Education"],["health","Health Education"],["lifeSkills","Life Skills"]];
 var SKILLS21_FIELDS = [["criticalThinking","Critical Thinking"],["publicSpeaking","Public Speaking"],["teamCollab","Team Collaboration"],["creativity","Creativity"]];
 
 function buildScoreGrid(containerId, fields, prefix){
@@ -20560,7 +20560,7 @@ async function ciPreview(){
     ["Grammar", avgOf(reps.map(function(r){ return parseFloat(r.grammar)||0; }))],
     ["Writing", avgOf(reps.map(function(r){ return parseFloat(r.writing)||0; }))],
     ["Reading, Listening, Speaking & Vocabulary", avgOf(reps.map(function(r){ return avgOfFields(LANG_FIELDS, r.language); }))],
-    ["Life Education (AI & ICT, Financial, Leadership, Health, Life Skills)", avgOf(reps.map(function(r){ return avgOfFields(LIFE_FIELDS, r.life); }))]
+    ["Life Education (AI & ICT, Financial, Psychology of Money, Entrepreneurship, Leadership, Health, Life Skills)", avgOf(reps.map(function(r){ return avgOfFields(LIFE_FIELDS, r.life); }))]
   ].filter(function(x){ return x[1]>0; });
   var avg = avgOf(subjects.map(function(x){ return x[1]; }));
   ciData = { subjects: subjects.map(function(x){ return {name:x[0], score:Math.round(x[1])}; }), terms: reps.map(function(r){ return r.term; }).filter(Boolean), average: Math.round(avg) };
@@ -20912,7 +20912,7 @@ async function loadMyCertificates(){
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin-top:8px">
         <select id="tt-day" class="x-in"><option value="1">Monday</option><option value="2">Tuesday</option><option value="3">Wednesday</option><option value="4">Thursday</option><option value="5">Friday</option><option value="6">Saturday</option><option value="7">Sunday</option></select>
         <input type="time" id="tt-start" class="x-in" value="08:00"><input type="time" id="tt-end" class="x-in" value="09:00">
-        <input id="tt-subject" class="x-in" placeholder="Subject (e.g. Grammar)"><input id="tt-teacher" class="x-in" placeholder="Teacher"><input id="tt-room" class="x-in" placeholder="Room">
+        <input id="tt-subject" class="x-in" list="tt-subject-list" placeholder="Subject (e.g. Grammar)"><datalist id="tt-subject-list"><option value="Grammar"><option value="Reading"><option value="Writing"><option value="Listening"><option value="Speaking"><option value="Vocabulary"><option value="AI &amp; ICT"><option value="Financial Education"><option value="Psychology of Money"><option value="Entrepreneurship"><option value="Leadership"><option value="Health Education"><option value="Life Skills"></datalist><input id="tt-teacher" class="x-in" placeholder="Teacher"><input id="tt-room" class="x-in" placeholder="Room">
       </div>
       <button class="x-btn ghost" style="margin-top:8px" onclick="ttAddSlot()">＋ Add to the week</button>
     </div>

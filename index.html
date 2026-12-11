@@ -4740,9 +4740,10 @@ async function rolesRemoveGrant(em){
 }
 // ===== Scholarships (Phase 2a): Founder (Owner gives directly) · Academic (Finance requests, Owner approves) =====
 // Academic tiers are now by Report Card grade. Internal keys stay rank1/rank2/rank3 (database rules + old records still work).
-var SCHOL_TIER_KEYS = [["rank1","Grade A+"],["rank2","Grade A"],["rank3","Grade A-"],["competition","Competition winner"]];
-var SCHOL_TIER_HINT = {rank1:"e.g. 30", rank2:"e.g. 20", rank3:"e.g. 10"};
-function scholRankLabel(k){ for(var i=0;i<SCHOL_TIER_KEYS.length;i++){ if(SCHOL_TIER_KEYS[i][0]===k) return SCHOL_TIER_KEYS[i][1]; } return String(k||""); }
+var SCHOL_TIER_KEYS = [["rank1","Grade A+"],["rank2","Grade A"],["rank3","Grade A-"],["comp1","Competition 1st place"],["comp2","Competition 2nd place"],["comp3","Competition 3rd place"]];
+function scholIsComp(k){ return k === "competition" || /^comp[123]$/.test(String(k||"")); }
+var SCHOL_TIER_HINT = {rank1:"e.g. 30", rank2:"e.g. 20", rank3:"e.g. 10", comp1:"e.g. 50", comp2:"e.g. 30", comp3:"e.g. 20"};
+function scholRankLabel(k){ if(k === "competition") return "Competition winner"; for(var i=0;i<SCHOL_TIER_KEYS.length;i++){ if(SCHOL_TIER_KEYS[i][0]===k) return SCHOL_TIER_KEYS[i][1]; } return String(k||""); }
 var scholTiers = {};
 var SCHOL_BTN = "padding:5px 9px;border-radius:7px;font-size:.75rem;font-weight:700;cursor:pointer;margin-right:4px;border:1px solid #888;background:#fff;";
 function scholSchoolYear(){ var d = new Date(); var y = d.getFullYear(); return d.getMonth() >= 10 ? (y + "-" + (y + 1)) : ((y - 1) + "-" + y); }
@@ -4765,7 +4766,7 @@ function scholAddMonths(iso, m){ var d = new Date(iso); d.setMonth(d.getMonth() 
 function scholMonthsFor(type, rank){
   var p = scholPolicy || scholPolDefaults({});
   if(type === "founder") return p.founderMonths;
-  return rank === "competition" ? p.compMonths : p.acadMonths;
+  return scholIsComp(rank) ? p.compMonths : p.acadMonths;
 }
 function scholCost(r){
   var p = scholPolicy || scholPolDefaults({});
@@ -4780,7 +4781,7 @@ function scholCommitted(rows, excludeId){
     if(r._id === excludeId) return;
     if(r.schoolYear !== yr || (r.status !== "approved" && r.status !== "pending") || scholIsExpired(r)) return;
     var c = scholCost(r); t += c;
-    var k = r.type === "founder" ? "founder" : (r.rank === "competition" ? "competition" : "academic"); byType[k] += c;
+    var k = r.type === "founder" ? "founder" : (scholIsComp(r.rank) ? "competition" : "academic"); byType[k] += c;
   });
   return { total: t, byType: byType };
 }
@@ -4791,7 +4792,7 @@ function scholClassOf(sid){
 function scholClassCount(rows, cls, excludeId){
   if(!cls) return 0;
   return rows.filter(function(r){
-    return r._id !== excludeId && r.type === "academic" && r.rank !== "competition" && r.schoolYear === scholSchoolYear()
+    return r._id !== excludeId && r.type === "academic" && !scholIsComp(r.rank) && r.schoolYear === scholSchoolYear()
       && (r.status === "approved" || r.status === "pending") && !scholIsExpired(r) && (r.cls || scholClassOf(r.studentId)) === cls;
   }).length;
 }
@@ -4839,6 +4840,7 @@ async function openScholarships(){
     + '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;"><b style="font-size:1.05rem;color:#000080;">🎓 Scholarships</b>'
     + '<button type="button" onclick="document.getElementById(\'schol-modal\').remove()" style="border:none;background:none;font-size:1.3rem;cursor:pointer;">✕</button></div>'
     + '<div id="schol-meter"></div><div id="schol-tiers-box" style="margin-top:10px;"></div><div id="schol-form-box" style="margin-top:10px;"></div>'
+    + (isSchoolOwner() ? '<div style="margin-top:8px;"><button type="button" onclick="scholSyncAll()" style="padding:6px 10px;border:1px solid #888;border-radius:7px;background:#fff;font-size:.78rem;font-weight:700;cursor:pointer;">🔄 Update student cards</button> <span style="font-size:.74rem;color:#666;">Run once after publishing the new rules.</span></div>' : '')
     + '<div id="schol-list" style="font-size:.86rem;margin-top:12px;">Loading…</div></div>';
   document.body.appendChild(wrap);
   await scholLoadTiers();
@@ -4867,6 +4869,7 @@ async function scholSaveTiers(){
     if(!(v >= 0 && v <= 100)){ alert("Discount must be between 0 and 100 %."); return; }
     out[k] = v;
   }
+  if((scholTiers || {}).competition != null) out.competition = scholTiers.competition;
   try { var fb = window._fb; await fb.setDoc(fb.doc(fb.db, "settings", "scholarshipTiers"), out); scholTiers = out; alert("Saved."); }
   catch(e){ alert("Could not save: " + (e.message || e)); }
 }
@@ -4925,11 +4928,12 @@ async function scholSubmit(){
   var warn = [];
   var cc = scholCommitted(rows0), pol = scholPolicy;
   if(pol.budget > 0 && pol.avgMonthly > 0 && (cc.total + scholCost(rec)) > pol.budget) warn.push("This request puts the scholarship budget over its limit.");
-  if(type === "academic" && rec.rank !== "competition" && pol.classCap > 0 && cls0 && scholClassCount(rows0, cls0) >= pol.classCap) warn.push("Class " + cls0 + " already has " + pol.classCap + " academic scholarships (the class limit).");
+  if(type === "academic" && !scholIsComp(rec.rank) && pol.classCap > 0 && cls0 && scholClassCount(rows0, cls0) >= pol.classCap) warn.push("Class " + cls0 + " already has " + pol.classCap + " academic scholarships (the class limit).");
   if(warn.length && !confirm(warn.join("\n") + "\n\nSubmit anyway? The Owner will need to give an override reason to approve.")) return;
   var id = (sid + "_" + year).replace(/[^A-Za-z0-9_-]/g, "-") + "_" + Date.now();
   try {
     var fb = window._fb; await fb.setDoc(fb.doc(fb.db, "scholarships", id), rec);
+    if(type === "founder"){ try{ await scholSyncBadge(sid); }catch(e2){ console.error(e2); } }
     document.getElementById("sc-reason").value = "";
     await scholRenderList();
   } catch(e){ alert("Could not submit: " + (e.message || e)); }
@@ -4982,17 +4986,56 @@ async function scholResubmit(id){
     if(reason === null) return;
     reason = reason.trim();
     if(!reason){ alert("A reason is required."); return; }
-    var rank = prompt("Grade: A+, A, A- or competition", scholRankLabel(cur.rank || "rank1").replace("Grade ","").replace("Competition winner","competition"));
+    var rank = prompt("Type A+, A, A- (grade) or C1, C2, C3 (competition 1st, 2nd, 3rd place)", ({rank1:"A+",rank2:"A",rank3:"A-",comp1:"C1",comp2:"C2",comp3:"C3"})[cur.rank] || "");
     if(rank === null) return;
     rank = rank.trim().toUpperCase();
-    var rmap = {"A+":"rank1","A":"rank2","A-":"rank3","COMPETITION":"competition"};
+    var rmap = {"A+":"rank1","A":"rank2","A-":"rank3","C1":"comp1","C2":"comp2","C3":"comp3"};
     rank = rmap[rank] || "";
-    if(!rank){ alert("Grade must be A+, A, A- or competition."); return; }
+    if(!rank){ alert("Type A+, A, A-, C1, C2 or C3."); return; }
     var tv = parseFloat((scholTiers || {})[rank]);
     if(!(tv > 0)){ alert("Set the discount % for this rank first (Save % above)."); return; }
     await fb.setDoc(fb.doc(fb.db, "scholarships", id), { status: "pending", reason: reason, rank: rank, percent: tv }, { merge: true });
     await scholRenderList();
   } catch(e){ alert("Could not resubmit: " + (e.message || e)); }
+}
+// ---- Step 2: privacy mirror. Full records stay private. Two tiny docs are written by the Owner only:
+// scholarshipBadges/{studentId} (the student + Owner/Finance/Admin read) and scholarshipFlags/{studentId} (any staff: has / none).
+async function scholSyncBadge(sid){
+  if(!isSchoolOwner() || !sid) return;
+  var fb = window._fb, today = new Date().toISOString().slice(0, 10);
+  var snap = await fb.getDocs(fb.query(fb.collection(fb.db, "scholarships"), fb.where("studentId", "==", sid)));
+  var best = null;
+  snap.forEach(function(d){ var r = d.data(); if(r.status === "approved" && !(r.validUntil && String(r.validUntil) < today)){ if(!best || Number(r.percent) > Number(best.percent)) best = r; } });
+  var bref = fb.doc(fb.db, "scholarshipBadges", sid), fref = fb.doc(fb.db, "scholarshipFlags", sid);
+  if(!best){ try{ await fb.deleteDoc(bref); }catch(e){} try{ await fb.deleteDoc(fref); }catch(e){} return; }
+  var label = best.type === "founder" ? "Founder scholarship" : scholRankLabel(best.rank);
+  await fb.setDoc(bref, { studentId: sid, label: label, type: best.type === "founder" ? "founder" : (scholIsComp(best.rank) ? "competition" : "academic"), percent: Number(best.percent) || 0, validUntil: best.validUntil || "", cls: best.cls || "", updatedAt: new Date().toISOString() });
+  await fb.setDoc(fref, { has: true, cls: best.cls || "", updatedAt: new Date().toISOString() });
+}
+async function scholSyncAll(){
+  if(!isSchoolOwner()) return;
+  var ids = {}; (window._scholRows || []).forEach(function(r){ if(r.studentId) ids[r.studentId] = 1; });
+  var list = Object.keys(ids), ok = 0, bad = 0;
+  for(var i = 0; i < list.length; i++){ try{ await scholSyncBadge(list[i]); ok++; }catch(e){ bad++; console.error(e); } }
+  alert("Student cards updated: " + ok + (bad ? " · failed: " + bad + " (publish the new Firestore rules first)" : "") + ".");
+}
+// Student's own scholarship card (dashboard).
+async function sdScholarCard(){
+  try{
+    if(!studentSession || !window._fb) return;
+    var fb = window._fb, snap = await fb.getDoc(fb.doc(fb.db, "scholarshipBadges", studentSession.studentId));
+    var box = document.getElementById("sd-content"); if(!box) return;
+    var old = document.getElementById("sd-schol-card"); if(old) old.remove();
+    if(!snap.exists()) return;
+    var b = snap.data() || {}, today = new Date().toISOString().slice(0, 10);
+    if(b.validUntil && String(b.validUntil) < today) return;
+    var left = b.validUntil ? Math.round((new Date(b.validUntil) - new Date(today)) / 86400000) : null;
+    var h = "<div class='sd-card' id='sd-schol-card' style='border-left:4px solid #d6aa4c'><div class='sd-h'>🎓 MY SCHOLARSHIP</div>"
+      + "<div style='font-size:1.05rem;font-weight:800;color:#0b1a3b'>" + sdEsc(b.label || "Scholarship") + " · " + (Number(b.percent) || 0) + "% off tuition</div>"
+      + (b.validUntil ? "<div class='sd-muted'>Valid until " + sdEsc(b.validUntil) + (left != null && left <= 30 ? " · " + left + " days left" : "") + "</div>" : "")
+      + "<div class='sd-muted' style='margin-top:4px'>One scholarship at a time. It cannot be added to other discounts; the best one applies.</div></div>";
+    box.insertAdjacentHTML("afterbegin", h);
+  }catch(e){ console.error("scholarship card", e); }
 }
 async function scholDecide(id, status){
   if(!isSchoolOwner()) return;
@@ -5008,7 +5051,7 @@ async function scholDecide(id, status){
       var over = [], cm = scholCommitted(rows1, id), pl = scholPolicy;
       if(cur.status !== "approved" && pl.budget > 0 && pl.avgMonthly > 0 && (cm.total + scholCost(cur)) > pl.budget) over.push("budget");
       var cl1 = cur.cls || scholClassOf(cur.studentId);
-      if(cur.type === "academic" && cur.rank !== "competition" && pl.classCap > 0 && cl1 && scholClassCount(rows1, cl1, id) >= pl.classCap) over.push("class limit");
+      if(cur.type === "academic" && !scholIsComp(cur.rank) && pl.classCap > 0 && cl1 && scholClassCount(rows1, cl1, id) >= pl.classCap) over.push("class limit");
       if(over.length){
         var why = prompt("This approval goes over the " + over.join(" and ") + ". Give an override reason:") || "";
         if(!why.trim()){ alert("An override reason is required."); return; }
@@ -5019,6 +5062,7 @@ async function scholDecide(id, status){
   try {
     var fb = window._fb;
     await fb.setDoc(fb.doc(fb.db, "scholarships", id), { status: status, decidedBy: OWNER_EMAIL, decidedAt: new Date().toISOString(), decisionNote: note }, { merge: true });
+    try{ var sr = (window._scholRows || []).find(function(x){ return x._id === id; }); if(sr) await scholSyncBadge(sr.studentId); }catch(e2){ console.error(e2); }
     await scholRenderList();
   } catch(e){ alert("Could not update: " + (e.message || e)); }
 }
@@ -19896,7 +19940,7 @@ async function sdShowDashboard(){
          + "<div style='text-align:center'><button class='sd-btn' onclick='sdOpenReport()'>🖨️ VIEW &amp; PRINT</button><div class='sd-muted' style='margin-top:4px'>Full report card</div></div>" : "")
     + "</div>";
   window.__sdReport = r;
-  sdTuitionCard(); sdGameCard();
+  sdTuitionCard(); sdGameCard(); sdScholarCard();
   box.insertAdjacentHTML('beforeend', sdTermResultsHTML(d));
   sdEnhance(d);
   var certs = await loadMyCertificates();

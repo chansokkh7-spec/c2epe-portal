@@ -178,5 +178,6 @@ WIDGETS.scam = function(r){
   show();
 };
 
+try{ var mh = /^#l(\d+)$/.exec(location.hash || ""); if(mh){ var ix = parseInt(mh[1],10)-1; if(ix >= 0 && ix <= COURSE.lessons.length) cur = ix; } }catch(e){}
 render();
 </script></body></html>

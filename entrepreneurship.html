@@ -168,5 +168,6 @@ WIDGETS.plan = function(r){
     w.document.write("<html><head><meta charset='utf-8'><title>My launch plan</title><style>@page{size:A4;margin:16mm}body{font-family:'Noto Sans Khmer',Arial,sans-serif;color:#111}h1{color:#0b1a3b}h3{margin:14px 0 2px;color:#0b1a3b}p{margin:0;border-bottom:1px solid #ddd;padding-bottom:6px;min-height:24px}</style></head><body><h1>My Launch Plan</h1>" + f.map(function(x){ return "<h3>"+x[0]+"</h3><p>"+esc(saved[x[1]])+"</p>"; }).join("") + "<script>window.onload=function(){window.print()}<\/script></body></html>"); w.document.close(); };
 };
 
+try{ var mh = /^#l(\d+)$/.exec(location.hash || ""); if(mh){ var ix = parseInt(mh[1],10)-1; if(ix >= 0 && ix <= COURSE.lessons.length) cur = ix; } }catch(e){}
 render();
 </script></body></html>

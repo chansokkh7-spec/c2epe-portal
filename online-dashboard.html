@@ -151,6 +151,12 @@ main{padding:14px 14px 30px;gap:14px}
   .continue{flex-basis:100%}
 }
 @media (min-width:1100px){ main{padding:22px 24px 40px} .stat .v{font-size:24px} }
+
+.lvgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:8px}
+.lvc{border:1px solid var(--line);border-radius:12px;padding:10px;background:#fff;cursor:pointer;text-align:left;font:inherit;color:inherit}
+.lvc:hover,.lvc.on{border-color:#0b1f4d;box-shadow:0 0 0 2px rgba(11,31,77,.15)}
+.lvc b{display:block;font-size:14px}.lvc .n{font-size:22px;font-weight:800;margin:2px 0}
+.lvc .m{font-size:11.5px;color:var(--muted);line-height:1.5}.lvc.empty{opacity:.6}
 </style>
 </head>
 <body>
@@ -206,6 +212,7 @@ main{padding:14px 14px 30px;gap:14px}
   </header>
   <main>
     <div class="stats" id="sf-stats" aria-label="Summary"></div>
+    <section class="box" id="sf-levels-box" style="margin-bottom:14px;min-height:0;height:auto"><div class="lessons-head"><h2>📊 All levels</h2><span style="font-size:13px;color:var(--muted)">Tap a level to filter the students</span></div><div class="lvgrid" id="sf-levels"></div></section>
     <div class="cols">
       <section class="lessons" aria-labelledby="sf-stu-title">
         <div class="lessons-head"><h2 id="sf-stu-title">👧 Online students</h2><span id="sf-count" style="font-size:13px;color:var(--muted)"></span></div>
@@ -678,7 +685,7 @@ function cardHTML(c){
 function printIdCard(c){
   const w = window.open('', '_blank');
   if (!w) { alert('Please allow pop-ups to download the card.'); return; }
-  w.document.write("<!doctype html><html><head><meta charset='utf-8'><title>Student Card</title></head><body style='margin:0;padding:24px;background:#fff'>" + cardHTML(c) + "<script>window.onload=function(){window.print();}<\/script></body></html>");
+  w.document.write("<!doctype html><html><head><meta charset='utf-8'><title>Student Card</title><style>@page{size:54mm 86mm;margin:0}html,body{margin:0;padding:0;background:#fff}.wrap{zoom:0.78;width:260px;height:416px;overflow:hidden}</style></head><body><div class='wrap'>" + cardHTML(c) + "</div><script>window.onload=function(){window.print();}<\/script></body></html>");
   w.document.close();
 }
 function showIdCard(c){
@@ -976,8 +983,10 @@ async function openStaff(user) {
   $('sf-pay-box').classList.toggle('hidden', role !== 'admin'); $('sf-trial-box').classList.toggle('hidden', role !== 'admin');
   $('sf-q').value = ''; $('sf-status').value = '';
   $('sf-course').innerHTML = '<option value="">All my courses</option>' + staff.courses.map((c) => '<option>' + esc(c) + '</option>').join('');
-  $('sf-lessons').innerHTML = staff.courses.filter((c) => LESSON_APPS[c]).map((c) => '<a class="btn btn-line" style="display:flex;align-items:center;justify-content:center;text-decoration:none;margin-top:8px" target="_blank" rel="noopener" href="' + esc(LESSON_APPS[c]) + '">📘 ' + esc(c) + '</a>').join('')
-    || '<p>No lesson apps for your courses yet.</p>';
+  $('sf-lessons').innerHTML = staff.courses.map((c) => LESSON_APPS[c]
+      ? '<a class="btn btn-line" style="display:flex;align-items:center;justify-content:center;text-decoration:none;margin-top:8px" target="_blank" rel="noopener" href="' + esc(LESSON_APPS[c]) + '">📘 ' + esc(c) + '</a>'
+      : '<div class="btn btn-line" style="display:flex;align-items:center;justify-content:center;margin-top:8px;opacity:.55;cursor:default">⏳ ' + esc(c) + ' — lessons coming soon</div>').join('')
+    || '<p>No courses yet.</p>';
   await loadStaffData();
 }
 function payState(until) {
@@ -1007,6 +1016,7 @@ async function loadStaffData() {
   $('sf-stats').innerHTML = [['Online students', staffRows.length], ['✅ Active', n('ok')], ['⚠️ Grace (pay soon)', n('grace')], ['🔒 Locked', n('lock')]]
     .concat(staff.role === 'admin' ? [['🆓 Trials now', trials ? liveTrials.length : '—'], ['💳 Payments waiting', pays.length]] : [])
     .map(([l, v]) => '<div class="stat"><div class="l">' + l + '</div><div class="v">' + v + '</div></div>').join('');
+  renderLevels();
   renderStaffTable();
   if (staff.role === 'admin') {
     $('sf-pay').innerHTML = pays.length ? pays.slice(0, 6).map((c) => '<div class="fee"><div><b>' + esc(c.studentName || '') + '</b><br><span style="font-size:13px;color:var(--muted)">' + esc(c.cls || '') + ' · ' + esc(c.bank || '') + ' ' + esc(c.reference || '') + (c.kind === 'online-apply' ? ' · 🆕 new student' : '') + '</span></div><b>' + money(c.amount) + '</b></div>').join('')
@@ -1017,15 +1027,28 @@ async function loadStaffData() {
       : '<p>No active trials.</p>';
   }
 }
+function staffDaysLeft(until) {
+  if (!until) return '—';
+  const d = Math.round((new Date(until + 'T00:00:00') - new Date(today() + 'T00:00:00')) / 86400000);
+  return d >= 0 ? d + ' day' + (d === 1 ? '' : 's') + ' left' : '<span style="color:#b91c1c">' + (-d) + ' day' + (d === -1 ? '' : 's') + ' overdue</span>';
+}
+function renderLevels() {
+  const cur = $('sf-course').value;
+  $('sf-levels').innerHTML = staff.courses.map((c) => {
+    const rs = staffRows.filter((r) => r.onlineCourse === c), k = (x) => rs.filter((r) => r.ps === x).length;
+    return '<button type="button" class="lvc' + (rs.length ? '' : ' empty') + (cur === c ? ' on' : '') + '" data-lv="' + esc(c) + '"><b>' + esc(c) + '</b><div class="n">' + rs.length + '</div><div class="m">✅ ' + k('ok') + ' · ⚠️ ' + k('grace') + ' · 🔒 ' + k('lock') + '<br>' + (LESSON_APPS[c] ? '📘 Lessons ready' : '⏳ Lessons coming soon') + '</div></button>';
+  }).join('');
+  $('sf-levels').querySelectorAll('[data-lv]').forEach((b) => b.addEventListener('click', () => { const sel = $('sf-course'); sel.value = sel.value === b.dataset.lv ? '' : b.dataset.lv; renderStaffTable(); renderLevels(); }));
+}
 function renderStaffTable() {
   const q = $('sf-q').value.trim().toLowerCase(), c = $('sf-course').value, f = $('sf-status').value;
   const rows = staffRows.filter((r) => (!c || r.onlineCourse === c) && (!f || r.ps === f) && (!q || String(r.nameEn || '').toLowerCase().includes(q) || String(r.nameKm || '').includes(q) || String(r.studentId || '').includes(q)));
   $('sf-count').textContent = rows.length + ' shown';
   const pill = { ok: '<span class="pill p-ok">✅ Active</span>', grace: '<span class="pill p-grace">⚠️ Grace</span>', lock: '<span class="pill p-lock">🔒 Locked</span>' };
-  $('sf-table').innerHTML = '<tr><th>Student</th><th>ID</th><th>Course</th><th>Until</th><th>Status</th><th></th></tr>' + (rows.length ? rows.map((r) =>
-    '<tr><td><b>' + esc(r.nameEn || r.nameKm || '') + '</b>' + (r.nameKm && r.nameEn ? '<br><span style="color:var(--muted);font-size:12px">' + esc(r.nameKm) + '</span>' : '') + '</td><td style="font-family:monospace">' + esc(r.studentId || '') + '</td><td>' + esc(r.onlineCourse || '') + '</td><td>' + esc(r.onlineUntil || '—') + '</td><td>' + pill[r.ps] + '</td>'
+  $('sf-table').innerHTML = '<tr><th>Student</th><th>ID</th><th>Course</th><th>Parent</th><th>Until</th><th>Time left</th><th>Status</th><th></th></tr>' + (rows.length ? rows.map((r) =>
+    '<tr><td><b>' + esc(r.nameEn || r.nameKm || '') + '</b>' + (r.nameKm && r.nameEn ? '<br><span style="color:var(--muted);font-size:12px">' + esc(r.nameKm) + '</span>' : '') + '</td><td style="font-family:monospace">' + esc(r.studentId || '') + '</td><td>' + esc(r.onlineCourse || '') + '</td><td>' + (r.parent ? esc(r.parent) : '—') + (r.parentPhone ? '<br><a href="tel:' + esc(r.parentPhone) + '" style="font-size:12px">' + esc(r.parentPhone) + '</a>' : '') + '</td><td>' + esc(r.onlineUntil || '—') + '</td><td style="font-size:13px">' + staffDaysLeft(r.onlineUntil) + '</td><td>' + pill[r.ps] + '</td>'
     + '<td>' + (staff.role === 'teacher' && r.ps !== 'ok' ? '<button class="btn btn-line" data-req="' + esc(r.id) + '" type="button" style="min-height:36px;font-size:13px">🙋 Request access</button>' : '') + '</td></tr>').join('')
-    : '<tr><td colspan="6" style="color:var(--muted)">No students match.</td></tr>');
+    : '<tr><td colspan="8" style="color:var(--muted)">No students match.</td></tr>');
   $('sf-table').querySelectorAll('[data-req]').forEach((b) => b.addEventListener('click', () => requestAccess(staffRows.find((r) => r.id === b.dataset.req), b)));
 }
 ['sf-q', 'sf-course', 'sf-status'].forEach((id) => $(id).addEventListener('input', renderStaffTable));

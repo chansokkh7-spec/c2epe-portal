@@ -5051,7 +5051,9 @@ async function scholDecide(id, status){
   if(!isSchoolOwner()) return;
   var note = "";
   if(status === "rejected" || status === "returned"){
-    note = prompt(status === "returned" ? "Reason to send back to the Finance head:" : "Reason for rejecting:") || "";
+    var cr = (window._scholRows || []).find(function(x){ return x._id === id; });
+    var wasApproved = !!(cr && cr.status === "approved");
+    note = prompt(status === "returned" ? "Reason to send back to the Finance head:" : (wasApproved ? "Reason for revoking:" : "Reason for rejecting:")) || "";
     if(!note.trim()){ alert("A note is required."); return; }
   }
   if(status === "approved"){

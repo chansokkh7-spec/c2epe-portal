@@ -11948,13 +11948,13 @@ function c2PayRecalc(){
   var promo = c2Promo(c2Pay.cfg, c2Pay.plan);
   if(promo){ lines[0].amount = Math.round(lines[0].amount * (100 - promo.pct)) / 100; lines[0].desc += " · 🎁 " + promo.label + " −" + promo.pct + "%"; }
   c2Pay.gameApplied = false;
-  if(c2Pay.game && !isOnline){
-    var gBase = p[1] > 0 ? p[1] * pl.m : Number(p[c2Pay.plan]), curPct = gBase > 0 ? (1 - lines[0].amount / gBase) * 100 : 0, gm = document.getElementById('c2-pay-gmsg');
-    if(c2Pay.game.percent > curPct + 0.01){
-      lines[0].amount = Math.round(gBase * (100 - c2Pay.game.percent)) / 100; lines[0].desc += " · 🎮 " + c2Pay.game.tier + " −" + c2Pay.game.percent + "%"; c2Pay.gameApplied = true;
-      gm.style.color = "#2e7d32"; gm.textContent = "✅ Game code applied: −" + c2Pay.game.percent + "% (" + c2Pay.game.tier + ")";
-    } else { gm.style.color = "#8d6e00"; gm.textContent = "ℹ️ Your other discount for this plan is already as good or better, so the code is kept for later."; }
-  }
+  var gBase = p[1] > 0 ? p[1] * pl.m : Number(p[c2Pay.plan]), curPct = gBase > 0 ? (1 - lines[0].amount / gBase) * 100 : 0, gm = document.getElementById('c2-pay-gmsg');
+  var schP = c2ScholarshipPct(st), gP = (c2Pay.game && !isOnline) ? c2Pay.game.percent : 0, best = Math.max(schP, gP);
+  if(best > curPct + 0.01){
+    lines[0].amount = Math.round(gBase * (100 - best)) / 100;
+    if(schP >= gP){ lines[0].desc += " · 🎓 Scholarship −" + schP + "%" + (st.scholarship && st.scholarship.grade ? " (" + st.scholarship.grade + ")" : ""); if(gm && gP) { gm.style.color = "#8d6e00"; gm.textContent = "ℹ️ Your scholarship is better, so the game code is kept for later."; } }
+    else { lines[0].desc += " · 🎮 " + c2Pay.game.tier + " −" + gP + "%"; c2Pay.gameApplied = true; if(gm){ gm.style.color = "#2e7d32"; gm.textContent = "✅ Game code applied: −" + gP + "% (" + c2Pay.game.tier + ")"; } }
+  } else if(gP && gm){ gm.style.color = "#8d6e00"; gm.textContent = "ℹ️ Your other discount for this plan is already as good or better, so the code is kept for later."; }
   c2Pay.lines = lines; c2Pay.total = lines.reduce(function(a,l){ return a + l.amount; }, 0);
   document.getElementById("c2-pay-lines").innerHTML = lines.map(function(l){ return "<div style='display:flex;justify-content:space-between;gap:8px;padding:3px 0;'><span>"+escapeHtml(l.name)+"<br><small style='color:#888;'>"+escapeHtml(l.desc)+"</small></span><b>$"+l.amount.toFixed(2)+"</b></div>"; }).join("")
     + "<div style='display:flex;justify-content:space-between;border-top:1.5px solid #c5cae9;margin-top:6px;padding-top:6px;font-weight:800;color:#000080;'><span>Total · សរុប</span><span>$"+c2Pay.total.toFixed(2)+"</span></div>";
@@ -17514,10 +17514,27 @@ var allReports = [];
 var editingReportId = null;
 var subjectRowCount = 0;
 var GRADE_SCALE = [
-  {min:90,label:"A+",color:"#2e7d32"},{min:80,label:"A",color:"#388e3c"},
-  {min:70,label:"B+",color:"#689f38"},{min:60,label:"B",color:"#afb42b"},
-  {min:50,label:"C",color:"#f57c00"},{min:0,label:"D",color:"#e53935"}
+  {min:97,label:"A+",gpa:4.00,color:"#1b5e20",en:"Exceptional / Distinction",km:"ឆ្នើមបំផុត"},
+  {min:93,label:"A", gpa:4.00,color:"#2e7d32",en:"Excellent",km:"ល្អប្រសើរណាស់"},
+  {min:90,label:"A-",gpa:3.70,color:"#388e3c",en:"Very Good",km:"ល្អប្រសើរ"},
+  {min:87,label:"B+",gpa:3.30,color:"#558b2f",en:"Above Average / Good+",km:"ល្អណាស់"},
+  {min:83,label:"B", gpa:3.00,color:"#689f38",en:"Good / Proficient",km:"ល្អ"},
+  {min:80,label:"B-",gpa:2.70,color:"#9e9d24",en:"Fairly Good",km:"ល្អបង្គួរ"},
+  {min:77,label:"C+",gpa:2.30,color:"#afb42b",en:"Above Satisfactory",km:"មធ្យមលើស"},
+  {min:73,label:"C", gpa:2.00,color:"#f9a825",en:"Satisfactory / Standard",km:"មធ្យម / គ្រប់គ្រាន់"},
+  {min:70,label:"C-",gpa:1.70,color:"#f57c00",en:"Below Satisfactory",km:"មធ្យមក្រោម"},
+  {min:67,label:"D+",gpa:1.30,color:"#ef6c00",en:"Marginal Pass+",km:"ខ្សោយលើស"},
+  {min:63,label:"D", gpa:1.00,color:"#e64a19",en:"Marginal Pass",km:"ខ្សោយ / ជាប់កម្រិតទាប"},
+  {min:60,label:"D-",gpa:0.70,color:"#d84315",en:"Minimum Passing",km:"ខ្សោយបំផុតដែលអាចជាប់"},
+  {min:0, label:"F", gpa:0.00,color:"#c62828",en:"Fail",km:"ធ្លាក់ / មិនជាប់"}
 ];
+// Grade key table (same scale the report card uses, so the two can never disagree)
+function gradeLegendTable(){
+  return "<table class='tr-table'><tr><th>Score</th><th>Grade</th><th>GPA</th><th>Level</th></tr>"
+    + GRADE_SCALE.map(function(g,i){ var hi = i ? Math.ceil(GRADE_SCALE[i-1].min) - 1 : 100;
+        return "<tr><td>"+g.min+"–"+hi+"%</td><td><b style='color:"+g.color+"'>"+g.label+"</b></td><td>"+g.gpa.toFixed(2)+"</td><td>"+g.en+"</td></tr>"; }).join("")
+    + "</table>";
+}
 function scoreToGrade(score,max){
   var pct = max>0 ? (score/max)*100 : 0;
   for(var i=0;i<GRADE_SCALE.length;i++){ if(pct>=GRADE_SCALE[i].min) return GRADE_SCALE[i]; }
@@ -17790,9 +17807,7 @@ function calcAvgScore(r){
   var total = vals.reduce(function(a,b){ return a+b; }, 0);
   return total/vals.length;
 }
-function calcGPA(avgPct){
-  return Math.min(4, (avgPct/100)*4).toFixed(2);
-}
+function calcGPA(avgPct){ return scoreToGrade(avgPct,100).gpa.toFixed(2); }
 function reportDocNo(r){
   var year = (r.createdAt||new Date().toISOString()).slice(0,4);
   var idPart = r.studentId ? r.studentId.replace(/[^A-Za-z0-9]/g,"") : (r.id||"XXXXXX").slice(-6).toUpperCase();
@@ -18223,7 +18238,7 @@ function rptLockedHTML(info, tab){
 }
 function rptTeacherLabel(r){
   var n = String((r && r.teacherName) || "").trim();
-  if(!n || n.indexOf("@") !== -1) return "សូមបំពេញឈ្មោះគ្រូ";
+  if(!n || n.indexOf("@") !== -1) return "Please enter the teacher's name";
   return n;
 }
 
@@ -18270,7 +18285,7 @@ async function renderTermReport(r){
     + "<div style='display:flex;flex-wrap:wrap;gap:18px;justify-content:space-around;text-align:center;background:linear-gradient(120deg,#0b1a3b,#0b2373);border-radius:10px;padding:14px;margin-top:14px'>"
     + [["Average", avg?Math.round(avg)+"%":"—"],["Grade", g?g.label:"—"],["GPA", avg?calcGPA(avg)+" / 4.0":"—"],["CEFR", avg?scoreToCEFR(Math.round(avg)):"—"],["Result", avg?scoreToClassification(Math.round(avg)):"—"]].map(function(x){ return "<div><div style='font-size:1.2rem;font-weight:800;color:#FFD700'>"+x[1]+"</div><div style='font-size:.62rem;color:#c9d3ee;letter-spacing:.5px'>"+x[0].toUpperCase()+"</div></div>"; }).join("") + "</div>"
     + (r.remarks ? "<div style='background:#fffaf0;border-left:4px solid #FFD700;padding:10px 14px;margin-top:14px;border-radius:0 8px 8px 0'><b style='font-size:.7rem;letter-spacing:1px;color:#8a6a10'>TEACHER'S COMMENT</b><div style='font-style:italic;margin-top:4px'>“"+E(r.remarks)+"”</div></div>" : "")
-    + "<div style='margin-top:26px;font-size:.78rem;color:#1a1f36'>ថ្ងៃខែឆ្នាំ / Date: <span style='display:inline-block;width:220px;border-bottom:1px solid #0b1a3b'>&nbsp;</span></div><div style='display:grid;grid-template-columns:1fr auto;gap:16px;align-items:end;margin-top:14px'><div style='display:grid;grid-template-columns:1fr 1fr 1fr;gap:24px;font-size:.7rem;color:#5b6478;text-align:center'>"
+    + "<div style='margin-top:26px;font-size:.78rem;color:#1a1f36'>Date: <span style='display:inline-block;width:220px;border-bottom:1px solid #0b1a3b'>&nbsp;</span></div><div style='display:grid;grid-template-columns:1fr auto;gap:16px;align-items:end;margin-top:14px'><div style='display:grid;grid-template-columns:1fr 1fr 1fr;gap:24px;font-size:.7rem;color:#5b6478;text-align:center'>"
     + "<div><div style='height:56px;display:flex;align-items:flex-end;justify-content:center'>" + (sigs.teacherSig ? "<img src='" + sigs.teacherSig + "' alt='' style='max-height:56px;max-width:100%'>" : "") + "</div><div style='border-top:1px solid #0b1a3b;padding-top:5px'>Homeroom Teacher</div></div>"
     + "<div style='position:relative'><div style='height:56px;display:flex;align-items:flex-end;justify-content:center'>" + (sigs.academicSig ? "<img src='" + sigs.academicSig + "' alt='' style='max-height:56px;max-width:100%'>" : "") + "</div><div style='border-top:1px solid #0b1a3b;padding-top:5px'>Academic Program</div></div>"
     + "<div style='position:relative'><div style='height:56px;display:flex;align-items:flex-end;justify-content:center'>" + (sigs.directorSig ? "<img src='" + sigs.directorSig + "' alt='' style='max-height:56px;max-width:100%'>" : "") + "</div><div style='border-top:1px solid #0b1a3b;padding-top:5px'>School Director</div>" + "" + "</div></div>"
@@ -18469,7 +18484,7 @@ function renderPassportHTML(r, sg){
     + "<table class='pp-table'><tr><td>TEACHER</td><td><b>"+E(teacher||"—")+"</b></td><td>COORDINATOR</td><td><b>"+E(r.coordinator||"—")+"</b></td></tr>"
     + "<tr><td>TERM</td><td><b>"+E(r.term||"—")+"</b></td><td>STATUS</td><td><b style='color:"+statusColor+"'>"+E(r.status||"—")+"</b></td></tr></table>"
     + (r.remarks ? "<div class='pp-fb'><small>TEACHER'S PROFESSIONAL FEEDBACK</small><div style='font-style:italic;line-height:1.6'>“"+E(r.remarks)+"”</div>"+(teacher?"<div style='margin-top:6px;font-size:.75rem;color:#5b6478'>— "+E(teacher)+"</div>":"")+"</div>" : "")
-    + "<div style='display:flex;justify-content:flex-start;align-items:flex-end;gap:10px;margin-top:26px;font-size:.72rem;color:#5b6478'>" + "<span>ថ្ងៃខែឆ្នាំ / Date:</span><span style='display:inline-block;width:200px;border-bottom:1px solid #9aa1b2;height:18px'></span></div>"
+    + "<div style='display:flex;justify-content:flex-start;align-items:flex-end;gap:10px;margin-top:26px;font-size:.72rem;color:#5b6478'>" + "<span>Date:</span><span style='display:inline-block;width:200px;border-bottom:1px solid #9aa1b2;height:18px'></span></div>"
     + "<div class='pp-sign' style='display:grid;grid-template-columns:1fr 1fr 1fr;gap:18px;align-items:end'>" + "<div style='border-top:none'><div style='height:56px;display:flex;align-items:flex-end;justify-content:center;border-top:none'>" + (sg.academicSig ? "<img src='" + sg.academicSig + "' alt='' style='max-height:56px;max-width:100%'>" : "") + "</div><div style='border-top:1px solid #9aa1b2;padding-top:6px'>Academic Program</div></div>" + "<div style='border-top:none'><div style='height:56px;display:flex;align-items:flex-end;justify-content:center;border-top:none'>" + (sg.directorSig ? "<img src='" + sg.directorSig + "' alt='' style='max-height:56px;max-width:100%'>" : "") + "</div><div style='border-top:1px solid #9aa1b2;padding-top:6px'>School Director</div></div>" + "<div style='border-top:none'><div style='height:56px;display:flex;align-items:flex-end;justify-content:center;border-top:none'>" + (sg.ceoSig ? "<img src='" + sg.ceoSig + "' alt='' style='max-height:56px;max-width:100%'>" : "") + "</div><div style='border-top:1px solid #9aa1b2;padding-top:6px'>CEO</div></div>" + "</div>"
         + "<div class='pp-foot'>This is a system-generated document and is valid with the signature and official seal of C2-EPE Academy.<br>C2-EPE Digital Academy · A Member of SEG Education Group · Generated "+E(issued)
     + "<div style='color:#b8892b;font-style:italic;font-weight:700;margin-top:6px'>C2 is not just a level — it's a standard of excellence.</div></div>"
@@ -18550,7 +18565,7 @@ function renderPortfolioHTML(r, sg){
           <div style="width:52px;height:52px;border-radius:50%;border:2px dashed #d4af37;display:flex;align-items:center;justify-content:center;font-size:.58rem;color:#8d6e00;font-weight:700;text-align:center;line-height:1.1;flex:none">SCHOOL<br>SEAL</div>
         </div>
         <div style="display:flex;justify-content:flex-start;align-items:flex-end;gap:10px;font-size:.7rem;color:#5b6478;flex:none">
-          <span>ថ្ងៃខែឆ្នាំ / Date:</span><span style="display:inline-block;width:200px;border-bottom:1px solid #9aa1b2;height:16px"></span>
+          <span>Date:</span><span style="display:inline-block;width:200px;border-bottom:1px solid #9aa1b2;height:16px"></span>
         </div>
         <div style="margin-top:auto;display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;flex:none">${sigBox(sg.academicSig,"Academic Program")}${sigBox(sg.directorSig,"School Director")}${sigBox(sg.ceoSig,"CEO")}</div>
       </div>
@@ -19709,9 +19724,10 @@ async function sdTuitionCard(){
     var d = (cfg && cfg.prepayDiscounts) || {}, best = Math.max(Number(d[6])||0, Number(d[12])||0), pm = c2Promo(cfg, 12) || c2Promo(cfg, 1) || c2Promo(cfg, 3) || c2Promo(cfg, 6);
     var late = days !== null && days < 0, soon = days !== null && days >= 0 && days <= 7, fresh = days === null;
     var tone = late ? ["#ffebee","#ef9a9a","#c62828","⚠️ Tuition ended on "+pu+" — please renew"] : soon ? ["#fff8e1","#ffe082","#8d6e00","⏳ Tuition ends in "+days+" day"+(days===1?"":"s")+" ("+pu+")"] : fresh ? ["#e8f0fe","#9db7f5","#0b1f4d","👋 Welcome! Choose how to pay your tuition"] : ["#e8f5e9","#a5d6a7","#1b5e20","✅ Tuition paid until "+pu];
+    var schTxt = ''; try { var fs2 = await import("https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js"), sq = await fs2.getDocs(window._fb.query(window._fb.collection(window._fb.db,'students'), window._fb.where('studentId','==',studentSession.studentId))); if(!sq.empty){ var sc = sq.docs[0].data().scholarship; if(sc && Number(sc.percent) > 0 && sc.until >= t) schTxt = "<div style='margin-top:6px;font-weight:800;color:#6a1b9a;'>🎓 Scholarship −"+Number(sc.percent)+"% ("+sdEsc(sc.grade||'')+") · until "+sdEsc(sc.until)+"</div>"; } } catch(e){}
     var promoTxt = pm ? "<div style='margin-top:6px;font-weight:800;color:#c62828;'>🎁 "+sdEsc(pm.label)+" — extra "+pm.pct+"% off"+(cfg.promo.until?" until "+sdEsc(cfg.promo.until):"")+"</div>" : "";
     var saveTxt = best > 0 ? "<div style='margin-top:4px;font-size:.84rem;'>💡 Pay 3 months, 6 months or 1 year at once and save up to "+best+"%.</div>" : "";
-    var html = "<div class='sd-card' style='background:"+tone[0]+";border:1.5px solid "+tone[1]+";color:"+tone[2]+";'><div style='display:flex;gap:12px;align-items:center;flex-wrap:wrap;'><div style='flex:1;min-width:210px;'><div style='font-weight:800;font-size:1rem;'>💳 Tuition · ថ្លៃសិក្សា</div><div style='font-weight:700;margin-top:3px;'>"+tone[3]+"</div>"+promoTxt+saveTxt+"</div><button class='sd-btn' onclick='c2OpenPay()' style='white-space:nowrap;'>"+((late||soon||fresh)?"Pay now · បង់ឥឡូវ":"Pay in advance")+"</button></div></div>";
+    var html = "<div class='sd-card' style='background:"+tone[0]+";border:1.5px solid "+tone[1]+";color:"+tone[2]+";'><div style='display:flex;gap:12px;align-items:center;flex-wrap:wrap;'><div style='flex:1;min-width:210px;'><div style='font-weight:800;font-size:1rem;'>💳 Tuition · ថ្លៃសិក្សា</div><div style='font-weight:700;margin-top:3px;'>"+tone[3]+"</div>"+schTxt+promoTxt+saveTxt+"</div><button class='sd-btn' onclick='c2OpenPay()' style='white-space:nowrap;'>"+((late||soon||fresh)?"Pay now · បង់ឥឡូវ":"Pay in advance")+"</button></div></div>";
     var box = document.getElementById('sd-content'); if(!box) return;
     var old = document.getElementById('sd-tuition-card'); if(old) old.remove();
     box.insertAdjacentHTML('afterbegin', html.replace("<div class='sd-card'", "<div id='sd-tuition-card' class='sd-card'"));
@@ -20087,7 +20103,7 @@ async function tdRefresh(){
   var admHTML = canAdmissions ? (
       "<div class='td-card' style='border:1.5px solid "+(waiting.length?"#f57c00":"#e6e9f0")+"'><div style='display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px'>"
       + "<h3>📝 Enrollment Applications "+(waiting.length?"<span style='background:#e53935;color:#fff;border-radius:999px;padding:2px 9px;font-size:.72rem'>"+waiting.length+" to verify</span>":"")+"</h3>"
-      + "<div style='display:flex;gap:6px;flex-wrap:wrap'><button class='td-ghost' onclick='tdGo(openFrontDeskPage)'>🏫 Register at front desk</button><button class='td-gold' onclick='tdGo(openAdmissionsPage)'>Review applications</button></div></div>"
+      + "<div style='display:flex;gap:6px;flex-wrap:wrap'><button class='td-ghost' onclick='tdGo(openScholarshipPage)'>🎓 Scholarships</button><button class='td-ghost' onclick='tdGo(openFrontDeskPage)'>🏫 Register at front desk</button><button class='td-gold' onclick='tdGo(openAdmissionsPage)'>Review applications</button></div></div>"
       + "<div class='td-sub' style='margin-bottom:8px'>"+(waiting.length ? "🌐 "+waitOnline+" online · 🏫 "+waitDesk+" registered in person — waiting for you to verify and accept (Accept &amp; Enroll creates the Student ID)." : "No applications waiting.")+"</div>"
       + admDonutHTML(apps)
       + "</div>") : "";
@@ -20230,6 +20246,109 @@ async function gmAnswer(i, btn){
   box.insertAdjacentHTML('beforeend', "<div style='margin-top:12px;font-weight:900;font-size:1.1rem;color:"+(r.correct?"#a5d6a7":"#ffab91")+"'>"+(r.correct?("✅ Correct! +"+r.gained+" pts"):"❌ Not this time — the green answer is correct")+"</div>"+extra+"<button class='gm-spin' style='margin-top:12px' onclick='gmNext()'>Continue ▶</button>");
 }
 function gmNext(){ document.getElementById('gm-qbox').style.display = 'none'; document.getElementById('gm-play').style.display = 'block'; gmBusy = false; gmLoad(); }
+</script>
+
+
+<!-- ═════════ 🎓 SCHOLARSHIPS (Admin): grades from report cards → proposed % → Admin approves → auto-applied in Pay tuition ═════════ -->
+<div id="sch-page" style="display:none;position:fixed;inset:0;background:#f0f2f5;z-index:9992;overflow-y:auto;">
+  <div style="background:#000080;color:#ffd700;padding:12px 16px;display:flex;align-items:center;gap:12px;position:sticky;top:0;z-index:3;">
+    <button onclick="document.getElementById('sch-page').style.display='none'" style="background:rgba(255,255,255,.18);color:#fff;border:0;border-radius:20px;padding:6px 14px;cursor:pointer;font-weight:700;">← Back</button>
+    <b style="font-size:1.05rem;">🎓 Scholarships · អាហារូបករណ៍</b>
+  </div>
+  <div style="max-width:900px;margin:0 auto;padding:14px;">
+    <div style="background:#fff;border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:0 1px 4px rgba(0,0,0,.06);">
+      <div style="font-weight:800;color:#000080;margin-bottom:8px;">Rules · ច្បាប់ <span style="font-weight:500;color:#888;font-size:.78rem;">(from each student's latest report card average)</span></div>
+      <div style="display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;font-size:.88rem;">
+        <label>A+ (97%+) <input type="number" id="sch-p-ap" min="0" max="100" style="width:60px;padding:5px;border:1.5px solid #ddd;border-radius:6px;"> %</label>
+        <label>A (93–96%) <input type="number" id="sch-p-a" min="0" max="100" style="width:60px;padding:5px;border:1.5px solid #ddd;border-radius:6px;"> %</label>
+        <label>A- (90–92%) <input type="number" id="sch-p-am" min="0" max="100" style="width:60px;padding:5px;border:1.5px solid #ddd;border-radius:6px;"> %</label>
+        <label>Valid for <input type="number" id="sch-months" min="1" max="24" style="width:56px;padding:5px;border:1.5px solid #ddd;border-radius:6px;"> months</label>
+        <button onclick="schSaveCfg()" style="background:#000080;color:#fff;border:0;border-radius:8px;padding:8px 16px;font-weight:700;cursor:pointer;">Save rules</button>
+      </div>
+      <div id="sch-cfg-msg" style="font-size:.8rem;margin-top:6px;"></div>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+      <button onclick="schLoad()" style="background:#fff;border:1.5px solid #c5cae9;border-radius:8px;padding:8px 14px;font-weight:700;cursor:pointer;">🔄 Refresh</button>
+      <button onclick="schApproveAll()" style="background:#2e7d32;color:#fff;border:0;border-radius:8px;padding:8px 14px;font-weight:700;cursor:pointer;">✅ Approve all waiting</button>
+    </div>
+    <div id="sch-list" style="background:#fff;border-radius:12px;padding:6px 14px;box-shadow:0 1px 4px rgba(0,0,0,.06);">Loading…</div>
+    <p style="font-size:.78rem;color:#777;margin-top:10px;">The system only <b>proposes</b>. Nothing is discounted until you press Approve. After approval the family sees the scholarship automatically in <b>Pay tuition</b> (the biggest single discount is used — they are not added together).</p>
+  </div>
+</div>
+<script>
+var SCH_DEF = { ap:30, a:20, am:10, months:6 }, schCfg = Object.assign({}, SCH_DEF), schRows = [];
+function schPct(label){ return label === "A+" ? schCfg.ap : label === "A" ? schCfg.a : label === "A-" ? schCfg.am : 0; }
+async function schLoadCfg(){
+  try { var {db, doc, getDoc} = window._fb; var sn = await getDoc(doc(db,"settings","scholarship")); if(sn.exists()){ var d = sn.data(); schCfg = { ap:Number(d.ap)>=0?Number(d.ap):30, a:Number(d.a)>=0?Number(d.a):20, am:Number(d.am)>=0?Number(d.am):10, months:Number(d.months)>0?Number(d.months):6 }; } else schCfg = Object.assign({}, SCH_DEF); } catch(e){ console.warn("sch cfg", e); }
+  document.getElementById("sch-p-ap").value = schCfg.ap; document.getElementById("sch-p-a").value = schCfg.a; document.getElementById("sch-p-am").value = schCfg.am; document.getElementById("sch-months").value = schCfg.months;
+}
+async function schSaveCfg(){
+  var g = function(id, mx){ return Math.max(0, Math.min(mx, parseFloat(document.getElementById(id).value) || 0)); }, m = document.getElementById("sch-cfg-msg");
+  var c = { ap:g("sch-p-ap",100), a:g("sch-p-a",100), am:g("sch-p-am",100), months:Math.max(1, g("sch-months",24)) };
+  try { var {db, doc, setDoc} = window._fb; await setDoc(doc(db,"settings","scholarship"), Object.assign({ updatedAt:new Date().toISOString(), updatedBy:(currentUser&&currentUser.email)||"" }, c)); schCfg = c; m.style.color="#2e7d32"; m.textContent="✅ Saved."; schRender(); }
+  catch(e){ m.style.color="#c62828"; m.textContent="Could not save: "+e.message; }
+}
+async function openScholarshipPage(){
+  if(!admissionsCanAccess()){ alert("Only the Admin or the Admissions head can manage scholarships."); return; }
+  document.getElementById("sch-page").style.display = "block";
+  await schLoadCfg(); schLoad();
+}
+async function schLoad(){
+  var box = document.getElementById("sch-list"); box.textContent = "Loading…";
+  try {
+    var {db, collection} = window._fb, fs = await import("https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js");
+    var rs = await fs.getDocs(collection(db,"reports")), ss = await fs.getDocs(collection(db,"students"));
+    var stu = {}; ss.forEach(function(d){ var x = d.data(); if(x.studentId) stu[x.studentId] = Object.assign({ _id:d.id }, x); });
+    var latest = {};
+    rs.forEach(function(d){ var r = d.data(); if(!r.studentId) return; var t = String(r.updatedAt||r.createdAt||""); if(!latest[r.studentId] || t > latest[r.studentId]._t) latest[r.studentId] = Object.assign({ _t:t }, r); });
+    var today = c2Today(); schRows = [];
+    Object.keys(latest).forEach(function(sid){
+      var r = latest[sid], st = stu[sid]; if(!st) return;
+      var avg = calcAvgScore(r); if(!avg) return;
+      var g = scoreToGrade(avg,100), pct = schPct(g.label); if(!pct) return;
+      var cur = st.scholarship || null, active = cur && cur.until >= today;
+      var same = active && cur.term === (r.term||"") && cur.percent === pct;
+      schRows.push({ sid:sid, id:st._id, name:st.nameEn||st.nameKm||r.student||sid, cls:st.cls||r.cls||"", term:r.term||"—", avg:avg, grade:g.label, pct:pct, cur:active?cur:null, same:!!same });
+    });
+    schRows.sort(function(a,b){ return b.avg - a.avg; });
+    schRender();
+  } catch(e){ box.innerHTML = "<div style='color:#c62828;padding:12px'>Could not load: "+escapeHtml(e.message)+"</div>"; }
+}
+function schRender(){
+  var box = document.getElementById("sch-list");
+  if(!schRows.length){ box.innerHTML = "<div style='padding:18px;color:#888;text-align:center'>No student has an A+, A or A- report card yet.</div>"; return; }
+  schRows.forEach(function(r){ r.pct = schPct(r.grade); });
+  box.innerHTML = "<div style='overflow-x:auto'><table style='width:100%;border-collapse:collapse;font-size:.84rem'><tr style='text-align:left;color:#666'><th style='padding:8px 4px'>Student</th><th>Class</th><th>Term</th><th>Avg</th><th>Grade</th><th>Scholarship</th><th></th></tr>"
+    + schRows.map(function(r,i){
+      var st = r.same ? "<span style='color:#2e7d32;font-weight:700'>✅ Approved until "+r.cur.until+"</span>" : r.cur ? "<span style='color:#8d6e00'>Current: −"+r.cur.percent+"% until "+r.cur.until+"</span>" : "<span style='color:#c65a00'>⏳ Waiting</span>";
+      return "<tr style='border-top:1px solid #eee'><td style='padding:8px 4px'><b>"+escapeHtml(r.name)+"</b><br><small style='color:#888'>"+escapeHtml(r.sid)+"</small></td><td>"+escapeHtml(r.cls)+"</td><td>"+escapeHtml(r.term)+"</td><td>"+r.avg.toFixed(1)+"%</td><td><b>"+r.grade+"</b></td><td><b style='color:#7b1fa2'>−"+r.pct+"%</b><br>"+st+"</td><td style='white-space:nowrap'>"
+        + (r.same ? "" : "<button onclick='schApprove("+i+")' style='background:#2e7d32;color:#fff;border:0;border-radius:6px;padding:6px 10px;font-weight:700;cursor:pointer'>Approve</button> ")
+        + (r.cur ? "<button onclick='schRevoke("+i+")' style='background:#fff;color:#c62828;border:1.5px solid #ef9a9a;border-radius:6px;padding:5px 9px;font-weight:700;cursor:pointer'>Remove</button>" : "") + "</td></tr>";
+    }).join("") + "</table></div>";
+}
+async function schWrite(r, val){
+  var {db, doc, setDoc} = window._fb; await setDoc(doc(db,"students",r.id), { scholarship: val }, { merge:true });
+}
+async function schApprove(i, quiet){
+  var r = schRows[i]; if(!r) return;
+  if(!quiet && !confirm("Give "+r.name+" a "+r.pct+"% scholarship ("+r.grade+", "+r.term+") for "+schCfg.months+" months?")) return;
+  var today = c2Today();
+  try { await schWrite(r, { percent:r.pct, grade:r.grade, avg:Math.round(r.avg*10)/10, term:r.term, from:today, until:c2AddMonths(today, schCfg.months), approvedBy:(currentUser&&currentUser.email)||"", approvedAt:new Date().toISOString() });
+    r.cur = { percent:r.pct, until:c2AddMonths(today, schCfg.months), term:r.term }; r.same = true; if(!quiet) schRender(); }
+  catch(e){ alert("Could not save: "+e.message); }
+}
+async function schApproveAll(){
+  var todo = schRows.map(function(r,i){ return r.same ? -1 : i; }).filter(function(i){ return i >= 0; });
+  if(!todo.length){ alert("Nobody is waiting."); return; }
+  if(!confirm("Approve "+todo.length+" scholarship(s) for "+schCfg.months+" months?")) return;
+  for(var k = 0; k < todo.length; k++) await schApprove(todo[k], true);
+  schRender();
+}
+async function schRevoke(i){
+  var r = schRows[i]; if(!r || !confirm("Remove the scholarship of "+r.name+"?")) return;
+  try { await schWrite(r, null); r.cur = null; r.same = false; schRender(); } catch(e){ alert("Could not save: "+e.message); }
+}
+function c2ScholarshipPct(st){ var sc = st && st.scholarship; return (sc && Number(sc.percent) > 0 && sc.until && sc.until >= c2Today()) ? Number(sc.percent) : 0; }
 </script>
 
 <!-- ═════════ CERTIFICATES: issue (teachers), view/print (everyone), verify (public via QR) ═════════ -->
@@ -21929,10 +22048,7 @@ async function showTranscript(id){
     + group("Core (coursework and tests)", CORE_FIELDS, r.core) + row("<b>Grammar</b>", r.grammar) + row("<b>Writing</b>", r.writing)
     + group("Language skills", LANG_FIELDS, r.language) + group("Life education", LIFE_FIELDS, r.life)
     + (r.remarks ? "<div class='tr-h' style='margin-top:14px'>TEACHER'S COMMENT</div><p style='font-style:italic;font-size:.86rem;margin:0'>“"+E(r.remarks)+"”"+(r.teacherName?" — "+E(r.teacherName):"")+"</p>" : "") + "</div>"
-    + "<div class='tr-card'><div class='tr-h'>HOW TO READ THESE RESULTS</div><table class='tr-table'><tr><th>Score</th><th>Grade</th><th>CEFR level</th><th>Classification</th></tr>"
-    // every band is worked out with the same functions the report card uses, so the table always matches
-    + [90,80,75,70,60,50,0].map(function(lo, i, arr){ var hi = i ? arr[i-1]-1 : 100, v = lo || 1; return "<tr><td>"+lo+"–"+hi+"%</td><td><b>"+scoreToGrade(v,100).label+"</b></td><td>"+scoreToCEFR(v)+"</td><td>"+scoreToClassification(v)+"</td></tr>"; }).join("")
-    + "</table><p style='font-size:.74rem;color:#7a84a0;margin:8px 0 0'>GPA = average ÷ 100 × 4.0. CEFR = Common European Framework of Reference for Languages (A1 beginner → C2 mastery).</p></div>"
+    + "<div class='tr-card'><div class='tr-h'>HOW TO READ THESE RESULTS</div>"+gradeLegendTable()+"<p style='font-size:.74rem;color:#7a84a0;margin:8px 0 0'>GPA follows the grade (A = 4.00 … F = 0.00). Pass mark: 60% (D-) or above. CEFR = Common European Framework of Reference for Languages (A1 beginner → C2 mastery).</p></div>"
     + schoolCard
     + "<p style='text-align:center;font-size:.72rem;color:#8a93a8'>If a printed report card differs from this page, the information on this page is the school's official record.</p>";
 }
@@ -21950,9 +22066,7 @@ function trSchoolCardHTML(){
     + "<div class='tr-row'><span>Website</span><b><a href='"+TR_SCHOOL.website+"' target='_blank' rel='noopener' style='color:#1565c0'>Visit website</a></b></div></div>";
 }
 function trGradeTableHTML(){
-  return "<div class='tr-card'><div class='tr-h'>HOW TO READ THESE RESULTS</div><table class='tr-table'><tr><th>Score</th><th>Grade</th><th>CEFR level</th><th>Classification</th></tr>"
-    + [90,80,75,70,60,50,0].map(function(lo, i, arr){ var hi = i ? arr[i-1]-1 : 100, v = lo || 1; return "<tr><td>"+lo+"–"+hi+"%</td><td><b>"+scoreToGrade(v,100).label+"</b></td><td>"+scoreToCEFR(v)+"</td><td>"+scoreToClassification(v)+"</td></tr>"; }).join("")
-    + "</table><p style='font-size:.74rem;color:#7a84a0;margin:8px 0 0'>GPA = average ÷ 100 × 4.0. CEFR = Common European Framework of Reference for Languages (A1 beginner → C2 mastery).</p></div>";
+  return "<div class='tr-card'><div class='tr-h'>HOW TO READ THESE RESULTS</div>"+gradeLegendTable()+"<p style='font-size:.74rem;color:#7a84a0;margin:8px 0 0'>GPA follows the grade (A = 4.00 … F = 0.00). Pass mark: 60% (D-) or above. CEFR = Common European Framework of Reference for Languages (A1 beginner → C2 mastery).</p></div>";
 }
 function pfUrl(id){ return certPortalBase() + "?portfolio=" + encodeURIComponent(id); }
 async function showPortfolio(id){

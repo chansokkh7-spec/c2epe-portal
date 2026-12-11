@@ -4756,8 +4756,9 @@ async function scholLoadTiers(){
 var scholPolicy = {};
 function scholPolDefaults(p){ p = p || {}; return { budget: Number(p.budget) || 0, classCap: Number(p.classCap) || 0, avgMonthly: Number(p.avgMonthly) || 0, acadMonths: Number(p.acadMonths) || 6, founderMonths: Number(p.founderMonths) || 12, compMonths: Number(p.compMonths) || 12 }; }
 async function scholLoadPolicy(){
-  try { var fb = window._fb; var snap = await fb.getDoc(fb.doc(fb.db, "settings", "scholarshipPolicy")); scholPolicy = scholPolDefaults(snap.exists() ? snap.data() : {}); }
-  catch(e){ scholPolicy = scholPolDefaults({}); }
+  window._scholPolMsg = "";
+  try { var fb = window._fb; var snap = await fb.getDoc(fb.doc(fb.db, "settings", "scholarshipPolicy")); scholPolicy = scholPolDefaults(snap.exists() ? snap.data() : {}); window._scholPolMsg = snap.exists() ? "" : "No saved rules found on the server yet."; }
+  catch(e){ scholPolicy = scholPolDefaults({}); window._scholPolMsg = "Could not read the saved rules: " + (e && (e.code || e.message) || e); }
   return scholPolicy;
 }
 function scholAddMonths(iso, m){ var d = new Date(iso); d.setMonth(d.getMonth() + m); return d.toISOString().slice(0, 10); }
@@ -4810,6 +4811,7 @@ function scholRenderMeter(rows){
       + '<div style="height:10px;background:#eee;border-radius:6px;overflow:hidden;"><div style="height:10px;width:' + Math.min(100, pct) + '%;background:' + col + ';"></div></div>'
       + (pct >= 100 ? '<div style="color:#c62828;font-size:.78rem;margin-top:4px;">Budget reached. New approvals need the Owner\'s override reason.</div>' : (pct >= 80 ? '<div style="color:#b26a00;font-size:.78rem;margin-top:4px;">Over 80% of the budget.</div>' : ''));
   }
+  if(window._scholPolMsg) html += '<div style="font-size:.76rem;color:#c62828;margin-top:6px;">⚠ ' + escapeHtml(window._scholPolMsg) + '</div>';
   html += '<div style="font-size:.76rem;color:#555;margin-top:6px;">Academic ' + money(c.byType.academic) + ' · Competition ' + money(c.byType.competition) + ' · Founder ' + money(c.byType.founder) + '</div>';
   if(owner){
     var f = function(id, label, val, w){ return '<label style="font-size:.74rem;font-weight:700;">' + label + '<br><input id="sp-' + id + '" type="number" min="0" step="1" value="' + (val || "") + '" style="width:' + (w || 100) + 'px;padding:5px;border:1px solid #ccc;border-radius:6px;"></label>'; };
@@ -4824,7 +4826,7 @@ async function scholSavePolicy(){
   if(!isSchoolOwner()) return;
   var n = function(id){ var v = parseFloat((document.getElementById("sp-" + id) || {}).value); return v >= 0 ? v : 0; };
   var out = { budget: n("budget"), avgMonthly: n("avgMonthly"), classCap: Math.round(n("classCap")), acadMonths: Math.max(1, Math.round(n("acadMonths"))), compMonths: Math.max(1, Math.round(n("compMonths"))), founderMonths: Math.max(1, Math.round(n("founderMonths"))), updatedBy: (currentUser && currentUser.email) || "", updatedAt: new Date().toISOString() };
-  try { var fb = window._fb; await fb.setDoc(fb.doc(fb.db, "settings", "scholarshipPolicy"), out); scholPolicy = scholPolDefaults(out); alert("Saved."); scholRenderMeter(window._scholRows || []); }
+  try { var fb = window._fb; await fb.setDoc(fb.doc(fb.db, "settings", "scholarshipPolicy"), out); await scholLoadPolicy(); if(window._scholPolMsg){ alert("Saved, but the server did not return it: " + window._scholPolMsg); } else { alert("Saved."); } scholRenderMeter(window._scholRows || []); }
   catch(e){ alert("Could not save: " + (e.message || e)); }
 }
 async function openScholarships(){

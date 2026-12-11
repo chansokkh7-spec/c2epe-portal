@@ -210,6 +210,7 @@ main{padding:14px 14px 30px;gap:14px}
       <p style="margin:14px 0 0;text-align:center;font-size:13px">Same account as the School Portal. <button type="button" id="st-forgot" style="background:none;border:0;color:var(--navy);text-decoration:underline;cursor:pointer;font-size:13px;padding:0">Forgot password?</button></p>
     </form>
     <button class="btn btn-line" id="apply-open" type="button" style="background:transparent;color:#fff;border-color:var(--gold);min-height:52px">📝 New student? Register &amp; try 7 days free · ចុះឈ្មោះ ហើយរៀនសាកល្បង ៧ ថ្ងៃ</button>
+    <div class="help" style="text-align:center"><a href="index.html" style="color:#fff;font-weight:700;text-decoration:none">← Back to the School Portal · ត្រឡប់ទៅ Portal</a></div>
     <div class="help">Classroom students sign in on the <a id="hub-link-1" href="#" style="color:var(--gold)">Digital Hub</a> instead. · សិស្សរៀនក្នុងថ្នាក់ សូមចូល Digital Hub។</div>
   </div>
 </section>
@@ -1022,7 +1023,7 @@ $('st-forgot').addEventListener('click', async () => {
   try { const { m, a } = await auth(); await m.sendPasswordResetEmail(a, email); err.style.cssText = 'display:block;background:var(--ok-bg);color:var(--ok)'; err.textContent = 'A reset link was sent to ' + email + '.'; }
   catch (e) { err.textContent = 'Could not send the reset email.'; err.style.display = 'block'; }
 });
-$('sf-out').addEventListener('click', async () => { try { const { m, a } = await auth(); await m.signOut(a); } catch (e) {} staff = null; $('staff').classList.add('hidden'); $('signin').classList.remove('hidden'); showTab('staff'); });
+$('sf-out').addEventListener('click', async () => { try { const { m, a } = await auth(); await m.signOut(a); } catch (e) {} staff = null; try { localStorage.removeItem('c2_online_last_tab'); } catch (e) {} location.replace('index.html'); });
 
 async function openStaff(user) {
   let role = 'teacher', name = user.email, courses = [];
@@ -1420,7 +1421,7 @@ if (!standalone && /iphone|ipad|ipod/i.test(navigator.userAgent)) {
   $('install-text').innerHTML = '📲 To install: tap <b>Share</b> ⬆️ then <b>Add to Home Screen</b>.';
   $('install-box').classList.remove('hidden');
 }
-$('out-btn').addEventListener('click', () => { sessionStorage.removeItem(SESSION); if (trialPoll) clearInterval(trialPoll); $('dash').classList.add('hidden'); $('signin').classList.remove('hidden'); $('si-id').focus(); });
+$('out-btn').addEventListener('click', () => { sessionStorage.removeItem(SESSION); if (trialPoll) clearInterval(trialPoll); location.replace('index.html'); });
 if (location.hash === '#register') { setTimeout(() => { if (!$('signin').classList.contains('hidden')) $('apply-open').click(); }, 300); }
 try { const saved = JSON.parse(sessionStorage.getItem(SESSION) || 'null'); if (saved && saved.id) showDashboard(saved); else { const tr = trialStore.get(); if (tr) { $('signin').classList.add('hidden'); openTrial(tr); } } } catch (e) {}
 // a lesson app can report a finished unit with: localStorage 'c2_online_done_<StudentID>' = [1,2,…]

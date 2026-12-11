@@ -360,6 +360,31 @@ main{padding:14px 14px 30px;gap:14px}
   </div>
 </div>
 
+
+<!-- ===== ADMIN: PAYMENT PLAN ===== -->
+<div class="modal hidden" id="plan-modal" role="dialog" aria-modal="true" aria-labelledby="pl-title">
+  <div class="card" style="max-width:560px;max-height:92vh;overflow:auto">
+    <h2 id="pl-title">💳 Payment plan</h2>
+    <p id="pl-who" style="margin:0 0 8px;color:var(--muted);font-size:14px"></p>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:end;margin-bottom:8px">
+      <label class="field sm" style="flex:1;min-width:120px">Number of months<select id="pl-n"></select></label>
+      <label class="field sm" style="flex:1;min-width:140px">Month 1 due date<input id="pl-start" type="date"></label>
+      <label class="field sm" style="flex:1;min-width:120px">Same amount ($)<input id="pl-all" type="number" min="0" step="0.01" placeholder="e.g. 25"></label>
+      <button class="btn btn-line" type="button" id="pl-fill" style="min-height:44px">Fill all</button>
+    </div>
+    <div id="pl-price" style="font-size:12.5px;color:var(--muted);margin-bottom:8px"></div>
+    <div id="pl-rows" style="display:grid;gap:6px"></div>
+    <div id="pl-total" style="font-weight:800;margin:10px 0"></div>
+    <div class="err" id="pl-err" role="alert"></div>
+    <div class="ok" id="pl-ok" role="status"></div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap">
+      <button class="btn btn-gold" id="pl-save" type="button" style="flex:1">💾 Save plan</button>
+      <button class="btn btn-line" type="button" data-close="plan-modal">Close</button>
+    </div>
+    <p style="font-size:12px;color:var(--muted);margin:8px 0 0">Paid months are locked. The family sees this plan in their dashboard and pays one month at a time; access extends by 1 month when you confirm each payment in the Portal.</p>
+  </div>
+</div>
+
 <!-- ===== PAY ===== -->
 <div class="modal hidden" id="pay-modal" role="dialog" aria-modal="true" aria-labelledby="pm-title">
   <form class="card" id="pm-form" novalidate>
@@ -874,14 +899,25 @@ async function loadPayments(st) {
   payStudent = st; const box = $('pay-list');
   try {
     const snap = await getDocs(query(collection(db, 'fees'), where('studentId', '==', st.id)));
-    const fees = snap.docs.map((d) => ({ id: d.id, ...d.data() }))
-      .map((f) => ({ ...f, due: (Number(f.amount) || 0) - (Number(f.paidAmount) || 0) }))
-      .filter((f) => f.due > 0.004 && f.status !== 'paid')
-      .sort((a, b) => String(a.dueDate || '').localeCompare(String(b.dueDate || '')));
-    if (!fees.length) { box.innerHTML = '<p style="margin:0">✅ Nothing to pay right now. To renew, ask the Front Desk to add next month’s fee — it will appear here.</p>'; return; }
-    box.innerHTML = fees.map((f) => '<div class="fee"><div><b>' + esc(f.type || 'Fee') + '</b><br><span style="font-size:13px;color:var(--muted)">Due ' + esc(f.dueDate || '—') + '</span></div>'
+    const all = snap.docs.map((d) => ({ id: d.id, ...d.data() })).map((f) => ({ ...f, due: (Number(f.amount) || 0) - (Number(f.paidAmount) || 0) }));
+    const plan = all.filter((f) => f.installment && f.installment.n && f.status !== 'cancelled').sort((a, b) => a.installment.n - b.installment.n);
+    const fees = all.filter((f) => !f.installment && f.due > 0.004 && f.status !== 'paid' && f.status !== 'cancelled').sort((a, b) => String(a.dueDate || '').localeCompare(String(b.dueDate || '')));
+    const isPaid = (f) => f.status === 'paid' || f.due <= 0.004;
+    const next = plan.find((f) => !isPaid(f));
+    let html = '';
+    if (plan.length) {
+      const tot = plan.reduce((a, f) => a + (Number(f.amount) || 0), 0), paid = plan.filter(isPaid).reduce((a, f) => a + (Number(f.amount) || 0), 0);
+      html += '<div style="margin-bottom:12px"><div style="font-weight:800;margin-bottom:6px">📅 Your payment plan · ' + plan.length + ' month' + (plan.length > 1 ? 's' : '') + ' <span style="font-weight:600;color:var(--muted);font-size:13px">(Paid ' + money(paid) + ' of ' + money(tot) + ')</span></div>'
+        + plan.map((f) => '<div class="fee"><div><b>Month ' + f.installment.n + '</b><br><span style="font-size:13px;color:var(--muted)">Due ' + esc(f.dueDate || '—') + '</span></div>'
+          + '<div style="text-align:right"><b style="font-size:18px">' + money(f.amount) + '</b><br>'
+          + (isPaid(f) ? '<span class="pill p-ok">✅ Paid</span>' : (next && f.id === next.id ? '<button class="btn btn-gold" data-fee="' + esc(f.id) + '" type="button" style="min-height:40px;margin-top:6px">Pay now</button>' : '<span class="pill" style="background:#eef1f7;color:var(--muted)">Upcoming</span>')) + '</div></div>').join('') + '</div>';
+    }
+    html += fees.map((f) => '<div class="fee"><div><b>' + esc(f.type || 'Fee') + '</b><br><span style="font-size:13px;color:var(--muted)">Due ' + esc(f.dueDate || '—') + '</span></div>'
       + '<div style="text-align:right"><b style="font-size:18px">' + money(f.due) + '</b><br><button class="btn btn-gold" data-fee="' + esc(f.id) + '" type="button" style="min-height:40px;margin-top:6px">Pay now</button></div></div>').join('');
-    box.querySelectorAll('[data-fee]').forEach((b) => b.addEventListener('click', () => openPay(fees.find((f) => f.id === b.dataset.fee))));
+    if (!html) { box.innerHTML = '<p style="margin:0">✅ Nothing to pay right now. To renew, ask the Front Desk to add next month’s fee — it will appear here.</p>'; return; }
+    box.innerHTML = html;
+    const payable = fees.concat(next ? [next] : []);
+    box.querySelectorAll('[data-fee]').forEach((b) => b.addEventListener('click', () => openPay(payable.find((f) => f.id === b.dataset.fee))));
   } catch (e) { console.error(e); box.innerHTML = '<p style="margin:0;color:var(--muted)">Could not load fees. Please try again later.</p>'; }
 }
 // Show the KHQR payment code straight away (used when the course price is not set yet)
@@ -1040,6 +1076,60 @@ function renderLevels() {
   }).join('');
   $('sf-levels').querySelectorAll('[data-lv]').forEach((b) => b.addEventListener('click', () => { const sel = $('sf-course'); sel.value = sel.value === b.dataset.lv ? '' : b.dataset.lv; renderStaffTable(); renderLevels(); }));
 }
+
+// ===== Admin: payment plan (Month 1, Month 2, Month 3 …) =====
+let planStu = null, planFees = [], planPrice = 0;
+async function openPlan(r) {
+  planStu = r; $('pl-err').style.display = 'none'; $('pl-ok').style.display = 'none';
+  $('pl-who').innerHTML = '<b>' + esc(r.nameEn || r.nameKm || '') + '</b> · ' + esc(r.studentId || '') + ' · ' + esc(r.onlineCourse || '');
+  $('pl-n').innerHTML = Array.from({ length: 12 }, (_, i) => '<option value="' + (i + 1) + '">' + (i + 1) + ' month' + (i ? 's' : '') + '</option>').join('');
+  const t = today(), from = r.onlineUntil && r.onlineUntil > t ? r.onlineUntil : t; $('pl-start').value = from;
+  planPrice = 0;
+  try { const tp = await getDoc(doc(db, 'settings', 'tuitionPricing')); const p = tp.exists() ? ((tp.data().prices || {})[r.onlineCourse] || {}) : {}; planPrice = Number(p[1] || p['1']) || 0; } catch (e) {}
+  $('pl-price').textContent = planPrice ? 'School price for ' + r.onlineCourse + ': ' + money(planPrice) + ' per month (from Tuition Pricing). You can change any month below.' : 'No standard price found for ' + r.onlineCourse + ' in Tuition Pricing — type the amounts below.';
+  try { const sn = await getDocs(query(collection(db, 'fees'), where('studentId', '==', r.studentId))); planFees = sn.docs.map((d) => ({ id: d.id, ...d.data() })).filter((f) => f.installment && f.installment.n && f.status !== 'cancelled').sort((a, b) => a.installment.n - b.installment.n); } catch (e) { planFees = []; }
+  $('pl-n').value = String(Math.max(planFees.length, 3)); if (planFees.length) $('pl-start').value = planFees[0].dueDate || from;
+  renderPlanRows(); openModal('plan-modal');
+}
+function addMonthsStr(d0, k) { const d = new Date(d0 + 'T00:00:00'), day = d.getDate(); d.setMonth(d.getMonth() + k); if (d.getDate() !== day) d.setDate(0); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+function renderPlanRows(keep) {
+  const n = Number($('pl-n').value) || 1, start = $('pl-start').value || today(), vals = keep || {};
+  $('pl-rows').innerHTML = Array.from({ length: n }, (_, i) => {
+    const ex = planFees.find((f) => f.installment.n === i + 1), paid = ex && (ex.status === 'paid' || (Number(ex.paidAmount) || 0) >= (Number(ex.amount) || 0) && Number(ex.amount) > 0);
+    const amt = vals[i] !== undefined ? vals[i] : (ex ? ex.amount : (planPrice || '')), due = ex ? ex.dueDate : addMonthsStr(start, i);
+    return '<div style="display:flex;gap:8px;align-items:center"><b style="min-width:70px">Month ' + (i + 1) + '</b><span style="min-width:96px;font-size:13px;color:var(--muted)">' + esc(due) + '</span>'
+      + '<input class="pl-amt" data-i="' + i + '" type="number" min="0" step="0.01" value="' + esc(amt) + '" ' + (paid ? 'disabled' : '') + ' style="flex:1;min-height:42px;border:1px solid var(--line);border-radius:10px;padding:0 10px" placeholder="$">'
+      + (paid ? '<span class="pill p-ok">✅ Paid</span>' : '') + '</div>';
+  }).join('');
+  $('pl-rows').querySelectorAll('.pl-amt').forEach((i) => i.addEventListener('input', planTotal)); planTotal();
+}
+function planTotal() { const t = Array.from(document.querySelectorAll('.pl-amt')).reduce((a, i) => a + (Number(i.value) || 0), 0); $('pl-total').textContent = 'Total: ' + money(t); }
+$('pl-n').addEventListener('change', () => { const v = {}; document.querySelectorAll('.pl-amt').forEach((i) => { v[Number(i.dataset.i)] = i.value; }); renderPlanRows(v); });
+$('pl-start').addEventListener('change', () => { const v = {}; document.querySelectorAll('.pl-amt').forEach((i) => { v[Number(i.dataset.i)] = i.value; }); renderPlanRows(v); });
+$('pl-fill').addEventListener('click', () => { const a = $('pl-all').value; if (a === '') return; document.querySelectorAll('.pl-amt:not(:disabled)').forEach((i) => { i.value = a; }); planTotal(); });
+$('pl-save').addEventListener('click', async () => {
+  const err = $('pl-err'), ok = $('pl-ok'); err.style.display = 'none'; ok.style.display = 'none';
+  const n = Number($('pl-n').value) || 1, start = $('pl-start').value; if (!start) { err.textContent = 'Please choose the Month 1 due date.'; err.style.display = 'block'; return; }
+  const inputs = Array.from(document.querySelectorAll('.pl-amt')), amounts = inputs.map((i) => (i.disabled ? null : Number(i.value)));
+  if (amounts.some((a) => a !== null && !(a > 0 && a < 100000))) { err.textContent = 'Please type an amount for every month (for example 25 or 67.5).'; err.style.display = 'block'; return; }
+  const b = $('pl-save'); b.disabled = true; b.textContent = 'Saving…';
+  try {
+    const nowIso = new Date().toISOString(), r = planStu;
+    for (let i = 0; i < n; i++) {
+      if (amounts[i] === null) continue;
+      const ex = planFees.find((f) => f.installment.n === i + 1), due = ex ? ex.dueDate : addMonthsStr(start, i), amt = Math.round(amounts[i] * 100) / 100;
+      const type = r.onlineCourse + ' · Month ' + (i + 1) + ' of ' + n;
+      if (ex) await updateDoc(doc(db, 'fees', ex.id), { amount: amt, originalAmount: amt, type, installment: { n: i + 1, total: n }, updatedAt: nowIso });
+      else await addDoc(collection(db, 'fees'), { student: r.nameEn || r.nameKm || '', studentId: r.studentId, studentGender: r.gender || '', cls: r.onlineCourse, type, amount: amt, originalAmount: amt, discountPercent: 0, paidAmount: 0, status: 'unpaid',
+        dueDate: due, planMonths: 1, installment: { n: i + 1, total: n }, source: 'online-plan', note: 'Payment plan set by ' + staff.name, createdBy: staff.name, createdAt: nowIso, updatedAt: nowIso });
+    }
+    // months removed from the plan (unpaid only)
+    for (const f of planFees) if (f.installment.n > n && f.status !== 'paid' && !(Number(f.paidAmount) > 0)) await updateDoc(doc(db, 'fees', f.id), { status: 'cancelled', amount: 0, originalAmount: 0, note: 'Removed from plan', updatedAt: nowIso });
+    ok.textContent = '✅ Plan saved. The family now sees it in their dashboard.'; ok.style.display = 'block';
+    const sn = await getDocs(query(collection(db, 'fees'), where('studentId', '==', r.studentId))); planFees = sn.docs.map((d) => ({ id: d.id, ...d.data() })).filter((f) => f.installment && f.installment.n && f.status !== 'cancelled').sort((a, b) => a.installment.n - b.installment.n);
+  } catch (e) { console.error(e); err.textContent = 'Could not save: ' + (e.message || e); err.style.display = 'block'; }
+  b.disabled = false; b.textContent = '💾 Save plan';
+});
 function renderStaffTable() {
   const q = $('sf-q').value.trim().toLowerCase(), c = $('sf-course').value, f = $('sf-status').value;
   const rows = staffRows.filter((r) => (!c || r.onlineCourse === c) && (!f || r.ps === f) && (!q || String(r.nameEn || '').toLowerCase().includes(q) || String(r.nameKm || '').includes(q) || String(r.studentId || '').includes(q)));
@@ -1047,8 +1137,9 @@ function renderStaffTable() {
   const pill = { ok: '<span class="pill p-ok">✅ Active</span>', grace: '<span class="pill p-grace">⚠️ Grace</span>', lock: '<span class="pill p-lock">🔒 Locked</span>' };
   $('sf-table').innerHTML = '<tr><th>Student</th><th>ID</th><th>Course</th><th>Parent</th><th>Until</th><th>Time left</th><th>Status</th><th></th></tr>' + (rows.length ? rows.map((r) =>
     '<tr><td><b>' + esc(r.nameEn || r.nameKm || '') + '</b>' + (r.nameKm && r.nameEn ? '<br><span style="color:var(--muted);font-size:12px">' + esc(r.nameKm) + '</span>' : '') + '</td><td style="font-family:monospace">' + esc(r.studentId || '') + '</td><td>' + esc(r.onlineCourse || '') + '</td><td>' + (r.parent ? esc(r.parent) : '—') + (r.parentPhone ? '<br><a href="tel:' + esc(r.parentPhone) + '" style="font-size:12px">' + esc(r.parentPhone) + '</a>' : '') + '</td><td>' + esc(r.onlineUntil || '—') + '</td><td style="font-size:13px">' + staffDaysLeft(r.onlineUntil) + '</td><td>' + pill[r.ps] + '</td>'
-    + '<td>' + (staff.role === 'teacher' && r.ps !== 'ok' ? '<button class="btn btn-line" data-req="' + esc(r.id) + '" type="button" style="min-height:36px;font-size:13px">🙋 Request access</button>' : '') + '</td></tr>').join('')
+    + '<td>' + (staff.role === 'teacher' && r.ps !== 'ok' ? '<button class="btn btn-line" data-req="' + esc(r.id) + '" type="button" style="min-height:36px;font-size:13px">🙋 Request access</button>' : '') + (staff.role === 'admin' ? '<button class="btn btn-gold" data-plan="' + esc(r.id) + '" type="button" style="min-height:36px;font-size:13px">💳 Plan</button>' : '') + '</td></tr>').join('')
     : '<tr><td colspan="8" style="color:var(--muted)">No students match.</td></tr>');
+  $('sf-table').querySelectorAll('[data-plan]').forEach((b) => b.addEventListener('click', () => openPlan(staffRows.find((r) => r.id === b.dataset.plan))));
   $('sf-table').querySelectorAll('[data-req]').forEach((b) => b.addEventListener('click', () => requestAccess(staffRows.find((r) => r.id === b.dataset.req), b)));
 }
 ['sf-q', 'sf-course', 'sf-status'].forEach((id) => $(id).addEventListener('input', renderStaffTable));

@@ -4770,6 +4770,7 @@ function scholMonthsFor(type, rank){
   return scholIsComp(rank) ? p.compMonths : p.acadMonths;
 }
 function scholCost(r){
+  if(r.testPass) return 0;
   var p = scholPolicy || scholPolDefaults({});
   var m = Number(r.months) || scholMonthsFor(r.type, r.rank);
   return (Number(r.percent) || 0) / 100 * (p.avgMonthly || 0) * m;
@@ -4878,7 +4879,7 @@ function scholRenderForm(){
   var box = document.getElementById("schol-form-box"); if(!box) return;
   var isOwner = isSchoolOwner();
   var typeOpts = isOwner
-    ? '<option value="founder">Founder scholarship (Owner gives directly)</option>'
+    ? '<option value="founder">Founder scholarship (Owner gives directly)</option><option value="freepass">Free test pass (100% · for testing the system)</option>'
     : '<option value="academic">Academic scholarship (request for Owner approval)</option>';
   box.innerHTML = '<div style="border:1px solid #e8eaf6;border-radius:10px;padding:10px;">'
     + '<div style="font-weight:700;color:#000080;margin-bottom:6px;">New scholarship</div>'
@@ -4889,6 +4890,7 @@ function scholRenderForm(){
     + '<input id="sc-year" value="' + scholSchoolYear() + '" placeholder="School year" style="padding:7px;border:1px solid #ccc;border-radius:7px;">'
     + '<select id="sc-rank" style="padding:7px;border:1px solid #ccc;border-radius:7px;">' + SCHOL_TIER_KEYS.map(function(k){ return '<option value="' + k[0] + '">' + k[1] + '</option>'; }).join("") + '</select>'
     + '<input id="sc-fval" type="number" min="1" max="100" step="1" placeholder="Founder discount %" style="padding:7px;border:1px solid #ccc;border-radius:7px;">'
+    + '<input id="sc-days" type="number" min="1" max="365" step="1" placeholder="Days valid (e.g. 7)" style="padding:7px;border:1px solid #ccc;border-radius:7px;display:none;">'
     + '</div>'
     + '<textarea id="sc-reason" rows="2" placeholder="Reason (required)" style="width:100%;margin-top:8px;padding:7px;border:1px solid #ccc;border-radius:7px;box-sizing:border-box;"></textarea>'
     + '<button type="button" onclick="scholSubmit()" style="margin-top:8px;padding:9px 14px;background:#000080;color:#FFD700;border:none;border-radius:8px;font-weight:700;cursor:pointer;">Submit</button></div>';
@@ -4899,6 +4901,7 @@ function scholTypeChanged(){
   var r = document.getElementById("sc-rank"), f = document.getElementById("sc-fval");
   if(r) r.style.display = t === "academic" ? "" : "none";
   if(f) f.style.display = t === "founder" ? "" : "none";
+  var dd = document.getElementById("sc-days"); if(dd) dd.style.display = t === "freepass" ? "" : "none";
 }
 async function scholSubmit(){
   var g = function(id){ return String((document.getElementById(id) || {}).value || "").trim(); };
@@ -4907,14 +4910,19 @@ async function scholSubmit(){
   if(!reason){ alert("A reason is required."); return; }
   if(!year){ alert("Enter the school year."); return; }
   var owner = isSchoolOwner();
-  if(type === "founder" && !owner){ alert("Only the Owner can give a founder scholarship."); return; }
+  if((type === "founder" || type === "freepass") && !owner){ alert("Only the Owner can give this."); return; }
   if(type === "academic" && owner){ alert("Academic scholarships are requested by the Finance head."); return; }
   await scholLoadPolicy();
   var rec = { studentId: sid, studentName: name, type: type, schoolYear: year, reason: reason,
               requestedBy: (currentUser && currentUser.email) || "", createdAt: new Date().toISOString() };
   var cls0 = scholClassOf(sid); if(cls0) rec.cls = cls0;
   var today0 = new Date().toISOString().slice(0, 10);
-  if(type === "founder"){
+  if(type === "freepass"){
+    var dys = parseInt(g("sc-days"), 10);
+    if(!(dys >= 1 && dys <= 365)){ alert("Enter how many days the pass is valid (1–365)."); return; }
+    type = "founder"; rec.type = "founder"; rec.testPass = true; rec.percent = 100; rec.days = dys;
+    rec.status = "approved"; rec.approvedBy = OWNER_EMAIL; rec.decidedAt = new Date().toISOString();
+  } else if(type === "founder"){
     var pv = parseFloat(g("sc-fval"));
     if(!(pv > 0 && pv <= 100)){ alert("Enter a discount between 1 and 100 %."); return; }
     rec.percent = pv; rec.status = "approved"; rec.approvedBy = OWNER_EMAIL; rec.decidedAt = new Date().toISOString();
@@ -4924,7 +4932,8 @@ async function scholSubmit(){
     if(!(tv > 0)){ alert("Set the discount % for this rank first (Save % above)."); return; }
     rec.percent = tv; rec.status = "pending";
   }
-  rec.months = scholMonthsFor(type, rec.rank); rec.validFrom = today0; rec.validUntil = scholAddMonths(today0, rec.months);
+  if(rec.testPass){ rec.months = 0; rec.validFrom = today0; var ud = new Date(today0); ud.setDate(ud.getDate() + rec.days); rec.validUntil = ud.toISOString().slice(0, 10); }
+  else { rec.months = scholMonthsFor(type, rec.rank); rec.validFrom = today0; rec.validUntil = scholAddMonths(today0, rec.months); }
   var rows0 = window._scholRows || [];
   var warn = [];
   var cc = scholCommitted(rows0), pol = scholPolicy;
@@ -4951,7 +4960,7 @@ async function scholRenderList(){
     if(!rows.length){ box.innerHTML = '<div style="color:#888;">No scholarships yet.</div>'; return; }
     var colors = { pending: "#f9a825", approved: "#2e7d32", rejected: "#c62828", returned: "#6a1b9a" };
     box.innerHTML = rows.map(function(r){
-      var what = r.type === "founder" ? "Founder" : ("Academic · " + scholRankLabel(r.rank));
+      var what = r.testPass ? "🧪 Free test pass (" + (r.days || "") + " days)" : r.type === "founder" ? "Founder" : ("Academic · " + scholRankLabel(r.rank));
       var btns = "";
       if(owner && r.status === "pending"){
         btns = '<button type="button" data-id="' + escapeHtml(r._id) + '" onclick="scholDecide(this.getAttribute(\'data-id\'),\'approved\')" style="' + SCHOL_BTN + 'color:#2e7d32;border-color:#2e7d32;">Approve</button>'
@@ -5009,7 +5018,7 @@ async function scholSyncBadge(sid){
   snap.forEach(function(d){ var r = d.data(); if(r.status === "approved" && !(r.validUntil && String(r.validUntil) < today)){ if(!best || Number(r.percent) > Number(best.percent)) best = r; } });
   var bref = fb.doc(fb.db, "scholarshipBadges", sid), fref = fb.doc(fb.db, "scholarshipFlags", sid);
   if(!best){ try{ await fb.deleteDoc(bref); }catch(e){} try{ await fb.deleteDoc(fref); }catch(e){} return; }
-  var label = best.type === "founder" ? "Founder scholarship" : scholRankLabel(best.rank);
+  var label = best.testPass ? "Free test pass" : best.type === "founder" ? "Founder scholarship" : scholRankLabel(best.rank);
   await fb.setDoc(bref, { studentId: sid, label: label, type: best.type === "founder" ? "founder" : (scholIsComp(best.rank) ? "competition" : "academic"), percent: Number(best.percent) || 0, validUntil: best.validUntil || "", cls: best.cls || "", updatedAt: new Date().toISOString() });
   await fb.setDoc(fref, { has: true, cls: best.cls || "", updatedAt: new Date().toISOString() });
 }

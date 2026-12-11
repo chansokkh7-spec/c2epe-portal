@@ -12816,6 +12816,18 @@ async function confirmPaymentClaim(claimId, feeId){
         await updateDoc(doc(db,"fees",feeId), { paidAmount:newPaid, status:"paid", paymentMethod:"bank", paidAt:new Date().toISOString(), updatedAt:new Date().toISOString() });
       }
     } catch(e){ alert("Error updating fee: " + e.message); return; }
+    // Online payment-plan month: extend the student's online access by that month
+    if(f.planMonths && f.studentId && f.status !== "paid" && !isLocal && window._fb){
+      try {
+        var fsm = await import("https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js");
+        var fbx = window._fb, sn = await fsm.getDocs(fbx.query(fbx.collection(fbx.db,"students"), fbx.where("studentId","==",f.studentId)));
+        if(!sn.empty){
+          var sd = sn.docs[0], sdata = sd.data(), todayS = c2Today(), curU = sdata.onlineUntil, fromU = (curU && curU > todayS) ? curU : todayS, toU = c2AddMonths(fromU, Number(f.planMonths)||1);
+          await fbx.setDoc(fbx.doc(fbx.db,"students",sd.id), { onlineUntil: toU, online: true, updatedAt: new Date().toISOString() }, {merge:true});
+          alert("✅ Confirmed. " + (f.student||f.studentId) + " can study online until " + toU + ".");
+        }
+      } catch(e2){ alert("Payment is confirmed, but online access was not extended automatically: " + e2.message + "\nPlease extend it in Student Access."); }
+    }
   }
   await resolvePaymentClaim(claimId, "confirmed");
   loadFees();
@@ -26092,8 +26104,8 @@ window.addEventListener('message', async function(e){
 });
 document.addEventListener('keydown',function(e){ if(e.key==='Escape'){ var o=document.getElementById('cv-overlay'); if(o&&o.style.display!=='none') closeCvOverlay(); }});
 </script>
-<div id="c2-version-tag" style="position:fixed;left:6px;bottom:4px;z-index:2147483000;font:600 10px/1 system-ui,sans-serif;color:#000080;background:rgba(255,215,0,.85);padding:2px 6px;border-radius:8px;pointer-events:none;opacity:.8">Version 12</div>
+<div id="c2-version-tag" style="position:fixed;left:6px;bottom:4px;z-index:2147483000;font:600 10px/1 system-ui,sans-serif;color:#000080;background:rgba(255,215,0,.85);padding:2px 6px;border-radius:8px;pointer-events:none;opacity:.8">Version 1</div>
 <style>@media print{#c2-version-tag{display:none!important}}</style>
-<script>window.C2_VERSION="12 (2026-12-10)";console.log("C2-EPE Portal version "+window.C2_VERSION);</script>
+<script>window.C2_VERSION="1";console.log("C2-EPE Portal version "+window.C2_VERSION);</script>
 </body>
 </html>

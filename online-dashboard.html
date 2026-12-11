@@ -157,6 +157,19 @@ main{padding:14px 14px 30px;gap:14px}
 .lvc:hover,.lvc.on{border-color:#0b1f4d;box-shadow:0 0 0 2px rgba(11,31,77,.15)}
 .lvc b{display:block;font-size:14px}.lvc .n{font-size:22px;font-weight:800;margin:2px 0}
 .lvc .m{font-size:11.5px;color:var(--muted);line-height:1.5}.lvc.empty{opacity:.6}
+
+.vz-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(310px,1fr));gap:14px;margin-top:8px}
+.vz-card{border:1px solid var(--line);border-radius:14px;padding:14px;background:#fff}
+.vz-card h3{margin:0 0 2px;font-size:15px;color:#191919}.vz-card .sub{font-size:12px;color:#666;margin:0 0 8px}
+.vz-leg{display:flex;flex-direction:column;gap:5px;font-size:13px;color:#191919}
+.vz-leg span.sw{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px}
+.vz-leg .v{margin-left:auto;font-weight:700;padding-left:10px}
+.vz-leg div{display:flex;align-items:center}
+.vz-row{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+#vz-tip{position:fixed;z-index:99999;pointer-events:none;background:#191919;color:#fff;font-size:12.5px;padding:6px 9px;border-radius:8px;display:none;max-width:240px;line-height:1.4}
+.vz-svg text{font-family:Inter,Poppins,system-ui,sans-serif}
+.vz-svg text{pointer-events:none}
+.vz-tbl{width:100%;border-collapse:collapse;font-size:13px}.vz-tbl th,.vz-tbl td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:right}.vz-tbl th:first-child,.vz-tbl td:first-child{text-align:left}
 </style>
 </head>
 <body>
@@ -213,6 +226,12 @@ main{padding:14px 14px 30px;gap:14px}
   <main>
     <div class="stats" id="sf-stats" aria-label="Summary"></div>
     <section class="box" id="sf-levels-box" style="margin-bottom:14px;min-height:0;height:auto"><div class="lessons-head"><h2>📊 All levels</h2><span style="font-size:13px;color:var(--muted)">Tap a level to filter the students</span></div><div class="lvgrid" id="sf-levels"></div></section>
+    <section class="box" id="sf-charts-box" style="margin-bottom:14px;min-height:0;height:auto">
+      <div class="lessons-head"><h2>📈 Analytics</h2><button class="btn btn-line" type="button" id="vz-toggle" style="min-height:36px;font-size:13px;width:auto;padding:0 14px">📋 Table view</button></div>
+      <div class="vz-grid" id="sf-charts"></div>
+      <div id="sf-charts-tbl" style="display:none;overflow-x:auto"></div>
+    </section>
+    <div id="vz-tip" role="tooltip"></div>
     <div class="cols">
       <section class="lessons" aria-labelledby="sf-stu-title">
         <div class="lessons-head"><h2 id="sf-stu-title">👧 Online students</h2><span id="sf-count" style="font-size:13px;color:var(--muted)"></span></div>
@@ -1053,6 +1072,8 @@ async function loadStaffData() {
     .concat(staff.role === 'admin' ? [['🆓 Trials now', trials ? liveTrials.length : '—'], ['💳 Payments waiting', pays.length]] : [])
     .map(([l, v]) => '<div class="stat"><div class="l">' + l + '</div><div class="v">' + v + '</div></div>').join('');
   renderLevels();
+  renderCharts();
+  loadIncome();
   renderStaffTable();
   if (staff.role === 'admin') {
     $('sf-pay').innerHTML = pays.length ? pays.slice(0, 6).map((c) => '<div class="fee"><div><b>' + esc(c.studentName || '') + '</b><br><span style="font-size:13px;color:var(--muted)">' + esc(c.cls || '') + ' · ' + esc(c.bank || '') + ' ' + esc(c.reference || '') + (c.kind === 'online-apply' ? ' · 🆕 new student' : '') + '</span></div><b>' + money(c.amount) + '</b></div>').join('')
@@ -1130,6 +1151,93 @@ $('pl-save').addEventListener('click', async () => {
   } catch (e) { console.error(e); err.textContent = 'Could not save: ' + (e.message || e); err.style.display = 'block'; }
   b.disabled = false; b.textContent = '💾 Save plan';
 });
+
+// ===== Analytics charts (plain SVG, no library) =====
+const VZ = { cat: ['#257de0', '#f47230', '#00b894', '#f2a600', '#ee7fac', '#008a17', '#6a4ce2'], other: '#9aa3b5', good: '#0aac23', warn: '#fbb315', crit: '#dc3c3d', ink: '#191919', mute: '#666666', grid: '#e6e9f0' };
+let vzIncome = null;
+function vzDonut(parts, total, centerLabel) {
+  const R = 54, C = 2 * Math.PI * R, cx = 70, cy = 70; let off = 0, segs = '';
+  parts.filter((p) => p.v > 0).forEach((p) => {
+    const len = (p.v / total) * C, gap = parts.filter((x) => x.v > 0).length > 1 ? 2.5 : 0;
+    segs += '<circle cx="' + cx + '" cy="' + cy + '" r="' + R + '" fill="none" stroke="' + p.c + '" stroke-width="20" stroke-dasharray="' + Math.max(len - gap, 0.5) + ' ' + C + '" stroke-dashoffset="' + (-off) + '" transform="rotate(-90 ' + cx + ' ' + cy + ')" data-tip="' + esc(p.n + ': ' + p.v + ' (' + Math.round(p.v / total * 100) + '%)') + '"></circle>';
+    off += len;
+  });
+  return '<svg class="vz-svg" width="140" height="140" viewBox="0 0 140 140" role="img" aria-label="' + esc(centerLabel) + '"><circle cx="70" cy="70" r="54" fill="none" stroke="' + VZ.grid + '" stroke-width="20"/>' + segs
+    + '<text x="70" y="68" text-anchor="middle" font-size="26" font-weight="800" fill="' + VZ.ink + '">' + total + '</text><text x="70" y="86" text-anchor="middle" font-size="11" fill="' + VZ.mute + '">' + esc(centerLabel) + '</text></svg>';
+}
+function vzLegend(parts, total) { return '<div class="vz-leg">' + parts.map((p) => '<div><span class="sw" style="background:' + p.c + '"></span>' + (p.icon ? p.icon + ' ' : '') + esc(p.n) + '<span class="v">' + p.v + ' · ' + (total ? Math.round(p.v / total * 100) : 0) + '%</span></div>').join('') + '</div>'; }
+function vzCols(items, color, fmt) { // vertical columns: items [{l, v, c?}]
+  const W = 300, H = 170, pl = 6, pr = 6, pt = 18, pb = 28, max = Math.max(1, ...items.map((i) => i.v)), bw = (W - pl - pr) / items.length;
+  let g = '<line x1="' + pl + '" x2="' + (W - pr) + '" y1="' + (H - pb) + '" y2="' + (H - pb) + '" stroke="' + VZ.grid + '"/>';
+  items.forEach((it, i) => {
+    const h = it.v / max * (H - pt - pb), x = pl + i * bw + bw * 0.18, w = bw * 0.64, y = H - pb - h;
+    g += (it.v > 0 ? '<path d="M' + x + ' ' + (H - pb) + 'V' + (y + 4) + 'Q' + x + ' ' + y + ' ' + (x + 4) + ' ' + y + 'H' + (x + w - 4) + 'Q' + (x + w) + ' ' + y + ' ' + (x + w) + ' ' + (y + 4) + 'V' + (H - pb) + 'Z" fill="' + (it.c || color) + '" data-tip="' + esc(it.l + ': ' + (fmt ? fmt(it.v) : it.v)) + '"></path>' : '')
+      + '<text x="' + (x + w / 2) + '" y="' + (it.v > 0 ? y - 5 : H - pb - 5) + '" text-anchor="middle" font-size="11.5" font-weight="700" fill="' + VZ.ink + '">' + (fmt ? fmt(it.v) : it.v) + '</text>'
+      + '<text x="' + (x + w / 2) + '" y="' + (H - 10) + '" text-anchor="middle" font-size="10.5" fill="' + VZ.mute + '">' + esc(it.l) + '</text>';
+  });
+  return '<svg class="vz-svg" viewBox="0 0 ' + W + ' ' + H + '" width="100%" role="img">' + g + '</svg>';
+}
+function vzStack(rows) { // horizontal stacked bars per level: rows [{n, ok, grace, lock}]
+  const W = 320, rh = 26, pl = 120, pr = 34, H = rows.length * rh + 6, max = Math.max(1, ...rows.map((r) => r.ok + r.grace + r.lock)), sc = (W - pl - pr) / max;
+  let g = '';
+  rows.forEach((r, i) => {
+    const y = i * rh + 3; let x = pl;
+    g += '<text x="' + (pl - 8) + '" y="' + (y + 14) + '" text-anchor="end" font-size="11.5" fill="' + VZ.ink + '">' + esc(r.n.replace('Online ', '')) + '</text>';
+    [['ok', VZ.good, '✅ Active'], ['grace', VZ.warn, '⚠️ Grace'], ['lock', VZ.crit, '🔒 Locked']].forEach(([k, c, lab]) => {
+      if (!r[k]) return; const w = r[k] * sc;
+      g += '<rect x="' + x + '" y="' + y + '" width="' + Math.max(w - 2, 1) + '" height="18" rx="3" fill="' + c + '" data-tip="' + esc(r.n + ' · ' + lab + ': ' + r[k]) + '"></rect>';
+      if (w > 16) g += '<text x="' + (x + (w - 2) / 2) + '" y="' + (y + 13) + '" text-anchor="middle" font-size="11" font-weight="700" fill="' + (k === 'grace' ? '#0b0b0b' : '#fff') + '">' + r[k] + '</text>';
+      x += w;
+    });
+    g += '<text x="' + (x + 5) + '" y="' + (y + 14) + '" font-size="11.5" font-weight="700" fill="' + VZ.ink + '">' + (r.ok + r.grace + r.lock) + '</text>';
+  });
+  return '<svg class="vz-svg" viewBox="0 0 ' + W + ' ' + H + '" width="100%" role="img">' + g + '</svg>';
+}
+function vzMonthKey(v) { try { const d = v && v.toDate ? v.toDate() : new Date(v); if (isNaN(d)) return ''; return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); } catch (e) { return ''; } }
+function vzLastMonths(n) { const o = [], d = new Date(); d.setDate(1); for (let i = n - 1; i >= 0; i--) { const x = new Date(d.getFullYear(), d.getMonth() - i, 1); o.push({ k: x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0'), l: x.toLocaleString('en', { month: 'short' }) }); } return o; }
+function renderCharts() {
+  const box = $('sf-charts'), rows = staffRows, total = rows.length;
+  if (!total) { box.innerHTML = '<p style="color:var(--muted);margin:0">No online students yet — charts will appear when students are added.</p>'; $('sf-charts-tbl').innerHTML = ''; return; }
+  const k = (x) => rows.filter((r) => r.ps === x).length;
+  const status = [{ n: 'Active', icon: '✅', v: k('ok'), c: VZ.good }, { n: 'Grace (pay soon)', icon: '⚠️', v: k('grace'), c: VZ.warn }, { n: 'Locked', icon: '🔒', v: k('lock'), c: VZ.crit }];
+  const lv = staff.courses.map((c) => ({ n: c, ok: rows.filter((r) => r.onlineCourse === c && r.ps === 'ok').length, grace: rows.filter((r) => r.onlineCourse === c && r.ps === 'grace').length, lock: rows.filter((r) => r.onlineCourse === c && r.ps === 'lock').length }))
+    .map((r) => ({ ...r, t: r.ok + r.grace + r.lock })).filter((r) => r.t > 0).sort((a, b) => b.t - a.t);
+  const shareParts = lv.slice(0, 7).map((r, i) => ({ n: r.n, v: r.t, c: VZ.cat[i] })); const rest = lv.slice(7).reduce((a, r) => a + r.t, 0); if (rest) shareParts.push({ n: 'Other levels', v: rest, c: VZ.other });
+  const t0 = new Date(today() + 'T00:00:00'), dl = (r) => (r.onlineUntil ? Math.round((new Date(r.onlineUntil + 'T00:00:00') - t0) / 86400000) : null);
+  const buckets = [['Expired', (d) => d < 0, VZ.crit], ['0–7 d', (d) => d >= 0 && d <= 7], ['8–14 d', (d) => d >= 8 && d <= 14], ['15–30 d', (d) => d >= 15 && d <= 30], ['31+ d', (d) => d > 30]]
+    .map(([l, f, c]) => ({ l, v: rows.filter((r) => { const d = dl(r); return d !== null && f(d); }).length, c })); const noDate = rows.filter((r) => dl(r) === null).length;
+  const months = vzLastMonths(6), joined = months.map((m) => ({ l: m.l, v: rows.filter((r) => vzMonthKey(r.createdAt || r.onlineStart || r.enrolledAt) === m.k).length }));
+  const hasJoin = rows.some((r) => vzMonthKey(r.createdAt || r.onlineStart || r.enrolledAt));
+  let html = '<div class="vz-card"><h3>Payment status</h3><p class="sub">Who can study now, who must pay soon, who is locked</p><div class="vz-row">' + vzDonut(status, total, 'students') + vzLegend(status, total) + '</div></div>'
+    + '<div class="vz-card"><h3>Students by level</h3><p class="sub">Share of all online students</p><div class="vz-row">' + vzDonut(shareParts, total, 'students') + vzLegend(shareParts, total) + '</div></div>'
+    + '<div class="vz-card"><h3>Status in each level</h3><p class="sub">✅ Active · ⚠️ Grace · 🔒 Locked</p>' + vzStack(lv) + '</div>'
+    + '<div class="vz-card"><h3>When does access end?</h3><p class="sub">Days left until each student must renew' + (noDate ? ' · ' + noDate + ' without a date' : '') + '</p>' + vzCols(buckets, '#257de0') + '</div>';
+  if (hasJoin) html += '<div class="vz-card"><h3>New students per month</h3><p class="sub">Last 6 months</p>' + vzCols(joined, '#00b894') + '</div>';
+  if (staff.role === 'admin') {
+    if (vzIncome === null) html += '<div class="vz-card"><h3>Income per month</h3><p class="sub">Paid online fees, last 6 months</p><p style="color:var(--muted);font-size:13px">Loading…</p></div>';
+    else if (vzIncome === false) html += '<div class="vz-card"><h3>Income per month</h3><p class="sub">Paid online fees</p><p style="color:var(--muted);font-size:13px">Could not read fees (check the Firestore rules).</p></div>';
+    else { const inc = months.map((m) => ({ l: m.l, v: Math.round((vzIncome[m.k] || 0) * 100) / 100 })); html += '<div class="vz-card"><h3>Income per month</h3><p class="sub">Paid online fees, last 6 months · total ' + money(inc.reduce((a, x) => a + x.v, 0)) + '</p>' + vzCols(inc, '#6a4ce2', (v) => '$' + (v % 1 ? v.toFixed(2) : v)) + '</div>'; }
+  }
+  box.innerHTML = html;
+  $('sf-charts-tbl').innerHTML = '<table class="vz-tbl"><tr><th>Level</th><th>Students</th><th>✅ Active</th><th>⚠️ Grace</th><th>🔒 Locked</th></tr>' + lv.map((r) => '<tr><td>' + esc(r.n) + '</td><td>' + r.t + '</td><td>' + r.ok + '</td><td>' + r.grace + '</td><td>' + r.lock + '</td></tr>').join('')
+    + '<tr><th>Total</th><th>' + total + '</th><th>' + k('ok') + '</th><th>' + k('grace') + '</th><th>' + k('lock') + '</th></tr></table><table class="vz-tbl" style="margin-top:12px"><tr><th>Access ends in</th><th>Students</th></tr>' + buckets.map((b) => '<tr><td>' + esc(b.l) + '</td><td>' + b.v + '</td></tr>').join('') + '</table>';
+}
+async function loadIncome() {
+  if (staff.role !== 'admin') return;
+  try {
+    const sn = await getDocs(query(collection(db, 'fees'), where('status', '==', 'paid'))), o = {};
+    sn.docs.forEach((d) => { const f = d.data(); if (!/^Online /.test(f.cls || '')) return; const m = vzMonthKey(f.paidAt || f.dueDate); if (m) o[m] = (o[m] || 0) + (Number(f.amount) || 0); });
+    vzIncome = o;
+  } catch (e) { console.error(e); vzIncome = false; }
+  renderCharts();
+}
+(function () {
+  const tip = $('vz-tip'), box = $('sf-charts');
+  box.addEventListener('mouseover', (e) => { const t = e.target.closest('[data-tip]'); if (!t) return; tip.textContent = t.getAttribute('data-tip'); tip.style.display = 'block'; });
+  box.addEventListener('mousemove', (e) => { tip.style.left = Math.min(e.clientX + 12, innerWidth - 250) + 'px'; tip.style.top = (e.clientY + 14) + 'px'; });
+  box.addEventListener('mouseout', () => { tip.style.display = 'none'; });
+  $('vz-toggle').addEventListener('click', () => { const tb = $('sf-charts-tbl'), on = tb.style.display === 'none'; tb.style.display = on ? 'block' : 'none'; box.style.display = on ? 'none' : ''; $('vz-toggle').textContent = on ? '📊 Charts' : '📋 Table view'; });
+})();
 function renderStaffTable() {
   const q = $('sf-q').value.trim().toLowerCase(), c = $('sf-course').value, f = $('sf-status').value;
   const rows = staffRows.filter((r) => (!c || r.onlineCourse === c) && (!f || r.ps === f) && (!q || String(r.nameEn || '').toLowerCase().includes(q) || String(r.nameKm || '').includes(q) || String(r.studentId || '').includes(q)));

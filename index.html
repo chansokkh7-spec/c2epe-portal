@@ -1483,7 +1483,7 @@ window.vidSrc=function(u){
 <optgroup label="Online Advanced"><option>Online Advanced</option><option>Online Proficiency</option></optgroup>
 </select>
 <label style="font-size:.75rem;font-weight:600;color:#555;display:block;margin-bottom:3px;">Online until (end date)</label>
-<div style="display:flex;gap:6px;align-items:flex-start;"><input type="date" id="stu-acc-online-until" style="width:100%;padding:8px 11px;border:1.5px solid #e0e0e0;border-radius:7px;font-size:.85rem;outline:none;margin-bottom:10px;flex:1;font-family:inherit;color:#333;box-sizing:border-box;"><button type="button" onclick="c2AddMonth()" title="Extend online access by one month" style="background:#fff3c4;border:1.5px solid #e8c766;color:#6b3f00;border-radius:7px;padding:8px 10px;cursor:pointer;font-size:.78rem;font-weight:800;white-space:nowrap;">+1 month</button></div>
+<div style="display:flex;gap:6px;align-items:flex-start;"><input type="date" id="stu-acc-online-until" style="width:100%;padding:8px 11px;border:1.5px solid #e0e0e0;border-radius:7px;font-size:.85rem;outline:none;margin-bottom:10px;flex:1;font-family:inherit;color:#333;box-sizing:border-box;"><button type="button" onclick="c2AddMonth()" title="Extend online access by one month" style="background:#fff3c4;border:1.5px solid #e8c766;color:#6b3f00;border-radius:7px;padding:8px 10px;cursor:pointer;font-size:.78rem;font-weight:800;white-space:nowrap;">+1 month</button><button type="button" onclick="c2AddDays(7)" title="Free test access for 7 days" style="background:#e8f5e9;border:1.5px solid #81c784;color:#1b5e20;border-radius:7px;padding:8px 8px;cursor:pointer;font-size:.74rem;font-weight:800;white-space:nowrap;">+7 days</button><button type="button" onclick="c2AddDays(14)" title="Free test access for 14 days" style="background:#e8f5e9;border:1.5px solid #81c784;color:#1b5e20;border-radius:7px;padding:8px 8px;cursor:pointer;font-size:.74rem;font-weight:800;white-space:nowrap;">+14 days</button></div>
 </div>
 <label for="stu-acc-zone" style="font-size:.75rem;font-weight:600;color:#555;display:block;margin-bottom:3px;">Price zone · តំបន់តម្លៃ</label>
 <select id="stu-acc-zone" style="width:100%;padding:8px 11px;border:1.5px solid #e0e0e0;border-radius:7px;font-size:.85rem;margin-bottom:10px;font-family:inherit;color:#333;box-sizing:border-box;"><option value="pp">🏙️ Phnom Penh · ភ្នំពេញ</option><option value="province">🌾 Province · ខេត្ត (province discount)</option></select>
@@ -8368,6 +8368,13 @@ function c2AddMonth(){
   var day=base.getDate(); base.setMonth(base.getMonth()+1); if(base.getDate()!==day) base.setDate(0);
   el.value=base.getFullYear()+'-'+String(base.getMonth()+1).padStart(2,'0')+'-'+String(base.getDate()).padStart(2,'0');
 }
+function c2AddDays(n){
+  var el=document.getElementById('stu-acc-online-until'); if(!el || el.disabled) return;
+  var today=new Date().toISOString().slice(0,10);
+  var base=new Date(((el.value&&el.value>today)?el.value:today)+'T00:00:00');
+  base.setDate(base.getDate()+n);
+  el.value=base.getFullYear()+'-'+String(base.getMonth()+1).padStart(2,'0')+'-'+String(base.getDate()).padStart(2,'0');
+}
 function toggleOnlineFields(){
   var on = document.getElementById('stu-acc-online').checked;
   document.getElementById('stu-acc-online-fields').style.display = on ? 'block' : 'none';
@@ -12048,6 +12055,8 @@ async function c2OpenPay(){
     c2Pay.student = snap.empty ? { studentId: studentSession.studentId, nameEn: studentSession.name, cls: studentSession.cls } : Object.assign({ _id: snap.docs[0].id }, snap.docs[0].data());
     var fsnap = await fs.getDocs(query(collection(db,"fees"), where("studentId","==",studentSession.studentId)));
     c2Pay.fees = fsnap.docs.map(function(d){ return Object.assign({ id:d.id }, d.data()); });
+    c2Pay.schol = null;
+    try { var bs = await fs.getDoc(fs.doc(db, "scholarshipBadges", studentSession.studentId)); if(bs.exists()) c2Pay.schol = bs.data(); } catch(e2){ console.warn("scholarship badge", e2); }
   } catch(e){ console.error(e); alert("Could not load your details. Please check the internet and try again."); return; }
   c2Pay.cfg = await loadTuitionPricing(true);
   var st = c2Pay.student, opts = [];
@@ -12117,10 +12126,10 @@ function c2PayRecalc(){
   if(promo){ lines[0].amount = Math.round(lines[0].amount * (100 - promo.pct)) / 100; lines[0].desc += " · 🎁 " + promo.label + " −" + promo.pct + "%"; }
   c2Pay.gameApplied = false;
   var gBase = p[1] > 0 ? p[1] * pl.m : Number(p[c2Pay.plan]), curPct = gBase > 0 ? (1 - lines[0].amount / gBase) * 100 : 0, gm = document.getElementById('c2-pay-gmsg');
-  var schP = c2ScholarshipPct(st), gP = (c2Pay.game && !isOnline) ? c2Pay.game.percent : 0, best = Math.max(schP, gP);
+  var schE = c2ScholEffective(c2Pay.schol, from, pl.m), schP = Math.round(schE.pct * 100) / 100, gP = (c2Pay.game && !isOnline) ? c2Pay.game.percent : 0, best = Math.max(schP, gP);
   if(best > curPct + 0.01){
     lines[0].amount = Math.round(gBase * (100 - best)) / 100;
-    if(schP >= gP){ lines[0].desc += " · 🎓 Scholarship −" + schP + "%" + (st.scholarship && st.scholarship.grade ? " (" + st.scholarship.grade + ")" : ""); if(gm && gP) { gm.style.color = "#8d6e00"; gm.textContent = "ℹ️ Your scholarship is better, so the game code is kept for later."; } }
+    if(schP >= gP){ lines[0].desc += " · 🎓 " + ((c2Pay.schol && c2Pay.schol.label) || "Scholarship") + " −" + schP + "%" + (schE.covered < pl.m ? " (covers " + schE.covered + " of " + pl.m + " months)" : ""); if(gm && gP) { gm.style.color = "#8d6e00"; gm.textContent = "ℹ️ Your scholarship is better, so the game code is kept for later."; } }
     else { lines[0].desc += " · 🎮 " + c2Pay.game.tier + " −" + gP + "%"; c2Pay.gameApplied = true; if(gm){ gm.style.color = "#2e7d32"; gm.textContent = "✅ Game code applied: −" + gP + "% (" + c2Pay.game.tier + ")"; } }
   } else if(gP && gm){ gm.style.color = "#8d6e00"; gm.textContent = "ℹ️ Your other discount for this plan is already as good or better, so the code is kept for later."; }
   c2Pay.lines = lines; c2Pay.total = lines.reduce(function(a,l){ return a + l.amount; }, 0);
@@ -20576,6 +20585,14 @@ async function schApproveAll(){
 async function schRevoke(i){
   var r = schRows[i]; if(!r || !confirm("Remove the scholarship of "+r.name+"?")) return;
   try { await schWrite(r, null); r.cur = null; r.same = false; schRender(); } catch(e){ alert("Could not save: "+e.message); }
+}
+// Step 3: scholarship % for a plan. The discount applies only to the months of the plan that start on or before
+// the scholarship's end date (so a 7-day free pass covers the first month; a 6-month grade scholarship covers 6 months).
+function c2ScholEffective(badge, fromDate, planMonths){
+  if(!badge || !(Number(badge.percent) > 0)) return { pct: 0, covered: 0 };
+  var until = badge.validUntil || "", covered = 0;
+  for(var i = 0; i < planMonths; i++){ var start = i === 0 ? fromDate : c2AddMonths(fromDate, i); if(!until || (i === 0 ? start <= until : start < until)) covered++; }
+  return { pct: Number(badge.percent) * covered / planMonths, covered: covered };
 }
 function c2ScholarshipPct(st){ var sc = st && st.scholarship; return (sc && Number(sc.percent) > 0 && sc.until && sc.until >= c2Today()) ? Number(sc.percent) : 0; }
 </script>

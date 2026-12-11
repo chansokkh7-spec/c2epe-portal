@@ -3603,6 +3603,7 @@ window.vidSrc=function(u){
       <button class="adm-chip" onclick="filterAdmissions('accepted',this)" style="padding:7px 14px;border-radius:16px;border:1.5px solid #2e7d32;background:#fff;color:#2e7d32;font-size:.78rem;font-weight:700;cursor:pointer;">✅ Accepted</button>
       <button class="adm-chip" onclick="filterAdmissions('enrolled',this)" style="padding:7px 14px;border-radius:16px;border:1.5px solid #6a1b9a;background:#fff;color:#6a1b9a;font-size:.78rem;font-weight:700;cursor:pointer;">🎓 Enrolled</button>
       <button class="adm-chip" onclick="filterAdmissions('rejected',this)" style="padding:7px 14px;border-radius:16px;border:1.5px solid #c62828;background:#fff;color:#c62828;font-size:.78rem;font-weight:700;cursor:pointer;">🚫 Rejected</button>
+      <button type="button" onclick="admFindDuplicates()" style="padding:7px 14px;border-radius:16px;border:1.5px solid #555;background:#fff;color:#333;font-size:.78rem;font-weight:700;cursor:pointer;">🔍 Find duplicates</button>
     </div>
 
     <div id="admissions-list"><div style="text-align:center;padding:30px;color:#ccc;">Loading...</div></div>
@@ -13290,6 +13291,14 @@ function closeFrontDeskPage(){
   document.getElementById("front-desk-page").style.display = "none";
 }
 
+// One application per child: the document id comes from name + birth date + parent phone, so a repeat
+// (double click, second visit, public form + front desk) lands on the same document instead of a new one.
+function appDupId(nameEn, dob, phone){
+  var t = String(nameEn||"").toLowerCase().replace(/[^a-z0-9\u1780-\u17ff]/g, "") + "|" + String(dob||"") + "|" + String(phone||"").replace(/\D/g, "");
+  var h1 = 5381, h2 = 52711;
+  for(var i = 0; i < t.length; i++){ var c = t.charCodeAt(i); h1 = ((h1 * 33) ^ c) >>> 0; h2 = ((h2 * 31) + c) >>> 0; }
+  return "app_" + h1.toString(36) + h2.toString(36) + t.length.toString(36);
+}
 async function submitFrontDeskRegistration(){
   var nameEn = document.getElementById("fd-name-en").value.trim();
   var nameKm = document.getElementById("fd-name-km").value.trim();
@@ -13339,9 +13348,18 @@ async function submitFrontDeskRegistration(){
         localStorage.setItem("c2epe_fees", JSON.stringify(fees));
       }
     } else {
-      var {db, collection, addDoc} = window._fb;
-      var ref = await addDoc(collection(db,"applications"), appData);
-      newAppId = ref.id;
+      var {db, collection, addDoc, doc, getDoc, setDoc} = window._fb;
+      var dupRef = doc(db, "applications", appDupId(nameEn, dob, parentPhone));
+      var dupSnap = await getDoc(dupRef);
+      if(dupSnap.exists()){
+        var dd = dupSnap.data() || {};
+        msg.style.cssText = "display:block;background:#fff8e1;color:#8a6d00;font-size:.78rem;margin:12px 0;padding:8px 11px;border-radius:7px;";
+        msg.textContent = "This child is already registered (" + (dd.status || "pending") + ", " + String(dd.submittedAt || "").slice(0, 10) + "). Open Admissions to continue with the existing record.";
+        btn.disabled = false; btn.textContent = "Register & Continue →";
+        return;
+      }
+      await setDoc(dupRef, appData);
+      newAppId = dupRef.id;
 
       if(testFeePaid){
         await addDoc(collection(db,"fees"), {
@@ -13428,10 +13446,20 @@ async function submitEnrollApplication(){
       localStorage.setItem("c2epe_applications", JSON.stringify(list));
       lastSubmittedApplicationId = data.id;
     } else {
-      var {db, collection, addDoc} = window._fb;
+      var {db, collection, addDoc, doc, setDoc} = window._fb;
       delete data.id;
-      var ref = await addDoc(collection(db,"applications"), data);
-      lastSubmittedApplicationId = ref.id;
+      var dupId = appDupId(nameEn, dob, parentPhone);
+      try { await setDoc(doc(db,"applications", dupId), data); }
+      catch(e1){
+        if(e1 && (e1.code === "permission-denied" || /permission/i.test(String(e1.message||"")))){
+          msg.style.cssText = "display:block;background:#fff8e1;color:#8a6d00;font-size:.78rem;margin-bottom:10px;padding:8px 11px;border-radius:7px;";
+          msg.textContent = "This application has already been sent. Please wait for the school to contact you, or call the school if you need to change it.";
+          btn.disabled = false; btn.textContent = "Submit Application";
+          return;
+        }
+        throw e1;
+      }
+      lastSubmittedApplicationId = dupId;
     }
     document.getElementById("enroll-apply-form-wrap").style.display = "none";
     document.getElementById("enroll-apply-success").style.display = "block";
@@ -13465,6 +13493,36 @@ function canPostAnnouncements(){ return financeCanAccess(); }
 // School-wide ("All Classes") posts: Admin and Finance.
 function canPostSchoolWide(){ return financeCanAccess(); }
 
+function admNormName(n){ return String(n||"").toLowerCase().replace(/[^a-z0-9\u1780-\u17ff]/g, ""); }
+// Read-only: lists applications that share the same child name. Nothing is changed or deleted.
+function admFindDuplicates(){
+  var box = document.getElementById("admissions-list"); if(!box) return;
+  var groups = {};
+  (allApplications || []).forEach(function(a){ var k = admNormName(a.childNameEn || a.childNameKm); if(!k) return; (groups[k] = groups[k] || []).push(a); });
+  var keys = Object.keys(groups).filter(function(k){ return groups[k].length > 1; });
+  var text = "";
+  if(!keys.length){ box.innerHTML = "<div style='text-align:center;padding:30px;color:#2e7d32;'>✅ No duplicate names found.</div>"; return; }
+  var total = 0;
+  var html = "<div style='background:#fff8e1;border:1px solid #f0d98a;border-radius:10px;padding:10px 12px;font-size:.82rem;margin-bottom:10px;'><b>" + keys.length + " names appear more than once.</b> This is only a list: nothing is changed. Keep the record that is Enrolled (or the oldest), and ask the Owner/Admin before deleting any other. Same date of birth = very likely the same child.</div>";
+  keys.forEach(function(k){
+    var g = groups[k].slice().sort(function(a, b){ return String(a.submittedAt||"").localeCompare(String(b.submittedAt||"")); });
+    var sameDob = g.every(function(x){ return x.dob === g[0].dob; });
+    total += g.length - 1;
+    text += (g[0].childNameEn || g[0].childNameKm) + " (" + g.length + ")\n";
+    html += "<div style='background:#fff;border:1px solid #e3e6f0;border-radius:10px;padding:10px 12px;margin-bottom:8px;'><b>" + escapeHtml(g[0].childNameEn || g[0].childNameKm || "") + "</b> · " + g.length + " records · "
+      + (sameDob ? "<span style='color:#c62828;font-weight:700;'>same date of birth</span>" : "<span style='color:#8a6d00;font-weight:700;'>different dates of birth (check)</span>") + "<div style='margin-top:6px;font-size:.78rem;color:#444;'>";
+    g.forEach(function(x, i){
+      var line = (i === 0 ? "1st" : (i + 1) + "th") + " · " + String(x.submittedAt||"").slice(0, 16).replace("T", " ") + " · " + (x.status || "pending") + " · DOB " + (x.dob || "—") + " · " + (x.levelApplied || "—") + " · Parent " + (x.parentName || "—") + " " + (x.parentPhone || "") + (x.enrolledStudentId ? " · ID " + x.enrolledStudentId : "") + " · doc " + x.id;
+      text += "  " + line + "\n";
+      html += "<div style='padding:3px 0;border-top:1px dashed #eee;'>" + escapeHtml(line) + "</div>";
+    });
+    html += "</div></div>";
+  });
+  html += "<div style='margin:8px 0;font-size:.8rem;color:#555;'>Extra records: " + total + " · <button type='button' onclick='admCopyDupText()' style='padding:5px 10px;border:1px solid #888;border-radius:7px;background:#fff;cursor:pointer;font-weight:700;'>📋 Copy list</button></div>";
+  window._admDupText = text;
+  box.innerHTML = html;
+}
+function admCopyDupText(){ try{ navigator.clipboard.writeText(window._admDupText || ""); alert("Copied."); }catch(e){ alert("Could not copy."); } }
 function openAdmissionsPage(){
   if(!admissionsCanAccess()){
     alert("Admissions is only available to the Admin or the Admissions Department Head.");

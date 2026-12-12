@@ -4909,6 +4909,8 @@ async function scholSubmit(){
   if(!sid || !name){ alert("Enter the student ID and name."); return; }
   if(!reason){ alert("A reason is required."); return; }
   if(!year){ alert("Enter the school year."); return; }
+  var already = (window._scholRows || []).find(function(x){ return x.studentId === sid && (x.status === "approved" || x.status === "pending" || x.status === "returned") && !scholIsExpired(x); });
+  if(already){ alert("This student already has a " + already.status + " scholarship (" + (already.testPass ? "Free test pass" : already.type === "founder" ? "Founder" : scholRankLabel(already.rank)) + "). A student can use only one at a time. Revoke or reject it first."); return; }
   var owner = isSchoolOwner();
   if((type === "founder" || type === "freepass") && !owner){ alert("Only the Owner can give this."); return; }
   if(type === "academic" && owner){ alert("Academic scholarships are requested by the Finance head."); return; }

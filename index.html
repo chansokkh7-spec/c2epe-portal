@@ -1717,7 +1717,7 @@ window.vidSrc=function(u){
   <div style="background:#000080;color:#FFD700;padding:0 20px;height:56px;display:flex;align-items:center;gap:12px;position:sticky;top:0;z-index:10;box-shadow:0 2px 8px rgba(0,0,0,.3);">
     <button onclick="closeAnnouncePage()" style="background:rgba(255,255,255,.15);color:#fff;border:none;padding:5px 12px;border-radius:20px;cursor:pointer;font-size:.82rem;">← Back</button>
     <span style="font-weight:800;font-size:1rem;flex:1;">📢 Announcements</span>
-    <button id="add-announce-btn" onclick="showNewAnnouncementModal()" style="display:none;background:var(--gold);color:var(--navy);border:none;padding:5px 14px;border-radius:20px;font-weight:700;cursor:pointer;font-size:.8rem;">+ New</button>
+    <button id="popup-mgr-btn" onclick="popupOpenManager()" style="display:none;background:#fff;color:var(--navy);border:none;padding:5px 12px;border-radius:20px;font-weight:700;cursor:pointer;font-size:.8rem;margin-right:6px;">📣 Pop-up</button><button id="add-announce-btn" onclick="showNewAnnouncementModal()" style="display:none;background:var(--gold);color:var(--navy);border:none;padding:5px 14px;border-radius:20px;font-weight:700;cursor:pointer;font-size:.8rem;">+ New</button>
   </div>
 
   <div style="max-width:700px;margin:0 auto;padding:16px 12px;">
@@ -5143,6 +5143,104 @@ async function sdScholarCard(){
       }
     }
   }catch(e){ console.error("scholarship card", e); }
+}
+
+// ── LOGIN POP-UP (Owner/Admin write; students see it once per device) ──
+var POPUP_LINKS = [["","No button"],["leadership.html","🧭 Leadership"],["economics.html","📈 Economics"],["health-education.html","🩺 Health Education"],["psychology-of-money.html","💰 Psychology of Money"],["entrepreneurship.html","🚀 Entrepreneurship"],["cv-maker.html","📄 CV Maker"],["__custom","Other link (https://…)"]];
+function popupSafeUrl(u){ u = String(u||"").trim(); if(!u) return ""; if(/^https:\/\/[^\s"'<>]+$/i.test(u)) return u; if(/^[a-z0-9._-]+\.html$/i.test(u)) return u; return ""; }
+function popupOpenManager(){
+  var old = document.getElementById("popup-mgr"); if(old) old.remove();
+  var opts = POPUP_LINKS.map(function(l){ return "<option value='"+l[0]+"'>"+l[1]+"</option>"; }).join("");
+  document.body.insertAdjacentHTML("beforeend", "<div id='popup-mgr' style='position:fixed;inset:0;background:rgba(10,20,45,.6);z-index:100001;display:flex;align-items:flex-start;justify-content:center;padding:14px;overflow:auto'>"
+   + "<div style='background:#fff;border-radius:14px;max-width:520px;width:100%;padding:18px;margin:auto'>"
+   + "<div style='display:flex;justify-content:space-between;align-items:center'><b style='color:#000080;font-size:1.05rem'>📣 Login pop-up for students</b><button onclick=\"document.getElementById('popup-mgr').remove()\" style='border:none;background:none;font-size:1.3rem;cursor:pointer'>✕</button></div>"
+   + "<div style='font-size:.8rem;color:#666;margin:4px 0 10px'>Students see this once when they open their dashboard. Use it for new lessons, new features, events and good news.</div>"
+   + "<input id='pu-icon' value='🎉' maxlength='4' style='width:60px;padding:8px;border:1px solid #ccc;border-radius:8px;font-size:1.2rem;text-align:center'> "
+   + "<input id='pu-title' placeholder='Title (e.g. New course: Leadership!)' maxlength='80' style='width:calc(100% - 70px);padding:8px;border:1px solid #ccc;border-radius:8px'>"
+   + "<textarea id='pu-msg' placeholder='Message (English or Khmer)' maxlength='300' rows='3' style='width:100%;margin-top:8px;padding:8px;border:1px solid #ccc;border-radius:8px'></textarea>"
+   + "<div style='display:flex;gap:8px;margin-top:8px;flex-wrap:wrap'><select id='pu-link' style='flex:1;min-width:150px;padding:8px;border:1px solid #ccc;border-radius:8px'>"+opts+"</select><input id='pu-btn' placeholder='Button text' value='Open' maxlength='20' style='width:110px;padding:8px;border:1px solid #ccc;border-radius:8px'></div>"
+   + "<input id='pu-url' placeholder='https://… (only if Other link)' style='display:none;width:100%;margin-top:8px;padding:8px;border:1px solid #ccc;border-radius:8px'>"
+   + "<div style='display:flex;gap:10px;align-items:center;margin-top:8px;font-size:.85rem'>Show for <input id='pu-days' type='number' value='14' min='1' max='90' style='width:60px;padding:6px;border:1px solid #ccc;border-radius:8px'> days</div>"
+   + "<label style='display:flex;gap:8px;align-items:center;margin-top:8px;font-size:.85rem'><input type='checkbox' id='pu-push' checked> Also send a phone notification (to devices that turned on 🔔) and post in Announcements</label>"
+   + "<div id='pu-status' style='font-size:.82rem;margin-top:8px'></div>"
+   + "<button onclick='popupSave()' style='margin-top:8px;padding:10px 20px;border:none;border-radius:10px;background:#000080;color:#FFD700;font-weight:800;cursor:pointer'>Publish pop-up</button>"
+   + "<div style='margin-top:14px;font-weight:800;color:#000080;font-size:.9rem'>Recent pop-ups</div><div id='pu-list' style='font-size:.85rem'>Loading…</div></div></div>");
+  document.getElementById("pu-link").onchange = function(){ document.getElementById("pu-url").style.display = this.value==="__custom" ? "block" : "none"; };
+  popupLoadList();
+}
+async function popupLoadList(){
+  var box = document.getElementById("pu-list"); if(!box || !window._fb) return;
+  try{
+    var fb = window._fb, snap = await fb.getDocs(fb.collection(fb.db, "popups")), rows = [];
+    snap.forEach(function(d){ var x = d.data() || {}; x.id = d.id; rows.push(x); });
+    rows.sort(function(a,b){ return String(b.createdAt||"").localeCompare(String(a.createdAt||"")); });
+    var today = new Date().toISOString().slice(0,10);
+    box.innerHTML = rows.length ? rows.slice(0,10).map(function(x){ var live = x.active && (!x.expiresAt || x.expiresAt >= today);
+      return "<div style='border-bottom:1px solid #eee;padding:6px 0;display:flex;gap:8px;align-items:center'><div style='flex:1'>"+sdEsc(x.icon||"")+" <b>"+sdEsc(x.title||"")+"</b><div style='color:#777;font-size:.75rem'>"+sdEsc(String(x.createdAt||"").slice(0,10))+" → "+sdEsc(x.expiresAt||"")+" · "+(live?"<span style='color:#2e7d32'>LIVE</span>":"off")+"</div></div>"
+        + "<button onclick=\"popupToggle('"+x.id+"',"+(live?"false":"true")+")\" style='padding:4px 10px;border:1px solid #000080;border-radius:8px;background:#fff;color:#000080;cursor:pointer'>"+(live?"Turn off":"Turn on")+"</button></div>"; }).join("") : "<div style='color:#888'>None yet.</div>";
+  }catch(e){ box.textContent = "Could not load: " + (e.message||e); }
+}
+async function popupToggle(id, on){
+  try{ var fb = window._fb; await fb.setDoc(fb.doc(fb.db,"popups",id), { active: !!on }, { merge: true }); popupLoadList(); }catch(e){ alert("Could not change: " + (e.message||e)); }
+}
+async function popupSave(){
+  var st = document.getElementById("pu-status");
+  var title = document.getElementById("pu-title").value.trim(), msg = document.getElementById("pu-msg").value.trim();
+  var icon = document.getElementById("pu-icon").value.trim() || "🎉", link = document.getElementById("pu-link").value;
+  if(link === "__custom") link = popupSafeUrl(document.getElementById("pu-url").value); else link = popupSafeUrl(link);
+  var days = Math.max(1, Math.min(90, parseInt(document.getElementById("pu-days").value,10) || 14));
+  if(!title || !msg){ st.style.color="#c62828"; st.textContent="Please write a title and a message."; return; }
+  if(document.getElementById("pu-link").value === "__custom" && !link){ st.style.color="#c62828"; st.textContent="The link must start with https://"; return; }
+  var exp = new Date(Date.now() + days*86400000).toISOString().slice(0,10), now = new Date().toISOString();
+  try{
+    var fb = window._fb, id = "pu_" + Date.now().toString(36);
+    await fb.setDoc(fb.doc(fb.db,"popups",id), { title: title, message: msg, icon: icon, link: link, buttonText: (document.getElementById("pu-btn").value.trim() || "Open"), active: true, createdAt: now, expiresAt: exp, createdByEmail: currentUser ? currentUser.email : "" });
+    var pushed = false;
+    if(document.getElementById("pu-push").checked){
+      try{
+        await fb.setDoc(fb.doc(fb.db,"announcements","pu_ann_" + Date.now().toString(36)), { title: icon + " " + title, message: msg, pinned: false, category: "general", audience: "all", postedByRole: myPostRole(), cls: "", createdAt: now, createdBy: currentTeacherName || "School", createdByEmail: currentUser ? currentUser.email : "" });
+        pushed = true;
+      }catch(e2){ console.error("popup push", e2); }
+    }
+    st.style.color = "#2e7d32"; st.textContent = "✅ Published. " + (pushed ? "Phone notification sent." : (document.getElementById("pu-push").checked ? "Pop-up saved, but the phone notification could not be sent." : ""));
+    document.getElementById("pu-title").value = ""; document.getElementById("pu-msg").value = "";
+    popupLoadList();
+  }catch(e){ st.style.color="#c62828"; st.textContent = "Could not publish: " + (e.message||e); }
+}
+async function sdLoginPopup(){
+  try{
+    if(!studentSession || !window._fb || document.getElementById("sd-news-pop")) return;
+    var fb = window._fb, snap = await fb.getDocs(fb.collection(fb.db,"popups")), rows = [], today = new Date().toISOString().slice(0,10);
+    snap.forEach(function(d){ var x = d.data() || {}; x.id = d.id; if(x.active && (!x.expiresAt || x.expiresAt >= today)) rows.push(x); });
+    if(!rows.length) return;
+    rows.sort(function(a,b){ return String(b.createdAt||"").localeCompare(String(a.createdAt||"")); });
+    var seen = []; try{ seen = JSON.parse(localStorage.getItem("c2_popup_seen") || "[]"); }catch(e1){}
+    var p = rows.filter(function(x){ return seen.indexOf(x.id) < 0; })[0]; if(!p) return;
+    var link = popupSafeUrl(p.link);
+    document.body.insertAdjacentHTML("beforeend", "<div id='sd-news-pop' style='position:fixed;inset:0;background:rgba(10,20,45,.65);z-index:100002;display:flex;align-items:center;justify-content:center;padding:16px'>"
+      + "<div style='background:#fff;border-radius:18px;max-width:380px;width:100%;padding:24px;text-align:center;box-shadow:0 10px 40px rgba(0,0,0,.4);border-top:6px solid #FFD700'>"
+      + "<div style='font-size:3rem'>" + sdEsc(p.icon || "🎉") + "</div><div style='font-weight:800;font-size:1.2rem;color:#0b1a3b;margin:6px 0'>" + sdEsc(p.title||"") + "</div>"
+      + "<div style='font-size:.95rem;color:#333;line-height:1.5;white-space:pre-line'>" + sdEsc(p.message||"") + "</div>"
+      + "<div style='margin-top:16px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap'>"
+      + (link ? "<button type='button' id='sd-news-go' style='padding:10px 22px;border:none;border-radius:10px;background:#000080;color:#FFD700;font-weight:800;cursor:pointer'>" + sdEsc(p.buttonText||"Open") + "</button>" : "")
+      + "<button type='button' id='sd-news-ok' style='padding:10px 22px;border:1.5px solid #000080;border-radius:10px;background:#fff;color:#000080;font-weight:800;cursor:pointer'>" + (link ? "Later" : "OK") + "</button></div></div></div>");
+    var close = function(){ seen.push(p.id); try{ localStorage.setItem("c2_popup_seen", JSON.stringify(seen.slice(-50))); }catch(e2){} var n = document.getElementById("sd-news-pop"); if(n) n.remove(); };
+    document.getElementById("sd-news-ok").onclick = close;
+    var go = document.getElementById("sd-news-go"); if(go) go.onclick = function(){ close(); window.open(link, "_blank"); };
+  }catch(e){ console.error("login popup", e); }
+}
+function sdPushNudge(){
+  try{
+    if(!studentSession || document.getElementById("sd-push-card")) return;
+    if(!("Notification" in window) || Notification.permission === "granted" || Notification.permission === "denied") return;
+    var last = 0; try{ last = parseInt(localStorage.getItem("c2_push_nudge")||"0",10) || 0; }catch(e1){}
+    if(Date.now() - last < 7*86400000) return;
+    var box = document.getElementById("sd-content"); if(!box) return;
+    box.insertAdjacentHTML("afterbegin", "<div class='sd-card' id='sd-push-card' style='border-left:4px solid #1565c0'><div class='sd-h'>🔔 STAY UPDATED</div><div class='sd-muted'>Turn on phone notifications to get new lessons, events and school news instantly. Tip: on iPhone, first add this app to your Home Screen.</div>"
+      + "<button type='button' id='sd-push-on' style='margin-top:8px;padding:7px 14px;border:none;border-radius:9px;background:#000080;color:#FFD700;font-weight:800;cursor:pointer'>Turn on</button> <button type='button' id='sd-push-later' style='margin-top:8px;padding:7px 12px;border:1.5px solid #999;border-radius:9px;background:#fff;color:#555;cursor:pointer'>Not now</button></div>");
+    document.getElementById("sd-push-on").onclick = function(){ var c = document.getElementById("sd-push-card"); if(c) c.remove(); requestNotificationPermission(); };
+    document.getElementById("sd-push-later").onclick = function(){ try{ localStorage.setItem("c2_push_nudge", String(Date.now())); }catch(e2){} var c = document.getElementById("sd-push-card"); if(c) c.remove(); };
+  }catch(e){ console.error("push nudge", e); }
 }
 async function scholDecide(id, status){
   if(!isSchoolOwner()) return;
@@ -17155,6 +17253,7 @@ function openAnnouncePage(){
   // teacher can still read them (relevant school-wide info), just not
   // post new ones.
   document.getElementById("add-announce-btn").style.display = canPostAnnouncements() ? "inline-block" : "none";
+  var pmb = document.getElementById("popup-mgr-btn"); if(pmb) pmb.style.display = canPostAnnouncements() ? "inline-block" : "none";
   loadAnnouncements();
   localStorage.setItem("c2epe_announce_last_viewed", new Date().toISOString());
   updateAnnounceBadge();
@@ -20130,7 +20229,7 @@ async function sdShowDashboard(){
          + "<div style='text-align:center'><button class='sd-btn' onclick='sdOpenReport()'>🖨️ VIEW &amp; PRINT</button><div class='sd-muted' style='margin-top:4px'>Full report card</div></div>" : "")
     + "</div>";
   window.__sdReport = r;
-  sdTuitionCard(); sdGameCard(); sdScholarCard();
+  sdTuitionCard(); sdGameCard(); sdScholarCard(); sdLoginPopup(); sdPushNudge();
   box.insertAdjacentHTML('beforeend', sdTermResultsHTML(d));
   sdEnhance(d);
   var certs = await loadMyCertificates();

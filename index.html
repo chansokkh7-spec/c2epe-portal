@@ -5231,15 +5231,27 @@ async function sdLoginPopup(){
 }
 function sdPushNudge(){
   try{
-    if(!studentSession || document.getElementById("sd-push-card")) return;
-    if(!("Notification" in window) || Notification.permission === "granted" || Notification.permission === "denied") return;
+    if(!studentSession || document.getElementById("sd-push-pop") || document.getElementById("sd-news-pop")) return;
+    var ua = navigator.userAgent || "", isIOS = /iPhone|iPad|iPod/i.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+    var standalone = (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) || window.navigator.standalone === true;
+    var supported = ("Notification" in window);
+    if(supported && (Notification.permission === "granted" || Notification.permission === "denied")) return;
+    if(!supported && !isIOS) return;
     var last = 0; try{ last = parseInt(localStorage.getItem("c2_push_nudge")||"0",10) || 0; }catch(e1){}
     if(Date.now() - last < 7*86400000) return;
-    var box = document.getElementById("sd-content"); if(!box) return;
-    box.insertAdjacentHTML("afterbegin", "<div class='sd-card' id='sd-push-card' style='border-left:4px solid #1565c0'><div class='sd-h'>🔔 STAY UPDATED</div><div class='sd-muted'>Turn on phone notifications to get new lessons, events and school news instantly. Tip: on iPhone, first add this app to your Home Screen.</div>"
-      + "<button type='button' id='sd-push-on' style='margin-top:8px;padding:7px 14px;border:none;border-radius:9px;background:#000080;color:#FFD700;font-weight:800;cursor:pointer'>Turn on</button> <button type='button' id='sd-push-later' style='margin-top:8px;padding:7px 12px;border:1.5px solid #999;border-radius:9px;background:#fff;color:#555;cursor:pointer'>Not now</button></div>");
-    document.getElementById("sd-push-on").onclick = function(){ var c = document.getElementById("sd-push-card"); if(c) c.remove(); requestNotificationPermission(); };
-    document.getElementById("sd-push-later").onclick = function(){ try{ localStorage.setItem("c2_push_nudge", String(Date.now())); }catch(e2){} var c = document.getElementById("sd-push-card"); if(c) c.remove(); };
+    var needInstall = isIOS && !standalone;
+    var body = needInstall
+      ? "<div style='font-size:.92rem;color:#333;line-height:1.55'>To get school news on your iPhone, first add this app to your Home Screen:<br><b>1.</b> Tap the <b>Share</b> button (square with an arrow) at the bottom of Safari.<br><b>2.</b> Tap <b>Add to Home Screen</b>, then <b>Add</b>.<br><b>3.</b> Open the school app from your Home Screen and tap 🔔 Notifications.<div style='margin-top:6px;color:#555;font-size:.82rem'>ដើម្បីទទួលព័ត៌មានសាលាលើ iPhone៖ ចុច Share → Add to Home Screen → បើក App ពី Home Screen រួចចុច 🔔 Notifications។</div></div>"
+      : "<div style='font-size:.95rem;color:#333;line-height:1.5'>Allow the school to send you notifications about <b>new lessons, events and school news</b>.<div style='margin-top:6px;color:#555;font-size:.82rem'>អនុញ្ញាតឱ្យសាលាផ្ញើសារជូនដំណឹង អំពីមេរៀនថ្មី ព្រឹត្តិការណ៍ និងព័ត៌មានសាលា។</div></div>";
+    document.body.insertAdjacentHTML("beforeend", "<div id='sd-push-pop' style='position:fixed;inset:0;background:rgba(10,20,45,.65);z-index:100002;display:flex;align-items:center;justify-content:center;padding:16px'>"
+      + "<div style='background:#fff;border-radius:18px;max-width:380px;width:100%;padding:24px;text-align:center;box-shadow:0 10px 40px rgba(0,0,0,.4);border-top:6px solid #1565c0'>"
+      + "<div style='font-size:3rem'>🔔</div><div style='font-weight:800;font-size:1.2rem;color:#0b1a3b;margin:6px 0 10px'>" + (needInstall ? "Add the app to your Home Screen" : "Allow school notifications?") + "</div>" + body
+      + "<div style='margin-top:16px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap'>"
+      + (needInstall ? "" : "<button type='button' id='sd-push-on' style='padding:10px 26px;border:none;border-radius:10px;background:#000080;color:#FFD700;font-weight:800;cursor:pointer'>Allow</button>")
+      + "<button type='button' id='sd-push-later' style='padding:10px 22px;border:1.5px solid #999;border-radius:10px;background:#fff;color:#555;cursor:pointer'>" + (needInstall ? "OK" : "Not now") + "</button></div></div></div>");
+    var close = function(){ try{ localStorage.setItem("c2_push_nudge", String(Date.now())); }catch(e2){} var c = document.getElementById("sd-push-pop"); if(c) c.remove(); };
+    document.getElementById("sd-push-later").onclick = close;
+    var on = document.getElementById("sd-push-on"); if(on) on.onclick = function(){ close(); requestNotificationPermission(); };
   }catch(e){ console.error("push nudge", e); }
 }
 async function scholDecide(id, status){
@@ -20229,7 +20241,7 @@ async function sdShowDashboard(){
          + "<div style='text-align:center'><button class='sd-btn' onclick='sdOpenReport()'>🖨️ VIEW &amp; PRINT</button><div class='sd-muted' style='margin-top:4px'>Full report card</div></div>" : "")
     + "</div>";
   window.__sdReport = r;
-  sdTuitionCard(); sdGameCard(); sdScholarCard(); sdLoginPopup(); sdPushNudge();
+  sdTuitionCard(); sdGameCard(); sdScholarCard(); sdLoginPopup().then(function(){ setTimeout(sdPushNudge, 600); });
   box.insertAdjacentHTML('beforeend', sdTermResultsHTML(d));
   sdEnhance(d);
   var certs = await loadMyCertificates();

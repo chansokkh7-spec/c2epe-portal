@@ -9719,6 +9719,8 @@ async function openDigitalHubPage(){
         classroom: studentSession.classroom !== false, online: !!studentSession.online, onlineCourse: studentSession.onlineCourse || "", onlineUntil: studentSession.onlineUntil || "", allowReview: !!studentSession.allowReview, freshAt: fresh ? Date.now() : 0 }));
       if(digitalHubLoaded && window.__hubFor !== segKey){ document.getElementById("digital-hub-frame").src = "digital-hub.html"; }
       window.__hubFor = segKey;
+      // The Hub signs students out after 30 idle minutes (or may have loaded before sign-in): if its sign-in screen is showing, reload it so it accepts the Portal sign-in — no second ID/PIN
+      hubSsoCheck(true);
     }
   } catch(e){ console.error(e); }
   document.getElementById("digital-hub-page").style.display = "block";
@@ -9727,6 +9729,14 @@ async function openDigitalHubPage(){
     document.getElementById("digital-hub-frame").src = "digital-hub.html";
     digitalHubLoaded = true;
   }
+}
+function hubSsoCheck(again){
+  try {
+    var fr = document.getElementById("digital-hub-frame");
+    var d = fr && fr.contentDocument, g = d && d.getElementById("loginGate");
+    if(digitalHubLoaded && g && !g.hidden && sessionStorage.getItem("seg_student")){ fr.src = "digital-hub.html"; return; }
+    if(again){ setTimeout(function(){ if(document.getElementById("digital-hub-page").style.display === "block") hubSsoCheck(false); }, 2500); }
+  } catch(e){}
 }
 function closeDigitalHubPage(){
   document.getElementById("digital-hub-page").style.display = "none";

@@ -5047,6 +5047,27 @@ async function sdScholarCard(){
       + (b.validUntil ? "<div class='sd-muted'>Valid until " + sdEsc(b.validUntil) + (left != null && left <= 30 ? " · " + left + " days left" : "") + "</div>" : "")
       + "<div class='sd-muted' style='margin-top:4px'>One scholarship at a time. It cannot be added to other discounts; the best one applies.</div></div>";
     box.insertAdjacentHTML("afterbegin", h);
+    // Notify once per scholarship per device: a red dot on the bell and a congratulations pop-up.
+    var seenKey = "c2_schol_seen_" + studentSession.studentId, sig = [b.label, b.percent, b.validUntil].join("|"), seen = "";
+    try { seen = localStorage.getItem(seenKey) || ""; } catch(e4){}
+    if(seen !== sig){
+      var bell = document.querySelector("#sd .sd-top button[title='Announcements']");
+      if(bell && !document.getElementById("sd-schol-dot")) bell.insertAdjacentHTML("beforeend", "<span id='sd-schol-dot' style='position:absolute;top:2px;right:2px;width:9px;height:9px;background:#e53935;border-radius:50%'></span>");
+      if(!document.getElementById("sd-schol-pop")){
+        document.body.insertAdjacentHTML("beforeend", "<div id='sd-schol-pop' style='position:fixed;inset:0;background:rgba(10,20,45,.6);z-index:100000;display:flex;align-items:center;justify-content:center;padding:18px;'>"
+          + "<div style='background:#fff;border-radius:16px;max-width:360px;width:100%;padding:22px;text-align:center;box-shadow:0 10px 40px rgba(0,0,0,.35);'>"
+          + "<div style='font-size:2.6rem;'>🎉🎓</div><div style='font-weight:800;font-size:1.15rem;color:#0b1a3b;margin:6px 0;'>Congratulations!</div>"
+          + "<div style='font-size:.95rem;color:#333;line-height:1.5;'>You received a scholarship:<br><b>" + sdEsc(b.label || "Scholarship") + " · " + (Number(b.percent) || 0) + "% off tuition</b>"
+          + (b.validUntil ? "<br><span style='color:#666;font-size:.85rem;'>Valid until " + sdEsc(b.validUntil) + "</span>" : "") + "</div>"
+          + "<div style='font-size:.78rem;color:#777;margin-top:8px;'>It is applied automatically when you pay tuition. អបអរសាទរ! អ្នកទទួលបានអាហារូបករណ៍។</div>"
+          + "<button type='button' id='sd-schol-ok' style='margin-top:14px;padding:10px 26px;border:none;border-radius:10px;background:#000080;color:#FFD700;font-weight:800;cursor:pointer;'>OK</button></div></div>");
+        document.getElementById("sd-schol-ok").onclick = function(){
+          try { localStorage.setItem(seenKey, sig); } catch(e5){}
+          var p = document.getElementById("sd-schol-pop"); if(p) p.remove();
+          var d = document.getElementById("sd-schol-dot"); if(d) d.remove();
+        };
+      }
+    }
   }catch(e){ console.error("scholarship card", e); }
 }
 async function scholDecide(id, status){

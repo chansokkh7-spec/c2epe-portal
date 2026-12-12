@@ -20307,6 +20307,27 @@ function sdOpenReport(){
 // ── Teacher / Admin dashboard: announcements, key numbers, charts, recent students, top performers.
 //    Everything comes from the school's real records and respects each teacher's assigned classes.
 function tdEsc(s){ return String(s==null?"":s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];}); }
+// Red numbered dots on buttons where students sent something new (Owner / Admin / Finance).
+function tdSetDot(ids, n){
+  ids.forEach(function(id){
+    var el = document.getElementById(id); if(!el) return;
+    var dot = document.getElementById(id + "-newdot");
+    if(!n){ if(dot) dot.remove(); return; }
+    if(!dot){ dot = document.createElement("span"); dot.id = id + "-newdot"; dot.style.cssText = "display:inline-block;margin-left:auto;background:#e53935;color:#fff;border-radius:999px;padding:1px 8px;font-size:.7rem;font-weight:800;"; el.appendChild(dot); }
+    dot.textContent = n;
+  });
+}
+async function tdNewActivityDots(canFinance, isAdm){
+  if(!window._fb) return;
+  var fb = window._fb, schoolPeople = isSchoolOwner() || isAdm || canFinance;
+  if(!schoolPeople) return;
+  var reqs = 0, pendSch = 0, claims = 0;
+  try { var rs = await fb.getDocs(fb.collection(fb.db, "scholarshipRequests")); rs.forEach(function(d){ if((d.data() || {}).status === "pending") reqs++; }); } catch(e){}
+  if(isSchoolOwner()){ try { var ss = await fb.getDocs(fb.collection(fb.db, "scholarships")); ss.forEach(function(d){ if((d.data() || {}).status === "pending") pendSch++; }); } catch(e){} }
+  if(canFinance || isAdm){ try { var cs = await fb.getDocs(fb.collection(fb.db, "paymentClaims")); cs.forEach(function(d){ if((d.data() || {}).status === "pending") claims++; }); } catch(e){} }
+  tdSetDot(["td-adm-schol", "tools-schol-btn"], reqs + pendSch);
+  tdSetDot(["td-adm-fees", "tools-fee-btn"], claims);
+}
 function tdGo(fn){ document.getElementById('td').classList.remove('menu-open'); try { fn(); } catch(e){ console.error(e); } }
 function tdAllTools(e){ document.getElementById('td').classList.remove('menu-open'); toggleToolsMenu(e); }
 function tdOpenNews(){ sessionStorage.setItem('td_hidden','1'); document.body.classList.remove('dash-open'); document.getElementById('td').style.display='none'; document.getElementById('td-back-btn').style.display='block'; document.body.style.overflow=''; }
@@ -20402,6 +20423,7 @@ async function tdRefresh(){
   show('td-adm-sigs', isSchoolOwner() || isAdminEmail((currentUser && currentUser.email) || '')); show('td-adm-payqr', isSchoolOwner()); show('td-adm-roles', isSchoolOwner()); show('td-adm-layout', isSchoolOwner() || isAdminEmail((currentUser && currentUser.email) || '')); show('td-adm-cards', isSchoolOwner() || isAdminEmail((currentUser && currentUser.email) || '')); show('td-adm-schol', isSchoolOwner() || currentAdminDeptHead === 'finance'); show('td-adm-online', isSchoolOwner() || isAdminEmail((currentUser && currentUser.email) || ''));
   show('td-adm-finance', canFinance); show('td-adm-fees', canFinance || isAdm); show('td-adm-idcards', isAdm || canAdmissions); show('td-adm-pricing', canAdmissions || canFinance || isAdm); show('td-adm-areq', canAdmissions || isAdm); show('td-adm-docs', canAdmissions || isAdm);
   show('td-adm-h', canAdmissions || canFinance || isAdm);
+  show('td-adm-schol', isSchoolOwner() || (typeof currentAdminDeptHead !== 'undefined' && currentAdminDeptHead === 'finance'));
   show('td-adm-analytics', typeof anCan === 'function' && anCan());
   show('td-adm-staff', typeof spCan === 'function' && spCan());
   show('td-adm-hratt', typeof hrIsManager === 'function' && hrIsManager());
@@ -20411,6 +20433,7 @@ async function tdRefresh(){
   var waiting = apps.filter(function(a){ return a.status==='pending' || a.status==='reviewing'; });
   var waitOnline = waiting.filter(function(a){ return !a.registeredInPerson; }).length, waitDesk = waiting.length - waitOnline;
   var badge = document.getElementById('td-adm-badge'); if(badge){ badge.style.display = waiting.length ? 'inline-block' : 'none'; badge.textContent = waiting.length; }
+  try { tdNewActivityDots(canFinance, isAdm); } catch(e){ console.error('td dots', e); }
   try { var today = new Date().toISOString().split('T')[0]; att = (await tdFetch('attendance','c2epe_attendance')).filter(function(a){ return a.date===today && teacherCanSeeClass(a.cls); }); } catch(e){ console.error('td attendance', e); }
   if(!isTeacher) return;
   // latest report per student

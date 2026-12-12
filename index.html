@@ -25236,6 +25236,7 @@ async function appsGate(e){
   if(dd && dd.style.display === "block"){ toggleClubsMenu({ currentTarget: btn }); return; }
   var expected = null, label = "";
   if(studentSession && studentSession.studentId){ expected = String(studentSession.studentId); label = "Student ID"; }
+  else if(currentUser && currentUser.email && (isSchoolOwner() || isAdminEmail(String(currentUser.email).toLowerCase()))){ toggleClubsMenu({ currentTarget: btn }); return; }   // Owner and Admin open Apps & Services without an ID
   else if(currentUser && currentUser.email){ label = "staff ID"; }
   else { toggleClubsMenu({ currentTarget: btn }); return; }
   var typed = prompt("Enter your " + label + " to open Apps & Services:");

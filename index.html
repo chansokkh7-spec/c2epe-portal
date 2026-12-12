@@ -588,7 +588,7 @@ window.vidSrc=function(u){
         <button onclick="closeClubsMenu();openReadingClub()" class="tools-item">📖 <span>Reading Club</span></button>
         <button onclick="closeClubsMenu();openClinic()" class="tools-item">🩺 <span>Daily Medicine Clinic</span></button>
         <button onclick="closeClubsMenu();window.open('it-club-hub.html', '_blank', 'noopener,noreferrer')" class="tools-item">💻 <span>ICT Club</span></button>
-        <button onclick="closeClubsMenu();window.open('digital-hub.html?open=games', '_blank', 'noopener,noreferrer')" class="tools-item">🎮 <span>Game Hub</span></button>
+        <button onclick="closeClubsMenu();openDigitalHubPage('games')" class="tools-item">🎮 <span>Game Hub</span></button>
         <button onclick="closeClubsMenu();window.open('digital-library.html', '_blank')" class="tools-item">📚 <span>SEG Digital Library</span></button>
         <button onclick="closeClubsMenu();window.open('psychology-of-money.html', '_blank')" class="tools-item">💰 <span>Psychology of Money</span></button>
         <button onclick="closeClubsMenu();window.open('entrepreneurship.html', '_blank')" class="tools-item">🚀 <span>Entrepreneurship</span></button>
@@ -599,7 +599,7 @@ window.vidSrc=function(u){
         <button onclick="closeClubsMenu();openListeningLibrary()" id="listening-library-btn" class="tools-item">🎧 <span>Listening Library</span></button>
         <button onclick="closeClubsMenu();window.open('https://chansokkh7-spec.github.io/c2epe-exam-prep/','_blank')" id="testing-center-btn" class="tools-item"><img src="testing-center-icon.png" alt="" style="height:24px;width:24px;flex:none" onerror="this.outerHTML='🎯'"> <span>Testing Center</span></button>
         <button onclick="closeClubsMenu();openPracticeResults()" id="practice-results-btn" class="tools-item" style="display:none">📊 <span>Practice Results</span></button>
-        <button onclick="closeClubsMenu();window.open('digital-hub.html?open=practice', '_blank', 'noopener,noreferrer')" class="tools-item">🎯 <span>GEP Practice Hub</span></button>
+        <button onclick="closeClubsMenu();openDigitalHubPage('practice')" class="tools-item">🎯 <span>GEP Practice Hub</span></button>
       </div>
     </div>
   </div>
@@ -639,8 +639,8 @@ window.vidSrc=function(u){
         <button onclick="closeParentInfoMenu();window.open('economics.html', '_blank')" class="tools-item">📈 <span>Economics</span></button>
         <button onclick="closeParentInfoMenu();window.open('health-education.html', '_blank')" class="tools-item">🩺 <span>Health Education</span></button>
         <button onclick="closeParentInfoMenu();window.open('skills-roadmap.html', '_blank')" class="tools-item">🎯 <span>Skills Roadmap</span></button>
-        <button onclick="closeParentInfoMenu();window.open('digital-hub.html?open=games', '_blank', 'noopener,noreferrer')" class="tools-item">🎮 <span>Game Hub</span></button>
-        <button onclick="closeParentInfoMenu();window.open('digital-hub.html?open=practice', '_blank', 'noopener,noreferrer')" class="tools-item">🎯 <span>GEP Practice Hub</span></button>
+        <button onclick="closeParentInfoMenu();openDigitalHubPage('games')" class="tools-item">🎮 <span>Game Hub</span></button>
+        <button onclick="closeParentInfoMenu();openDigitalHubPage('practice')" class="tools-item">🎯 <span>GEP Practice Hub</span></button>
       </div>
       <div style="padding:6px;border-top:1px solid #eee;">
         <button onclick="closeParentInfoMenu();openCvOverlay()" class="tools-item">📄 <span>CV &amp; Cover Letter</span></button>
@@ -9708,7 +9708,7 @@ async function hubRefreshStudent(){
     return true;
   } catch(e){ return false; }
 }
-async function openDigitalHubPage(){
+async function openDigitalHubPage(want){
   var fresh = false;
   try {
     if(typeof studentSession !== "undefined" && studentSession && !isTeacher){
@@ -9725,7 +9725,11 @@ async function openDigitalHubPage(){
   } catch(e){ console.error(e); }
   document.getElementById("digital-hub-page").style.display = "block";
   setAiWidgetVisible(false);
-  if (!digitalHubLoaded) {
+  if (want && /^(games|videos|practice)$/.test(want)) {
+    // Game Hub / GEP Practice open inside the Portal (a new tab would lose the sign-in and ask for ID + PIN again)
+    document.getElementById("digital-hub-frame").src = "digital-hub.html?open=" + want;
+    digitalHubLoaded = true;
+  } else if (!digitalHubLoaded) {
     document.getElementById("digital-hub-frame").src = "digital-hub.html";
     digitalHubLoaded = true;
   }

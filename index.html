@@ -4841,7 +4841,7 @@ async function openScholarships(){
   wrap.innerHTML = '<div style="background:#fff;border-radius:14px;max-width:640px;width:100%;max-height:90vh;overflow:auto;padding:16px;">'
     + '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;"><b style="font-size:1.05rem;color:#000080;">🎓 Scholarships</b>'
     + '<button type="button" onclick="document.getElementById(\'schol-modal\').remove()" style="border:none;background:none;font-size:1.3rem;cursor:pointer;">✕</button></div>'
-    + '<div id="schol-meter"></div><div id="schol-tiers-box" style="margin-top:10px;"></div><div id="schol-form-box" style="margin-top:10px;"></div>'
+    + '<div id="schol-meter"></div><div id="schol-tiers-box" style="margin-top:10px;"></div><div id="schol-req-box" style="margin-top:10px;"></div><div id="schol-form-box" style="margin-top:10px;"></div>'
     + (isSchoolOwner() ? '<div style="margin-top:8px;"><button type="button" onclick="scholSyncAll()" style="padding:6px 10px;border:1px solid #888;border-radius:7px;background:#fff;font-size:.78rem;font-weight:700;cursor:pointer;">🔄 Update student cards</button> <span style="font-size:.74rem;color:#666;">Run once after publishing the new rules.</span></div>' : '')
     + '<div id="schol-list" style="font-size:.86rem;margin-top:12px;">Loading…</div></div>';
   document.body.appendChild(wrap);
@@ -4850,6 +4850,7 @@ async function openScholarships(){
   scholRenderTiers();
   scholRenderForm();
   await scholRenderList();
+  scholLoadRequests();
 }
 function scholRenderTiers(){
   var box = document.getElementById("schol-tiers-box"); if(!box) return;
@@ -4946,6 +4947,7 @@ async function scholSubmit(){
   try {
     var fb = window._fb; await fb.setDoc(fb.doc(fb.db, "scholarships", id), rec);
     if(type === "founder"){ try{ await scholSyncBadge(sid); }catch(e2){ console.error(e2); } }
+    if(window._scholReqId){ try{ await fb.updateDoc(fb.doc(fb.db, "scholarshipRequests", window._scholReqId), { status: "done", decidedBy: (currentUser && currentUser.email) || "", decidedAt: new Date().toISOString() }); }catch(e6){} window._scholReqId = null; scholLoadRequests(); }
     document.getElementById("sc-reason").value = "";
     await scholRenderList();
   } catch(e){ alert("Could not submit: " + (e.message || e)); }
@@ -5032,20 +5034,86 @@ async function scholSyncAll(){
   alert("Student cards updated: " + ok + (bad ? " · failed: " + bad + " (publish the new Firestore rules first)" : "") + ".");
 }
 // Student's own scholarship card (dashboard).
+// ---- Student: My Scholarship page + request ----
+async function sdOpenScholarship(){
+  var old = document.getElementById("sd-sch-page"); if(old) old.remove();
+  var sid = studentSession && studentSession.studentId; if(!sid || !window._fb) return;
+  document.body.insertAdjacentHTML("beforeend", "<div id='sd-sch-page' style='position:fixed;inset:0;background:#f0f2f8;z-index:100001;overflow-y:auto;'><div style='background:#000080;color:#FFD700;padding:12px 14px;display:flex;align-items:center;gap:10px;position:sticky;top:0;'><button onclick=\"document.getElementById('sd-sch-page').remove()\" style='background:rgba(255,255,255,.18);color:#fff;border:none;border-radius:8px;padding:6px 12px;font-weight:700;cursor:pointer;'>← Back</button><b>🎓 My Scholarship</b></div><div id='sd-sch-body' style='max-width:560px;margin:0 auto;padding:14px;'>Loading…</div></div>");
+  var body = document.getElementById("sd-sch-body"), fb = window._fb, today = new Date().toISOString().slice(0, 10), html = "";
+  try {
+    var bs = await fb.getDoc(fb.doc(fb.db, "scholarshipBadges", sid)), b = bs.exists() ? bs.data() : null;
+    if(b && b.validUntil && String(b.validUntil) < today) b = null;
+    html += b ? "<div style='background:#fff;border-radius:14px;padding:16px;border-left:5px solid #d6aa4c;'><div style='font-weight:800;color:#0b1a3b;font-size:1.05rem;'>🎓 " + sdEsc(b.label) + " · " + (Number(b.percent) || 0) + "% off tuition</div><div style='color:#666;font-size:.85rem;margin-top:4px;'>" + (b.validUntil ? "Valid until " + sdEsc(b.validUntil) : "") + "</div><div style='color:#666;font-size:.8rem;margin-top:6px;'>It is applied automatically when you pay tuition. One scholarship at a time; it is never added to other discounts.</div></div>"
+      : "<div style='background:#fff;border-radius:14px;padding:16px;'><b>No active scholarship right now.</b><div style='color:#666;font-size:.85rem;margin-top:4px;'>If your family needs help with tuition, you can send a request below. The school will review it.</div></div>";
+    var rs = await fb.getDoc(fb.doc(fb.db, "scholarshipRequests", "req_" + sid)), r = rs.exists() ? rs.data() : null;
+    if(r){
+      var lab = { pending: "⏳ Waiting for the school", reviewing: "🔍 Being reviewed", done: "✅ A scholarship was arranged", declined: "🚫 Not approved this time" }[r.status] || r.status;
+      html += "<div style='background:#fff;border-radius:14px;padding:16px;margin-top:12px;'><div style='font-weight:800;color:#0b1a3b;'>Your last request</div><div style='margin:6px 0;font-weight:700;'>" + lab + "</div><div style='color:#666;font-size:.82rem;'>Sent " + sdEsc(String(r.createdAt || "").slice(0, 10)) + "</div>" + (r.decisionNote ? "<div style='margin-top:6px;font-size:.85rem;'>School note: " + sdEsc(r.decisionNote) + "</div>" : "") + "</div>";
+    }
+    var canSend = !r || r.status === "declined" || r.status === "done";
+    html += canSend ? "<div style='background:#fff;border-radius:14px;padding:16px;margin-top:12px;'><div style='font-weight:800;color:#0b1a3b;margin-bottom:8px;'>Ask for a scholarship</div>"
+      + "<select id='sd-sr-cat' style='width:100%;padding:9px;border:1.5px solid #ddd;border-radius:9px;margin-bottom:8px;'><option>Family needs financial help</option><option>Good results / achievement</option><option>Other</option></select>"
+      + "<textarea id='sd-sr-reason' maxlength='500' rows='4' placeholder='Tell the school why (a parent can help you write this)' style='width:100%;padding:9px;border:1.5px solid #ddd;border-radius:9px;box-sizing:border-box;font-family:inherit;'></textarea>"
+      + "<div id='sd-sr-msg' style='font-size:.8rem;margin:6px 0;'></div><button id='sd-sr-send' onclick='sdSendScholarshipRequest()' style='padding:10px 20px;border:none;border-radius:10px;background:#000080;color:#FFD700;font-weight:800;cursor:pointer;'>Send request</button>"
+      + "<div style='color:#888;font-size:.75rem;margin-top:8px;'>Sending a request does not guarantee a scholarship. Scholarships depend on the school's rules and budget.</div></div>" : "";
+  } catch(e){ html = "<div style='color:#c62828;'>Could not load: " + sdEsc(e.message || String(e)) + "</div>"; }
+  body.innerHTML = html;
+}
+async function sdSendScholarshipRequest(){
+  var msg = document.getElementById("sd-sr-msg"), btn = document.getElementById("sd-sr-send"), reason = String((document.getElementById("sd-sr-reason") || {}).value || "").trim(), cat = (document.getElementById("sd-sr-cat") || {}).value || "Other";
+  if(reason.length < 10){ msg.style.color = "#c62828"; msg.textContent = "Please write a little more (at least 10 characters)."; return; }
+  btn.disabled = true; btn.textContent = "Sending…";
+  try {
+    var fb = window._fb, sid = studentSession.studentId;
+    await fb.setDoc(fb.doc(fb.db, "scholarshipRequests", "req_" + sid), { studentId: sid, studentName: String(studentSession.name || "").slice(0, 80), cls: String(studentSession.cls || "").slice(0, 60), category: cat, reason: reason.slice(0, 500), status: "pending", createdAt: new Date().toISOString() });
+    sdOpenScholarship();
+  } catch(e){ msg.style.color = "#c62828"; msg.textContent = "Could not send: " + (e.message || e); btn.disabled = false; btn.textContent = "Send request"; }
+}
+// Staff (Owner / Finance head): requests from students.
+async function scholLoadRequests(){
+  var box = document.getElementById("schol-req-box"); if(!box) return;
+  try {
+    var fb = window._fb, snap = await fb.getDocs(fb.collection(fb.db, "scholarshipRequests")), rows = [];
+    snap.forEach(function(d){ var v = d.data(); v._id = d.id; if(v.status === "pending" || v.status === "reviewing") rows.push(v); });
+    window._scholReqs = rows;
+    if(!rows.length){ box.innerHTML = ""; return; }
+    box.innerHTML = "<div style='background:#fff8e1;border:1px solid #f0d98a;border-radius:10px;padding:10px 12px;'><div style='font-weight:800;color:#0b1a3b;margin-bottom:6px;'>📩 Student requests (" + rows.length + ")</div>"
+      + rows.map(function(r, i){ return "<div style='border-top:1px dashed #e0cf90;padding:7px 0;font-size:.82rem;'><b>" + escapeHtml(r.studentName || "") + "</b> · " + escapeHtml(r.studentId || "") + " · " + escapeHtml(r.cls || "") + "<br><span style='color:#555'>" + escapeHtml(r.category || "") + ": " + escapeHtml(r.reason || "") + "</span><br>"
+        + "<button type='button' onclick='scholUseRequest(" + i + ")' style='" + SCHOL_BTN + "'>Use for new scholarship</button> <button type='button' onclick='scholDeclineRequest(" + i + ")' style='" + SCHOL_BTN + "color:#c62828;border-color:#c62828;'>Decline</button></div>"; }).join("") + "</div>";
+  } catch(e){ box.innerHTML = ""; console.warn("requests", e); }
+}
+function scholUseRequest(i){
+  var r = (window._scholReqs || [])[i]; if(!r) return;
+  var set = function(id, v){ var el = document.getElementById(id); if(el) el.value = v; };
+  set("sc-sid", r.studentId); set("sc-name", r.studentName); set("sc-reason", "Student request: " + (r.category || "") + " — " + (r.reason || ""));
+  window._scholReqId = r._id;
+  try { window._fb.updateDoc(window._fb.doc(window._fb.db, "scholarshipRequests", r._id), { status: "reviewing", decidedBy: (currentUser && currentUser.email) || "", decidedAt: new Date().toISOString() }); } catch(e){}
+  var f = document.getElementById("sc-sid"); if(f) f.scrollIntoView({ behavior: "smooth", block: "center" });
+}
+async function scholDeclineRequest(i){
+  var r = (window._scholReqs || [])[i]; if(!r) return;
+  var note = prompt("Short note for the student (they will see it):") || "";
+  if(!note.trim()){ alert("A note is required."); return; }
+  try { await window._fb.updateDoc(window._fb.doc(window._fb.db, "scholarshipRequests", r._id), { status: "declined", decisionNote: note.trim().slice(0, 300), decidedBy: (currentUser && currentUser.email) || "", decidedAt: new Date().toISOString() }); }
+  catch(e){ alert("Could not update: " + (e.message || e)); return; }
+  scholLoadRequests();
+}
 async function sdScholarCard(){
   try{
     if(!studentSession || !window._fb) return;
     var fb = window._fb, snap = await fb.getDoc(fb.doc(fb.db, "scholarshipBadges", studentSession.studentId));
     var box = document.getElementById("sd-content"); if(!box) return;
     var old = document.getElementById("sd-schol-card"); if(old) old.remove();
-    if(!snap.exists()) return;
+    var noneCard = "<div class='sd-card' id='sd-schol-card' style='border-left:4px solid #d6aa4c'><div class='sd-h'>🎓 MY SCHOLARSHIP</div><div class='sd-muted'>See your scholarship, or ask the school for help with tuition.</div><button type='button' onclick='sdOpenScholarship()' style='margin-top:8px;padding:8px 14px;border:none;border-radius:9px;background:#000080;color:#FFD700;font-weight:800;cursor:pointer;'>Open</button></div>";
+    if(!snap.exists()){ box.insertAdjacentHTML("afterbegin", noneCard); return; }
     var b = snap.data() || {}, today = new Date().toISOString().slice(0, 10);
-    if(b.validUntil && String(b.validUntil) < today) return;
+    if(b.validUntil && String(b.validUntil) < today){ box.insertAdjacentHTML("afterbegin", noneCard); return; }
     var left = b.validUntil ? Math.round((new Date(b.validUntil) - new Date(today)) / 86400000) : null;
     var h = "<div class='sd-card' id='sd-schol-card' style='border-left:4px solid #d6aa4c'><div class='sd-h'>🎓 MY SCHOLARSHIP</div>"
       + "<div style='font-size:1.05rem;font-weight:800;color:#0b1a3b'>" + sdEsc(b.label || "Scholarship") + " · " + (Number(b.percent) || 0) + "% off tuition</div>"
       + (b.validUntil ? "<div class='sd-muted'>Valid until " + sdEsc(b.validUntil) + (left != null && left <= 30 ? " · " + left + " days left" : "") + "</div>" : "")
-      + "<div class='sd-muted' style='margin-top:4px'>One scholarship at a time. It cannot be added to other discounts; the best one applies.</div></div>";
+      + "<div class='sd-muted' style='margin-top:4px'>One scholarship at a time. It cannot be added to other discounts; the best one applies.</div>"
+      + "<button type='button' onclick='sdOpenScholarship()' style='margin-top:8px;padding:7px 12px;border:1.5px solid #000080;border-radius:9px;background:#fff;color:#000080;font-weight:800;cursor:pointer;'>Details</button></div>";
     box.insertAdjacentHTML("afterbegin", h);
     // Notify once per scholarship per device: a red dot on the bell and a congratulations pop-up.
     var seenKey = "c2_schol_seen_" + studentSession.studentId, sig = [b.label, b.percent, b.validUntil].join("|"), seen = "";
@@ -19875,6 +19943,7 @@ body.dash-open #ai-chat-bubble,body.dash-open #ai-chat-panel{display:none !impor
       <button onclick="sdGo(openAttendPage)">📋 Attendance</button>
       <h4 style="color:#81c784;border-left:3px solid #81c784;border-radius:0;padding:6px 10px;margin:14px 0 2px;font-size:.8rem;">ការទូទាត់ និងទំនាក់ទំនង</h4>
       <button onclick="sdGo(openFeePage)">💰 Fee Payment</button>
+      <button onclick="sdGo(sdOpenScholarship)">🎓 My Scholarship</button>
       <button onclick="sdGo(openMsgPage)">💬 Messages</button>
       <button onclick="sdGo(openAnnouncePage)">📢 Announcements</button>
       <button onclick="sdGo(openStudentSharePage)">📸 Share My Work</button>

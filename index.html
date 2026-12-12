@@ -579,25 +579,25 @@ window.vidSrc=function(u){
       <!-- Apps that used to be separate buttons in the top bar -->
       <div style="padding:6px;">
         <button onclick="closeClubsMenu();openDigitalHubPage()" id="digital-hub-btn" class="tools-item">🧭 <span>SEG Digital Hub</span></button>
-        <button onclick="closeClubsMenu();window.open('https://c2epe-website.web.app/', '_blank', 'noopener,noreferrer')" id="website-link-btn" class="tools-item">🌐 <span>Website</span></button>
-        <button onclick="closeClubsMenu();window.open('https://chansokkh7-spec.github.io/dailygrowingofseg2026/', '_blank', 'noopener,noreferrer')" id="daily-growing-link-btn" class="tools-item">📈 <span>Daily Growing</span></button>
-        <button onclick="closeClubsMenu();window.open('health.html', '_blank', 'noopener')" id="health-link-btn" class="tools-item" title="SEG Health — for school nurses, doctors and staff">🏥 <span>Health</span></button>
+        <button onclick="closeClubsMenu();openAppFrame('https://c2epe-website.web.app/','Website')" id="website-link-btn" class="tools-item">🌐 <span>Website</span></button>
+        <button onclick="closeClubsMenu();openAppFrame('https://chansokkh7-spec.github.io/dailygrowingofseg2026/','Daily Growing')" id="daily-growing-link-btn" class="tools-item">📈 <span>Daily Growing</span></button>
+        <button onclick="closeClubsMenu();openAppFrame('health.html','Health')" id="health-link-btn" class="tools-item" title="SEG Health — for school nurses, doctors and staff">🏥 <span>Health</span></button>
       </div>
       <div style="background:#f3f5fb;color:#000080;padding:7px 14px;font-weight:700;font-size:.78rem;border-top:1px solid #eee;">🎪 Clubs &amp; Services</div>
       <div style="padding:6px;">
         <button onclick="closeClubsMenu();openReadingClub()" class="tools-item">📖 <span>Reading Club</span></button>
         <button onclick="closeClubsMenu();openClinic()" class="tools-item">🩺 <span>Daily Medicine Clinic</span></button>
-        <button onclick="closeClubsMenu();window.open('it-club-hub.html', '_blank', 'noopener,noreferrer')" class="tools-item">💻 <span>ICT Club</span></button>
+        <button onclick="closeClubsMenu();openAppFrame('it-club-hub.html','ICT Club')" class="tools-item">💻 <span>ICT Club</span></button>
         <button onclick="closeClubsMenu();openDigitalHubPage('games')" class="tools-item">🎮 <span>Game Hub</span></button>
-        <button onclick="closeClubsMenu();window.open('digital-library.html', '_blank')" class="tools-item">📚 <span>SEG Digital Library</span></button>
-        <button onclick="closeClubsMenu();window.open('psychology-of-money.html', '_blank')" class="tools-item">💰 <span>Psychology of Money</span></button>
-        <button onclick="closeClubsMenu();window.open('entrepreneurship.html', '_blank')" class="tools-item">🚀 <span>Entrepreneurship</span></button>
-        <button onclick="closeClubsMenu();window.open('leadership.html', '_blank')" class="tools-item">🧭 <span>Leadership</span></button>
-        <button onclick="closeClubsMenu();window.open('economics.html', '_blank')" class="tools-item">📈 <span>Economics</span></button>
-        <button onclick="closeClubsMenu();window.open('health-education.html', '_blank')" class="tools-item">🩺 <span>Health Education</span></button>
-        <button onclick="closeClubsMenu();window.open('skills-roadmap.html', '_blank')" class="tools-item">🎯 <span>Skills Roadmap</span></button>
+        <button onclick="closeClubsMenu();openAppFrame('digital-library.html','SEG Digital Library')" class="tools-item">📚 <span>SEG Digital Library</span></button>
+        <button onclick="closeClubsMenu();openAppFrame('psychology-of-money.html','Psychology of Money')" class="tools-item">💰 <span>Psychology of Money</span></button>
+        <button onclick="closeClubsMenu();openAppFrame('entrepreneurship.html','Entrepreneurship')" class="tools-item">🚀 <span>Entrepreneurship</span></button>
+        <button onclick="closeClubsMenu();openAppFrame('leadership.html','Leadership')" class="tools-item">🧭 <span>Leadership</span></button>
+        <button onclick="closeClubsMenu();openAppFrame('economics.html','Economics')" class="tools-item">📈 <span>Economics</span></button>
+        <button onclick="closeClubsMenu();openAppFrame('health-education.html','Health Education')" class="tools-item">🩺 <span>Health Education</span></button>
+        <button onclick="closeClubsMenu();openAppFrame('skills-roadmap.html','Skills Roadmap')" class="tools-item">🎯 <span>Skills Roadmap</span></button>
         <button onclick="closeClubsMenu();openListeningLibrary()" id="listening-library-btn" class="tools-item">🎧 <span>Listening Library</span></button>
-        <button onclick="closeClubsMenu();window.open('https://chansokkh7-spec.github.io/c2epe-exam-prep/','_blank')" id="testing-center-btn" class="tools-item"><img src="testing-center-icon.png" alt="" style="height:24px;width:24px;flex:none" onerror="this.outerHTML='🎯'"> <span>Testing Center</span></button>
+        <button onclick="closeClubsMenu();openAppFrame('https://chansokkh7-spec.github.io/c2epe-exam-prep/','Testing Center')" id="testing-center-btn" class="tools-item"><img src="testing-center-icon.png" alt="" style="height:24px;width:24px;flex:none" onerror="this.outerHTML='🎯'"> <span>Testing Center</span></button>
         <button onclick="closeClubsMenu();openPracticeResults()" id="practice-results-btn" class="tools-item" style="display:none">📊 <span>Practice Results</span></button>
         <button onclick="closeClubsMenu();openDigitalHubPage('practice')" class="tools-item">🎯 <span>GEP Practice Hub</span></button>
       </div>
@@ -632,13 +632,13 @@ window.vidSrc=function(u){
         <div style="background:#f3f5fb;color:#000080;padding:7px 14px;font-weight:700;font-size:.78rem;border-top:1px solid #eee;margin:4px -6px 0;">☰ Apps &amp; Services</div>
         <button onclick="closeParentInfoMenu();openListeningLibrary()" class="tools-item">🎧 <span>Listening Library</span></button>
         <button onclick="closeParentInfoMenu();openReadingClub()" class="tools-item">📖 <span>Reading Club</span></button>
-        <button onclick="closeParentInfoMenu();window.open('digital-library.html', '_blank', 'noopener,noreferrer')" class="tools-item">📚 <span>SEG Digital Library</span></button>
-        <button onclick="closeParentInfoMenu();window.open('psychology-of-money.html', '_blank')" class="tools-item">💰 <span>Psychology of Money</span></button>
-        <button onclick="closeParentInfoMenu();window.open('entrepreneurship.html', '_blank')" class="tools-item">🚀 <span>Entrepreneurship</span></button>
-        <button onclick="closeParentInfoMenu();window.open('leadership.html', '_blank')" class="tools-item">🧭 <span>Leadership</span></button>
-        <button onclick="closeParentInfoMenu();window.open('economics.html', '_blank')" class="tools-item">📈 <span>Economics</span></button>
-        <button onclick="closeParentInfoMenu();window.open('health-education.html', '_blank')" class="tools-item">🩺 <span>Health Education</span></button>
-        <button onclick="closeParentInfoMenu();window.open('skills-roadmap.html', '_blank')" class="tools-item">🎯 <span>Skills Roadmap</span></button>
+        <button onclick="closeParentInfoMenu();openAppFrame('digital-library.html','SEG Digital Library')" class="tools-item">📚 <span>SEG Digital Library</span></button>
+        <button onclick="closeParentInfoMenu();openAppFrame('psychology-of-money.html','Psychology of Money')" class="tools-item">💰 <span>Psychology of Money</span></button>
+        <button onclick="closeParentInfoMenu();openAppFrame('entrepreneurship.html','Entrepreneurship')" class="tools-item">🚀 <span>Entrepreneurship</span></button>
+        <button onclick="closeParentInfoMenu();openAppFrame('leadership.html','Leadership')" class="tools-item">🧭 <span>Leadership</span></button>
+        <button onclick="closeParentInfoMenu();openAppFrame('economics.html','Economics')" class="tools-item">📈 <span>Economics</span></button>
+        <button onclick="closeParentInfoMenu();openAppFrame('health-education.html','Health Education')" class="tools-item">🩺 <span>Health Education</span></button>
+        <button onclick="closeParentInfoMenu();openAppFrame('skills-roadmap.html','Skills Roadmap')" class="tools-item">🎯 <span>Skills Roadmap</span></button>
         <button onclick="closeParentInfoMenu();openDigitalHubPage('games')" class="tools-item">🎮 <span>Game Hub</span></button>
         <button onclick="closeParentInfoMenu();openDigitalHubPage('practice')" class="tools-item">🎯 <span>GEP Practice Hub</span></button>
       </div>
@@ -1522,6 +1522,16 @@ window.vidSrc=function(u){
       <button onclick="closeStudentModal()" style="width:100%;padding:7px;background:none;border:none;color:#aaa;cursor:pointer;font-size:.8rem;">Cancel</button>
     </div>
   </div>
+</div>
+
+<!-- APP FRAME: every Apps & Services item opens here so there is always a Back button -->
+<div id="app-frame-page" style="display:none;position:fixed;inset:0;background:#fff;z-index:9995;">
+  <div style="background:#000080;color:#FFD700;padding:0 12px;height:56px;display:flex;align-items:center;gap:10px;box-shadow:0 2px 8px rgba(0,0,0,.3);">
+    <button onclick="closeAppFrame()" style="background:rgba(255,255,255,.18);color:#fff;border:none;padding:8px 14px;border-radius:20px;cursor:pointer;font-size:.9rem;font-weight:700;min-height:40px">← Back</button>
+    <span id="app-frame-title" style="font-weight:800;font-size:1rem;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></span>
+    <button id="app-frame-ext" onclick="appFrameExternal()" title="Open in browser" style="background:rgba(255,255,255,.12);color:#fff;border:none;padding:8px 10px;border-radius:20px;cursor:pointer;font-size:.8rem;min-height:40px">↗</button>
+  </div>
+  <iframe id="app-frame" src="about:blank" style="border:none;width:100%;height:calc(100% - 56px);display:block;background:#fff"></iframe>
 </div>
 
 <!-- ATTENDANCE PAGE -->
@@ -9734,6 +9744,19 @@ async function openDigitalHubPage(want){
     digitalHubLoaded = true;
   }
 }
+var appFrameUrl = "";
+function openAppFrame(url, title){
+  appFrameUrl = url;
+  document.getElementById("app-frame-title").textContent = title || "";
+  document.getElementById("app-frame").src = url;
+  document.getElementById("app-frame-page").style.display = "block";
+  try { setAiWidgetVisible(false); } catch(e){}
+}
+function closeAppFrame(){
+  document.getElementById("app-frame-page").style.display = "none";
+  document.getElementById("app-frame").src = "about:blank";
+}
+function appFrameExternal(){ if(appFrameUrl) window.open(appFrameUrl, "_blank", "noopener"); }
 function hubSsoCheck(again){
   try {
     var fr = document.getElementById("digital-hub-frame");
@@ -25243,6 +25266,8 @@ async function appsGate(e){
   else if(currentUser && currentUser.email && (isSchoolOwner() || isAdminEmail(String(currentUser.email).toLowerCase()))){ toggleClubsMenu({ currentTarget: btn }); return; }   // Owner and Admin open Apps & Services without an ID
   else if(currentUser && currentUser.email){ label = "staff ID"; }
   else { toggleClubsMenu({ currentTarget: btn }); return; }
+  var gateKey = expected ? "s:" + expected.trim().toUpperCase() : "t:" + String(currentUser.email).toLowerCase();
+  try { if(sessionStorage.getItem("apps_gate_ok") === gateKey){ toggleClubsMenu({ currentTarget: btn }); return; } } catch(e){}   // already typed once in this session
   var typed = prompt("Enter your " + label + " to open Apps & Services:");
   if(typed === null) return;
   typed = typed.trim().toUpperCase();
@@ -25255,6 +25280,7 @@ async function appsGate(e){
     }
   } catch(err){ ok = false; }
   if(!ok){ alert("❌ ID not recognised. Please check the ID, or ask leadership for your staff ID."); return; }
+  try { sessionStorage.setItem("apps_gate_ok", gateKey); } catch(e){}
   toggleClubsMenu({ currentTarget: btn });
 }
 

@@ -20427,7 +20427,7 @@ function sdOpenReport(){
       <button onclick="tdOpenNews()">📰 School News &amp; Posts</button>
       <h4 id="td-adm-h" style="color:#FFD700;border-left:3px solid #FFD700;border-radius:0;padding:6px 10px;margin:14px 0 2px;font-size:.8rem;">ផ្នែកគ្រប់គ្រង</h4>
       <button id="td-adm-analytics" onclick="tdGo(openAnalyticsPage)">📈 Analytics &amp; Reports</button>
-      <button id="td-adm-visits" onclick="tdGo(visitStatsOpen)" style="display:none">👁️ Visitor Stats · ចំនួនអ្នកចូល</button>
+      <button id="td-adm-visits" onclick="tdGo(visitStatsOpen)" style="display:none">👁️ Visitor Stats</button>
       <button id="td-adm-staff" onclick="tdGo(openStaffPerformance)">👥 Staff Performance</button>
       <button id="td-adm-hratt" onclick="tdGo(openStaffAttendance)">🕐 Staff Attendance</button>
       <button id="td-adm-hrleave" onclick="tdGo(openStaffLeaveApprovals)">✈️ Staff Leave Approvals</button>
@@ -25360,10 +25360,10 @@ function visitDay(offset){ var d=new Date(Date.now()+7*3600*1000-(offset||0)*864
 function visitRole(){ if(studentSession) return 'student'; if(currentUser) return 'teacher'; return 'guest'; }
 async function visitSend(){
   try{
-    if(sessionStorage.getItem('visit_sent_'+visitDay(0))) return;
+    try{ if(localStorage.getItem('visit_sent_'+visitDay(0))) return; }catch(e){} if(sessionStorage.getItem('visit_sent_'+visitDay(0))) return;
     if(!window._fb) return;
     if(currentUser && (isSchoolOwner() || isAdminEmail(currentUser.email))) return; // do not count the school's own admins
-    sessionStorage.setItem('visit_sent_'+visitDay(0),'1');
+    sessionStorage.setItem('visit_sent_'+visitDay(0),'1'); try{ localStorage.setItem('visit_sent_'+visitDay(0),'1'); }catch(e){}
     var role=visitRole(), day=visitDay(0), fb=window._fb;
     var vid=localStorage.getItem('visit_vid');
     if(!vid){ vid='v'+Date.now().toString(36)+Math.random().toString(36).slice(2,12); localStorage.setItem('visit_vid',vid); }
@@ -25388,25 +25388,25 @@ function visitInsights(rows){
   var best=rows.slice().sort(function(a,b){return b.uniq-a.uniq})[0], active=rows.filter(function(x){return x.views>0}).length;
   var st=visitSum(rows,30,'student'), te=visitSum(rows,30,'teacher'), gu=visitSum(rows,30,'guest'), tot=st+te+gu||1;
   var L=[];
-  if(!v30){ L.push("មិនទាន់មានទិន្នន័យទេ។ ការរាប់ចាប់ផ្តើមពីថ្ងៃដែលដាក់កូដ ហើយមិនរាប់ Owner/Admin ទេ។ · No data yet. Counting starts the day the code is installed; Owner/Admin visits are not counted."); return L; }
-  L.push("ក្នុង ៣០ ថ្ងៃ មានអ្នកចូលមិនដូចគ្នា "+t30+" និងបើកទំព័រ "+v30+" ដង (មធ្យម "+(t30/Math.max(active,1)).toFixed(1)+" អ្នក/ថ្ងៃ ក្នុង "+active+" ថ្ងៃដែលមានទិន្នន័យ)។ · In 30 days: "+t30+" unique visitors, "+v30+" views.");
-  if(p7>0){ var ch=Math.round((t7-p7)*100/p7); L.push("៧ ថ្ងៃចុងក្រោយ "+t7+" អ្នក ធៀប ៧ ថ្ងៃមុន "+p7+" អ្នក ("+(ch>=0?"+":"")+ch+"%)។ · Last 7 days vs the 7 before: "+(ch>=0?"+":"")+ch+"%."); }
-  else if(t7>0) L.push("៧ ថ្ងៃចុងក្រោយ "+t7+" អ្នក (មិនទាន់មានទិន្នន័យ ៧ ថ្ងៃមុនសម្រាប់ប្រៀបធៀប)។ · Last 7 days: "+t7+" (no earlier week to compare).");
-  if(best&&best.uniq>0) L.push("ថ្ងៃដែលមានអ្នកចូលច្រើនជាងគេ៖ "+best.day+" ("+best.uniq+" អ្នក)។ · Busiest day: "+best.day+" ("+best.uniq+").");
-  L.push("តាមប្រភេទ (views ៣០ ថ្ងៃ)៖ សិស្ស/គ្រួសារ "+Math.round(st*100/tot)+"% · គ្រូ "+Math.round(te*100/tot)+"% · ភ្ញៀវ "+Math.round(gu*100/tot)+"%។ · By type: students/families "+Math.round(st*100/tot)+"%, staff "+Math.round(te*100/tot)+"%, guests "+Math.round(gu*100/tot)+"%.");
-  L.push("កំណត់ចំណាំ៖ រាប់តាម browser មិនមែនតាមមនុស្ស។ · Counted by browser, not by person.");
+  if(!v30){ L.push("No data yet. Counting starts the day the code is installed; Owner/Admin visits are not counted."); return L; }
+  L.push("In 30 days: "+t30+" unique visitors, "+v30+" views (average "+(t30/Math.max(active,1)).toFixed(1)+" visitors/day over "+active+" days with data).");
+  if(p7>0){ var ch=Math.round((t7-p7)*100/p7); L.push("Last 7 days: "+t7+" visitors vs "+p7+" in the 7 days before ("+(ch>=0?"+":"")+ch+"%)."); }
+  else if(t7>0) L.push("Last 7 days: "+t7+" visitors (no earlier week to compare).");
+  if(best&&best.uniq>0) L.push("Busiest day: "+best.day+" ("+best.uniq+" visitors).");
+  L.push("By type (30-day views): students/families "+Math.round(st*100/tot)+"%, staff "+Math.round(te*100/tot)+"%, guests "+Math.round(gu*100/tot)+"%.");
+  L.push("Each browser is counted once per day. Counted by browser, not by person.");
   return L;
 }
 function visitHtml(rows){
   var sum=function(n,k){return visitSum(rows,n,k)};
   var card=function(l,u,v){return "<div class='vs-c' style='flex:1;min-width:110px;background:#f3f6fb;border-radius:12px;padding:10px;text-align:center'><div style='font-size:.8rem;color:#556'>"+l+"</div><div style='font-size:1.6rem;font-weight:700;color:#0b1a3b'>"+u+"</div><div style='font-size:.75rem;color:#778'>"+v+" views</div></div>"};
-  return "<p style='font-size:.85rem;color:#556;margin:0 0 8px'>អ្នកចូលមិនដូចគ្នា (unique) · ចំនួនបើក (views)។ រាប់តាម browser មិនមែនតាមមនុស្ស។ · Unique visitors = different browsers; views = page opens. Counted by browser, not by person.</p>"
-   +"<div style='display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px'>"+card("ថ្ងៃនេះ Today",rows[0].uniq,rows[0].views)+card("ម្សិលមិញ Yesterday",rows[1].uniq,rows[1].views)+card("៧ ថ្ងៃ 7 days",sum(7,'uniq'),sum(7,'views'))+card("៣០ ថ្ងៃ 30 days",sum(30,'uniq'),sum(30,'views'))+"</div>"
-   +"<b>📈 អ្នកចូលមិនដូចគ្នាតាមថ្ងៃ · Unique visitors per day (30 days)</b><div class='vs-ch' style='margin:4px 0 12px'>"+visitChart(rows,'uniq','#1b3a82','Unique visitors per day')+"</div>"
-   +"<b>👁️ ចំនួនបើកទំព័រតាមថ្ងៃ · Views per day (30 days)</b><div class='vs-ch' style='margin:4px 0 12px'>"+visitChart(rows,'views','#c9a227','Views per day')+"</div>"
-   +"<b>🧭 ការវិភាគ · Analysis (C2-EPE)</b><ul style='margin:6px 0 12px 18px;padding:0;line-height:1.6;font-size:.86rem'>"+visitInsights(rows).map(function(x){return "<li>"+x+"</li>"}).join("")+"</ul>"
-   +"<b>ថ្ងៃនេះ តាមប្រភេទ · Today by type</b><p style='margin:4px 0 8px'>🎒 សិស្ស/ក្រុមគ្រួសារ Students: <b>"+rows[0].student+"</b> &nbsp; 👩‍🏫 គ្រូ Staff: <b>"+rows[0].teacher+"</b> &nbsp; 🙋 ភ្ញៀវ Guests: <b>"+rows[0].guest+"</b></p>"
-   +"<p style='font-size:.75rem;color:#778;margin-top:6px'>ចាប់ផ្តើមរាប់ពីថ្ងៃដែលដាក់កូដនេះ។ Owner/Admin មិនត្រូវបានរាប់ទេ។ · Counting starts the day the code was installed. Owner/Admin visits are not counted.</p>";
+  return "<p style='font-size:.85rem;color:#556;margin:0 0 8px'>Unique visitors = different browsers; views = page opens. Each browser is counted once per day.</p>"
+   +"<div style='display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px'>"+card("Today",rows[0].uniq,rows[0].views)+card("Yesterday",rows[1].uniq,rows[1].views)+card("7 days",sum(7,'uniq'),sum(7,'views'))+card("30 days",sum(30,'uniq'),sum(30,'views'))+"</div>"
+   +"<b>📈 Unique visitors per day (30 days)</b><div class='vs-ch' style='margin:4px 0 12px'>"+visitChart(rows,'uniq','#1b3a82','Unique visitors per day')+"</div>"
+   +"<b>👁️ Views per day (30 days)</b><div class='vs-ch' style='margin:4px 0 12px'>"+visitChart(rows,'views','#c9a227','Views per day')+"</div>"
+   +"<b>🧭 Analysis (C2-EPE)</b><ul style='margin:6px 0 12px 18px;padding:0;line-height:1.6;font-size:.86rem'>"+visitInsights(rows).map(function(x){return "<li>"+x+"</li>"}).join("")+"</ul>"
+   +"<b>Today by type</b><p style='margin:4px 0 8px'>🎒 Students/families: <b>"+rows[0].student+"</b> &nbsp; 👩‍🏫 Staff: <b>"+rows[0].teacher+"</b> &nbsp; 🙋 Guests: <b>"+rows[0].guest+"</b></p>"
+   +"<p style='font-size:.78rem;color:#778'>Counting starts the day the code was installed. Owner/Admin visits are not counted.</p>";
 }
 function visitPrint(){
   if(!VS){ alert("Open the stats first."); return; }
@@ -25421,14 +25421,14 @@ function visitPrint(){
    +".ft{position:fixed;left:0;right:0;bottom:0;text-align:center;font-size:9.5px;color:#777;border-top:1px solid #e3e7f0;padding-top:4px;background:#fff}.vs-c{border:1px solid #dfe3ee}"
    +"</style></head><body><div class='ft'>C2-EPE Digital Academy · Visitor Statistics · Confidential — for school leadership only</div>"
    +"<div class='hd'><img src='logo.png' onerror=\"this.style.display='none'\"><div class='n'><b>C2-EPE DIGITAL ACADEMY</b><div>Phnom Penh, Cambodia</div></div><div class='c'>Date: "+today+"<br>Period: last 30 days</div></div>"
-   +"<h1>របាយការណ៍ស្ថិតិអ្នកចូល · Visitor Statistics Report</h1><div class='rs'>PREPARED BY C2-EPE</div>"
-   +visitHtml(VS)+"<b>តារាង ១៤ ថ្ងៃចុងក្រោយ · Last 14 days</b><table><tr><th>Date</th><th>Unique</th><th>Views</th><th>Students</th><th>Staff</th><th>Guests</th></tr>"+rowsT+"</table>"
+   +"Visitor Statistics Report</h1><div class='rs'>PREPARED BY C2-EPE</div>"
+   +visitHtml(VS)+"Last 14 days</b><table><tr><th>Date</th><th>Unique</th><th>Views</th><th>Students</th><th>Staff</th><th>Guests</th></tr>"+rowsT+"</table>"
    +"<script>window.onload=function(){setTimeout(function(){window.print()},700)}<\/script></body></html>");
   w.document.close();
 }
 async function visitStatsOpen(){
   if(!currentUser || !(isSchoolOwner() || isAdminEmail(currentUser.email))){ alert("Only Owner and Admin can view this."); return; }
-  c2pForm("👁️ Visitor Stats · ចំនួនអ្នកចូល", "<div id='vs-body'>Loading…</div>");
+  c2pForm("👁️ Visitor Stats", "<div id='vs-body'>Loading…</div>");
   try{ document.querySelector("#c2p-form .box").classList.add("wide"); }catch(e){}
   try{
     var fb=window._fb, fs=await import("https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js"), rows=[];

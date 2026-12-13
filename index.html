@@ -8045,7 +8045,7 @@ function spAddAdminDashButton(){
   btn.id = "sp-entry";
   btn.onclick = openStaffPerformance;
   btn.style.cssText = "display:flex;align-items:center;gap:12px;width:100%;max-width:820px;margin:14px auto 0;background:linear-gradient(135deg,#0b1a3b,#1b3570);color:#fff;border:0;border-radius:14px;padding:14px 18px;cursor:pointer;font-family:inherit;text-align:left;box-sizing:border-box";
-  btn.innerHTML = "<span style='font-size:1.6rem'>👥</span><span style='flex:1'><b style='color:#d6aa4c'>Staff Performance</b><br><span style='font-size:.78rem;color:#cfd6ea'>Charts, strengths and gaps for every teacher, leader and staff member · classroom observations · AI review</span></span><b style='color:#d6aa4c'>Open ›</b>";
+  btn.innerHTML = "<span style='font-size:1.6rem'>👥</span><span style='flex:1'><b style='color:#d6aa4c'>Staff Performance</b><br><span style='font-size:.78rem;color:#cfd6ea'>Charts, strengths and gaps for every teacher, leader and staff member · classroom observations · C2-EPE review</span></span><b style='color:#d6aa4c'>Open ›</b>";
   if(host && host.parentNode) host.parentNode.insertBefore(btn, host);
   else { var dash = document.getElementById("admin-dashboard"); var bar = dash.firstElementChild; bar.parentNode.insertBefore(btn, bar.nextSibling); }
 }
@@ -9271,7 +9271,7 @@ function idcRenderRenewals(){
 //      (offline, blocked, model host down) we do NOT treat that as "safe" —
 //      the post still goes to step 3 instead of skipping moderation.
 //   3. Every post — AI-checked or not — waits for a teacher/admin to approve
-//      it before it appears in the Student Corner. AI alone never has the
+//      it before it appears in the Student Corner. C2-EPE's automatic check alone never has the
 //      final say on content involving children.
 
 // ── Layer 1: text screening ──────────────────
@@ -9308,7 +9308,7 @@ async function ensureNsfwModel(){
     nsfwModel = loaded;
     return nsfwModel;
   } catch(e){
-    console.warn("NSFW screening model could not be loaded — post will publish without an AI check:", e);
+    console.warn("NSFW screening model could not be loaded — post will publish without a C2-EPE check:", e);
     return null;
   }
 }
@@ -19278,7 +19278,7 @@ async function aiqAsk(prompt){
   try { res = await fetch(AIQ_URL, { method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({prompt:prompt}), signal:ctrl.signal }); }
   finally { clearTimeout(t); }
   var data = await res.json().catch(function(){ return null; });
-  if(!res.ok || !data || typeof data.text !== "string") throw new Error((data && data.error) === "origin_not_allowed" ? "The AI service does not allow this website yet (add it to ALLOWED_ORIGINS in the Worker)." : "The AI service did not answer ("+((data&&data.error)||res.status)+").");
+  if(!res.ok || !data || typeof data.text !== "string") throw new Error((data && data.error) === "origin_not_allowed" ? "The C2-EPE service does not allow this website yet (add it to ALLOWED_ORIGINS in the Worker)." : "The C2-EPE service did not answer ("+((data&&data.error)||res.status)+").");
   var txt = data.text.replace(/```(?:json)?/gi,"").trim(), a = txt.indexOf("{"), b = txt.lastIndexOf("}");
   return JSON.parse(txt.slice(a, b+1));
 }
@@ -20646,7 +20646,7 @@ async function tdRefresh(){
   box.innerHTML =
     "<div class='td-card' id='td-ann-card'><div style='display:flex;justify-content:space-between;align-items:center;margin-bottom:10px'><h3>📢 Announcements</h3><button class='td-ghost' onclick='tdGo(openAnnouncePage)'>View all</button></div>"+annHTML+"</div>"
     + admHTML
-    + ((typeof anCan === 'function' && anCan()) ? "<button onclick='tdGo(openAnalyticsPage)' style='width:100%;display:flex;align-items:center;gap:12px;background:linear-gradient(135deg,#0b1a3b,#1b3570);color:#fff;border:0;border-radius:16px;padding:14px 18px;margin-bottom:16px;cursor:pointer;font-family:inherit;text-align:left'><span style='font-size:1.6rem'>📈</span><span style='flex:1'><b style='color:#d6aa4c;font-size:.95rem'>Analytics &amp; Reports</b><br><span style='font-size:.78rem;color:#cfd6ea'>Growth · why students leave · weakest skills · attendance · parent concerns · AI analysis</span></span><span style='color:#d6aa4c;font-weight:800'>Open ›</span></button>" : "")
+    + ((typeof anCan === 'function' && anCan()) ? "<button onclick='tdGo(openAnalyticsPage)' style='width:100%;display:flex;align-items:center;gap:12px;background:linear-gradient(135deg,#0b1a3b,#1b3570);color:#fff;border:0;border-radius:16px;padding:14px 18px;margin-bottom:16px;cursor:pointer;font-family:inherit;text-align:left'><span style='font-size:1.6rem'>📈</span><span style='flex:1'><b style='color:#d6aa4c;font-size:.95rem'>Analytics &amp; Reports</b><br><span style='font-size:.78rem;color:#cfd6ea'>Growth · why students leave · weakest skills · attendance · parent concerns · C2-EPE analysis</span></span><span style='color:#d6aa4c;font-weight:800'>Open ›</span></button>" : "")
     + "<div class='td-kpis'>"
     + "<button class='td-kpi' onclick='tdGo(openStudentPage)'><div class='ic' style='background:#e8f0ff'>👥</div><b>"+students.length+"</b><span>Total Students</span><small style='color:#1f9d6b'>"+(newThisMonth?"▲ "+newThisMonth+" this month":"&nbsp;")+"</small></button>"
     + "<button class='td-kpi' onclick='tdGo(openReportPage)'><div class='ic' style='background:#fdf2dc'>🏅</div><b>"+passed+"</b><span>Passed (60% or more)</span><small style='color:#8a93a8'>of "+scored.length+" report cards</small></button>"
@@ -22021,7 +22021,7 @@ async function tdEnhance(run){
 #an-page .an-btn{background:#000080;color:#FFD700;border:0;border-radius:8px;padding:8px 14px;font-weight:700;cursor:pointer;font-size:.8rem;font-family:inherit}
 #an-page .an-chip{display:inline-block;padding:3px 9px;border-radius:999px;font-size:.7rem;font-weight:700;margin:2px 3px 2px 0}
 #an-page .an-quote{font-size:.76rem;color:#555;background:#f7f8fb;border-left:3px solid #c5cae9;padding:5px 8px;margin:4px 0;border-radius:0 6px 6px 0}
-#an-ai{white-space:pre-wrap;line-height:1.65;font-size:.86rem}
+#an-ai{line-height:1.65;font-size:.86rem}#an-page .an-h3{font-size:.95rem;color:#0b1a3b;margin:14px 0 4px;border-bottom:1px solid #e3e7f0;padding-bottom:3px}#an-page .an-p{white-space:pre-wrap}#an-page .an-ol{margin:4px 0 6px 20px;padding:0}#an-page .an-ol li{margin:4px 0}
 @media (max-width:860px){#an-page .an-two{grid-template-columns:1fr}#an-page .an-bar{grid-template-columns:110px 1fr 46px}}
 </style>
 <div id="an-page">
@@ -22177,8 +22177,8 @@ function anRender(){
        : "<div class='an-sub'>No parent messages in this period.</div>")
     + "</div>"
     // AI report
-    + "<div class='an-card' id='an-report'><h2>🤖 In-depth analysis report</h2><div class='an-sub'>The AI reads the numbers above (no student names are sent) and writes the causes and what to do next.</div>"
-    + "<div style='display:flex;gap:8px;flex-wrap:wrap'><button class='an-btn' id='an-ai-btn' onclick='anWriteReport()'>✍️ Write the analysis</button><button class='an-btn' style='background:#fff;color:#000080;border:1.5px solid #c5cae9' onclick='window.print()'>🖨️ Print this report</button></div>"
+    + "<div class='an-card' id='an-report'><h2>📝 In-depth analysis report · C2-EPE</h2><div class='an-sub'>C2-EPE reads the numbers above (no student names are sent) and writes the causes and what to do next.</div>"
+    + "<div style='display:flex;gap:8px;flex-wrap:wrap'><button class='an-btn' id='an-ai-btn' onclick='anWriteReport()'>✍️ Write the analysis</button><button class='an-btn' style='background:#fff;color:#000080;border:1.5px solid #c5cae9' onclick='anPrint()'>🖨️ Print A4 report</button></div>"
     + "<div id='an-ai' style='margin-top:12px'></div></div>";
 }
 async function anRecordLeaving(){
@@ -22191,6 +22191,61 @@ async function anRecordLeaving(){
     AN.students.forEach(function(s){ if(s.id===id) Object.assign(s, data); });
     anRender();
   } catch(e){ m.style.color="#c62828"; m.textContent = "❌ "+(e.message||e); }
+}
+
+// ----- C2-EPE analysis text: turn the service answer (JSON or plain text) into tidy sections -----
+var AN_SECTIONS = [["summary","Summary · សេចក្តីសង្ខេប"],["growth_and_retention","Growth & retention · កំណើន និងការរក្សាសិស្ស"],["learning","Learning · ការសិក្សា"],["attendance","Attendance · វត្តមាន"],["parent_concerns","Parent concerns · ក្តីបារម្ភរបស់មាតាបិតា"],["action_plan","Action plan · ផែនការអនុវត្ត"]];
+function anParseReport(t){
+  t = String(t||"").trim().replace(/^```(?:json)?/i,"").replace(/```$/,"").trim();
+  var a = t.indexOf("{"), b = t.lastIndexOf("}");
+  if(a>=0 && b>a){ try { var o = JSON.parse(t.slice(a,b+1)); if(o && typeof o === "object") return o; } catch(e){} }
+  var keys = AN_SECTIONS.map(function(x){ return x[0]; }), out = {}, found = 0;
+  keys.forEach(function(k, i){
+    var m = t.match(new RegExp('"'+k+'"\\s*:\\s*(\\[[\\s\\S]*?\\]|"[\\s\\S]*?")\\s*(?:,\\s*"(?:'+keys.join("|")+')"|\\}|$)'));
+    if(m){ try { out[k] = JSON.parse(m[1]); found++; } catch(e){ out[k] = m[1].replace(/^["\[]|["\]]$/g,""); found++; } }
+  });
+  return found ? out : { text: t };
+}
+function anReportHtml(r){
+  var h = "";
+  if(r.text){ h += "<div class='an-p'>"+escapeHtml(r.text).replace(/\n/g,"<br>")+"</div>"; }
+  else AN_SECTIONS.forEach(function(sx){
+    var v = r[sx[0]]; if(!v || (Array.isArray(v) && !v.length)) return;
+    h += "<h3 class='an-h3'>"+sx[1]+"</h3>";
+    if(Array.isArray(v)) h += "<ol class='an-ol'>"+v.map(function(x){ return "<li>"+escapeHtml(String(x).replace(/^\s*\d+[.)]\s*/,""))+"</li>"; }).join("")+"</ol>";
+    else h += "<div class='an-p'>"+escapeHtml(String(v))+"</div>";
+  });
+  return h + "<div class='an-sub' style='margin-top:10px'>Prepared by C2-EPE from the school's records on "+(AN.reportAt||new Date()).toLocaleDateString("en-GB")+". Please check before sharing.</div>";
+}
+function anPrint(){
+  if(!AN || !AN.stats){ alert("Open the report first."); return; }
+  var w = window.open("", "_blank"); if(!w){ alert("Please allow pop-ups to print."); return; }
+  var css = ""; Array.prototype.forEach.call(document.querySelectorAll("style"), function(st){ if(st.textContent.indexOf("#an-page .an-wrap")>=0) css = st.textContent; });
+  css = css.replace(/#an-page/g, "#rp");
+  var box = document.getElementById("an-body").cloneNode(true);
+  Array.prototype.forEach.call(box.querySelectorAll("button,details,select,input,textarea,#an-report,script"), function(n){ n.remove(); });
+  var range = document.getElementById("an-range"), rl = range ? range.options[range.selectedIndex].text : "";
+  var today = new Date().toLocaleDateString("en-GB",{day:"2-digit",month:"long",year:"numeric"});
+  var ai = AN.report ? "<div class='an-card an-newpage'><h2>📝 In-depth analysis · ការវិភាគស៊ីជម្រៅ</h2>"+anReportHtml(AN.report)+"</div>" : "";
+  var base = location.href.replace(/[^\/]*$/, "");
+  w.document.write("<!DOCTYPE html><html><head><meta charset='utf-8'><base href='"+base+"'><title>C2-EPE Analytics Report</title>"
+   + "<link href='https://fonts.googleapis.com/css2?family=Noto+Sans+Khmer:wght@400;700&display=swap' rel='stylesheet'><style>"+css
+   + "#rp{display:block!important;position:static!important;inset:auto!important;overflow:visible!important;background:none!important;z-index:auto!important}@page{size:A4 portrait;margin:14mm 12mm 16mm}*{-webkit-print-color-adjust:exact;print-color-adjust:exact;box-sizing:border-box}"
+   + "body{margin:0;background:#fff;font-family:'Noto Sans Khmer',Arial,sans-serif;color:#1a1f36;font-size:11.5px}"
+   + "#rp .an-wrap{max-width:none;padding:0}#rp .an-card{box-shadow:none;border:1px solid #dfe3ee;border-radius:8px;padding:10px 12px;margin-bottom:10px;break-inside:avoid;page-break-inside:avoid}"
+   + "#rp .an-newpage{break-before:page;page-break-before:always;break-inside:auto;page-break-inside:auto}"
+   + "#rp .an-kpis{grid-template-columns:repeat(3,1fr)}#rp .an-two{grid-template-columns:1fr 1fr}"
+   + "#rp h2{font-size:13px;color:#0b1a3b;border-left:4px solid #c9a227;padding-left:7px;margin:0 0 4px}"
+   + ".an-h3{font-size:12px;color:#0b1a3b;margin:10px 0 3px;border-bottom:1px solid #e3e7f0;padding-bottom:2px}.an-p{line-height:1.6;text-align:justify;font-size:11.5px}.an-ol{margin:2px 0 4px 18px;padding:0;line-height:1.55}.an-ol li{margin:2px 0}"
+   + ".hd{display:flex;align-items:center;gap:12px;border-bottom:3px solid #c9a227;padding-bottom:8px;margin-bottom:10px}.hd img{height:58px}.hd .n{flex:1}.hd .n b{font-size:17px;color:#0b1a3b;letter-spacing:1px}.hd .n div{font-size:10.5px;color:#556}.hd .c{text-align:right;font-size:10.5px;color:#556}"
+   + "h1.rt{text-align:center;color:#0b1a3b;font-size:16px;margin:6px 0 2px}.rs{text-align:center;color:#b8892b;font-size:11px;letter-spacing:1px;margin-bottom:10px}"
+   + ".ft{position:fixed;left:0;right:0;bottom:0;text-align:center;font-size:9.5px;color:#777;border-top:1px solid #e3e7f0;padding-top:4px;background:#fff}"
+   + "</style></head><body><div class='ft'>C2-EPE Digital Academy · Analytics &amp; Reports · Confidential — for school leadership only</div>"
+   + "<div class='hd'><img src='logo.png' onerror=\"this.style.display='none'\"><div class='n'><b>C2-EPE DIGITAL ACADEMY</b><div>Phnom Penh, Cambodia</div></div><div class='c'>Date: "+today+"<br>Period: "+escapeHtml(rl)+"</div></div>"
+   + "<h1 class='rt'>របាយការណ៍វិភាគសាលា · School Analytics Report</h1><div class='rs'>PREPARED BY C2-EPE</div>"
+   + "<div id='rp'>"+box.outerHTML.replace(/id=\"an-body\"/,"")+ai+"</div>"
+   + "<script>window.onload=function(){setTimeout(function(){window.print()},700)}<\/script></body></html>");
+  w.document.close();
 }
 async function anWriteReport(){
   var x = AN.stats, box = document.getElementById("an-ai"), btn = document.getElementById("an-ai-btn");
@@ -22213,9 +22268,10 @@ async function anWriteReport(){
   try {
     var res = await fetch(AIQ_URL, { method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({prompt:prompt}) });
     var data = await res.json().catch(function(){ return null; });
-    if(!res.ok || !data || typeof data.text !== "string") throw new Error((data && data.error) === "origin_not_allowed" ? "The AI service does not allow this website yet (ALLOWED_ORIGINS in the Worker)." : "The AI service did not answer.");
-    box.textContent = data.text.trim() + "\n\n— Written by AI from the school's figures on " + new Date().toLocaleDateString("en-GB") + ". Please check it before sharing.";
-  } catch(e){ box.textContent = "❌ " + (e.message||e) + "\n\nThe charts above still show all the figures."; }
+    if(!res.ok || !data || typeof data.text !== "string") throw new Error((data && data.error) === "origin_not_allowed" ? "The C2-EPE analysis service does not allow this website yet (ALLOWED_ORIGINS in the Worker)." : "The C2-EPE analysis service did not answer.");
+    AN.report = anParseReport(data.text); AN.reportAt = new Date();
+    box.style.whiteSpace = "normal"; box.innerHTML = anReportHtml(AN.report);
+  } catch(e){ box.style.whiteSpace = "pre-wrap"; box.textContent = "❌ " + (e.message||e) + "\n\nThe charts above still show all the figures."; }
   finally { btn.disabled = false; }
 }
 </script>
@@ -22464,7 +22520,7 @@ function spRender(){
         + "<td>"+m.goods.map(function(g){ return "<span class='sp-good'>✓ "+escapeHtml(g)+"</span>"; }).join("")+m.gaps.map(function(g){ return "<span class='sp-gap"+(g[1]?" bad":"")+"'>"+(g[1]?"⛔ ":"⚠️ ")+escapeHtml(g[0])+"</span>"; }).join("")+"</td>"
         + "<td>"+(m.classes.length?"<button class='sp-btn ghost' onclick='spObserve("+i+")'>📝 Observe</button>":"")+"</td></tr>"; }).join("")
     + "</table></div></div>"
-    + "<div class='sp-card' id='sp-report'><h2>🤖 Staff review written by AI</h2><div class='sp-sub'>Strengths, gaps and a coaching plan for each person, from the figures above. Staff names are sent to the AI service; student names are not.</div>"
+    + "<div class='sp-card' id='sp-report'><h2>🤖 Staff review written by C2-EPE</h2><div class='sp-sub'>Strengths, gaps and a coaching plan for each person, from the figures above. Staff names are sent to the C2-EPE analysis service; student names are not.</div>"
     + "<div style='display:flex;gap:8px;flex-wrap:wrap'><button class='sp-btn' id='sp-ai-btn' onclick='spWriteReview()'>✍️ Write the review</button><button class='sp-btn ghost' onclick='window.print()'>🖨️ Print</button></div><div id='sp-ai' style='margin-top:12px'></div></div>";
 }
 function spObserve(i){
@@ -22506,8 +22562,8 @@ async function spWriteReview(){
   try {
     var res = await fetch(AIQ_URL, { method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({prompt:prompt}) });
     var data = await res.json().catch(function(){ return null; });
-    if(!res.ok || !data || typeof data.text !== "string") throw new Error("The AI service did not answer.");
-    box.textContent = data.text.trim() + "\n\n— Written by AI on " + new Date().toLocaleDateString("en-GB") + " from the Portal's records. Discuss it with each person before acting on it.";
+    if(!res.ok || !data || typeof data.text !== "string") throw new Error("The C2-EPE service did not answer.");
+    box.textContent = data.text.trim() + "\n\n— Written by C2-EPE on " + new Date().toLocaleDateString("en-GB") + " from the Portal's records. Discuss it with each person before acting on it.";
   } catch(e){ box.textContent = "❌ " + (e.message||e); }
   finally { btn.disabled = false; }
 }

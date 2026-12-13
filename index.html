@@ -25400,7 +25400,7 @@ function visitInsights(rows){
 function visitHtml(rows){
   var sum=function(n,k){return visitSum(rows,n,k)};
   var card=function(l,u,v){return "<div class='vs-c' style='flex:1;min-width:110px;background:#f3f6fb;border-radius:12px;padding:10px;text-align:center'><div style='font-size:.8rem;color:#556'>"+l+"</div><div style='font-size:1.6rem;font-weight:700;color:#0b1a3b'>"+u+"</div><div style='font-size:.75rem;color:#778'>"+v+" views</div></div>"};
-  return "<p style='font-size:.85rem;color:#556;margin:0 0 8px'>អ្នកចូលមិនដូចគ្នា (unique) · ចំនួនបើក (views)។ Counted by browser, not person.</p>"
+  return "<p style='font-size:.85rem;color:#556;margin:0 0 8px'>អ្នកចូលមិនដូចគ្នា (unique) · ចំនួនបើក (views)។ រាប់តាម browser មិនមែនតាមមនុស្ស។ · Unique visitors = different browsers; views = page opens. Counted by browser, not by person.</p>"
    +"<div style='display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px'>"+card("ថ្ងៃនេះ Today",rows[0].uniq,rows[0].views)+card("ម្សិលមិញ Yesterday",rows[1].uniq,rows[1].views)+card("៧ ថ្ងៃ 7 days",sum(7,'uniq'),sum(7,'views'))+card("៣០ ថ្ងៃ 30 days",sum(30,'uniq'),sum(30,'views'))+"</div>"
    +"<b>📈 អ្នកចូលមិនដូចគ្នាតាមថ្ងៃ · Unique visitors per day (30 days)</b><div class='vs-ch' style='margin:4px 0 12px'>"+visitChart(rows,'uniq','#1b3a82','Unique visitors per day')+"</div>"
    +"<b>👁️ ចំនួនបើកទំព័រតាមថ្ងៃ · Views per day (30 days)</b><div class='vs-ch' style='margin:4px 0 12px'>"+visitChart(rows,'views','#c9a227','Views per day')+"</div>"

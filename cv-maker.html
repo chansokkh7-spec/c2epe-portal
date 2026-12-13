@@ -421,9 +421,25 @@ async function mockSend(){var sm=await smp(),st=document.getElementById("mkt"),a
   MK.log.push({q:MK.q,a:a,r:{score:Math.max(1,Math.min(10,Math.round(Number(r.score)||1))),good:String(r.good||""),improve:String(r.improve||""),better:String(r.better||"")}});MK.q=""}catch(e){st.textContent=t().m_nc;b.disabled=false;return}
  b.disabled=false;st.textContent="";document.getElementById("mans").value="";mockShow()}
 function reviewUi(){document.getElementById("form").innerHTML="<h2>"+t().rv+'</h2><p class="note" style="margin:0 0 4px">'+L("C2-EPE ពិនិត្យ CV របស់អ្នកដូចអ្នកជ្រើសរើសបុគ្គលិក ហើយផ្តល់ពិន្ទុ និងអនុសាសន៍ជាក់លាក់។","C2-EPE reviews your CV like a recruiter and gives a score and concrete fixes.")+'</p><div><button class="on" id="rvb" onclick="reviewGo()">'+L("ពិនិត្យ CV របស់ខ្ញុំ","Review my CV")+'</button></div><p class="note" id="rvt"></p>';reviewShow()}
-function reviewShow(){if(!RV){bx('<p class="note">'+L("ចុចប៊ូតុងដើម្បីពិនិត្យ CV។","Press the button to review your CV.")+"</p>");return}
+function cvMissing(){var m=[],ok=function(v){return String(v||"").trim().length>0},x=t();
+ if(!ok(S.name))m.push(["name",x.name]);if(!ok(S.job))m.push(["job",x.job]);if(!ok(S.email))m.push(["email",x.email]);if(!ok(S.phone))m.push(["phone",x.phone]);
+ if(!ok(S.summary))m.push(["summary",x.sum]);
+ if(!(S.exp||[]).some(function(e){return ok(e.role)&&ok(e.org)}))m.push(["exp",x.exp]);
+ if(!(S.edu||[]).some(function(e){return ok(e.school)}))m.push(["edu",x.edu]);
+ if(!ok(S.skills))m.push(["skills",x.skills]);if(!ok(S.langs))m.push(["langs",x.langs]);
+ return m}
+function goFill(k){var lab=t()[k==="summary"?"sum":k];S.mode="cv";save();ui();
+ setTimeout(function(){var f=document.getElementById("form"),n=null,all=f.querySelectorAll("label,h2");
+  for(var i=0;i<all.length;i++){if(all[i].textContent.trim()===String(lab).trim()){n=all[i];break}}
+  if(!n)return;n.scrollIntoView({behavior:"smooth",block:"start"});
+  var inpt=(n.tagName=="LABEL")?(n.querySelector("input,textarea")||n.nextElementSibling):f.querySelector("input,textarea");
+  var box=(n.tagName=="LABEL")?n:null;if(box){box.style.outline="2px solid #ffd24a";box.style.outlineOffset="3px";setTimeout(function(){box.style.outline=""},3500)}
+  try{if(inpt&&inpt.focus)inpt.focus({preventScroll:true})}catch(e){}},250)}
+function missHtml(){var m=cvMissing();if(!m.length)return '<div class="q" style="padding:10px;margin-bottom:10px"><b>✅ '+L("CV របស់អ្នកមានចំណុចសំខាន់គ្រប់គ្រាន់","Your CV has all the key sections")+"</b></div>";
+ return '<div class="q" style="padding:10px;margin-bottom:10px;border:1px solid #ffd24a"><p style="margin:0 0 6px"><b>⚠️ '+L("ចំណុចដែលនៅខ្វះ ("+m.length+")","Missing items ("+m.length+")")+'</b></p><p class="note" style="margin:0 0 8px">'+L("ចុចប៊ូតុង «បំពេញ» ដើម្បីទៅកន្លែងនោះ ហើយវាយបញ្ចូល។ ពេលរួច ត្រឡប់មកចុច «ពិនិត្យ CV» ម្តងទៀត។","Tap Fill to jump to that field and type it in. When done, come back and press Review again.")+"</p>"+m.map(function(a){return '<div style="display:flex;align-items:center;gap:8px;margin:6px 0"><span style="flex:1">• '+esc(a[1])+'</span><button class="sm" onclick="goFill(\''+a[0]+'\')">'+L("បំពេញ →","Fill →")+"</button></div>"}).join("")+"</div>"}
+function reviewShow(){if(!RV){bx(missHtml()+'<p class="note">'+L("ចុចប៊ូតុងដើម្បីពិនិត្យ CV។","Press the button to review your CV.")+"</p>");return}
  var li=function(a){return "<ul>"+a.map(function(k){return "<li>"+esc(k)+"</li>"}).join("")+"</ul>"};
- bx('<details class="q" open><summary>'+L("ពិន្ទុ","Score")+": "+esc(RV.score)+"/100</summary><p><b>"+L("ចំណុចខ្លាំង","Strengths")+"</b></p>"+li(RV.strengths)+"<p><b>"+L("ត្រូវកែ","Fixes")+"</b></p>"+li(RV.fixes)+"</details>")}
+ bx(missHtml()+'<details class="q" open><summary>'+L("ពិន្ទុ","Score")+": "+esc(RV.score)+"/100</summary><p><b>"+L("ចំណុចខ្លាំង","Strengths")+"</b></p>"+li(RV.strengths)+"<p><b>"+L("ត្រូវកែ","Fixes")+"</b></p>"+li(RV.fixes)+"</details>")}
 async function reviewGo(){var sm=await smp(),st=document.getElementById("rvt");
  if(!S.name){st.textContent=t().a_need;return}
  if(!sm){st.textContent=t().m_nc;return}

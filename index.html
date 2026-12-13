@@ -22763,6 +22763,9 @@ async function showPortfolio(id){
 .c2p-stu{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;padding:9px 0;border-bottom:1px solid #f0f2f5}
 #c2p-form{display:none;position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:10004;align-items:center;justify-content:center;padding:12px}
 #c2p-form .box{background:#fff;border-radius:14px;width:460px;max-width:100%;max-height:92vh;overflow-y:auto}
+#c2p-form .box.wide{width:1000px;max-height:97vh}
+#c2p-form .box.wide #c2p-form-body{padding:18px 22px!important}
+#c2p-form .box.wide .vs-big{font-size:1.5rem}
 #c2p-form .hd{background:linear-gradient(135deg,#0b1a3b,#1b3570);color:#d6aa4c;padding:13px 16px;font-weight:800;display:flex;justify-content:space-between;border-radius:14px 14px 0 0}
 </style>
 <div id="c2p-page" class="c2p">
@@ -22820,7 +22823,7 @@ function c2pOpen(mode, title, canAdd){
 }
 function c2pClose(){ document.getElementById("c2p-page").style.display = "none"; if(isTeacher && typeof tdRefresh==="function" && document.getElementById("td").style.display==="block") tdRefresh(); }
 function c2pTabs(list){ document.getElementById("c2p-tabs").innerHTML = list.map(function(t){ return "<button class='"+(C2P.tab===t[0]?"on":"")+"' onclick=\"C2P.tab='"+t[0]+"';c2pRender()\">"+t[1]+(t[2]!=null?" ("+t[2]+")":"")+"</button>"; }).join(""); }
-function c2pForm(title, html){ document.getElementById("c2p-form-title").textContent = title; document.getElementById("c2p-form-body").innerHTML = html; document.getElementById("c2p-form").style.display = "flex"; }
+function c2pForm(title, html){ try{ document.querySelector("#c2p-form .box").classList.remove("wide"); }catch(e){} document.getElementById("c2p-form-title").textContent = title; document.getElementById("c2p-form-body").innerHTML = html; document.getElementById("c2p-form").style.display = "flex"; }
 function c2pAdd(){ ({leave:leaveNewForm, classwork:cwNewForm, daily:drNewForm, concern:icNewForm, reading:function(){ rcLogForm(); }, clinic:function(){ clVisitForm(); }, hrfile:function(){}})[C2P.mode](); }
 function c2pRender(){ ({leave:leaveRender, classwork:cwRender, daily:drRender, concern:icRender, reading:function(){ rcRender(); }, clinic:function(){ clRender(); }, hrfile:function(){ sfRender(); }})[C2P.mode](); }
 var C2P_PART = {full:"Full day", morning:"Morning", afternoon:"Afternoon", evening:"Evening"};
@@ -25426,6 +25429,7 @@ function visitPrint(){
 async function visitStatsOpen(){
   if(!currentUser || !(isSchoolOwner() || isAdminEmail(currentUser.email))){ alert("Only Owner and Admin can view this."); return; }
   c2pForm("👁️ Visitor Stats · ចំនួនអ្នកចូល", "<div id='vs-body'>Loading…</div>");
+  try{ document.querySelector("#c2p-form .box").classList.add("wide"); }catch(e){}
   try{
     var fb=window._fb, fs=await import("https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js"), rows=[];
     var jobs=[]; for(var i=0;i<30;i++){ (function(i){ var day=visitDay(i);

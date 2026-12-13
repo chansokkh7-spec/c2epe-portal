@@ -20427,6 +20427,7 @@ function sdOpenReport(){
       <button onclick="tdOpenNews()">📰 School News &amp; Posts</button>
       <h4 id="td-adm-h" style="color:#FFD700;border-left:3px solid #FFD700;border-radius:0;padding:6px 10px;margin:14px 0 2px;font-size:.8rem;">ផ្នែកគ្រប់គ្រង</h4>
       <button id="td-adm-analytics" onclick="tdGo(openAnalyticsPage)">📈 Analytics &amp; Reports</button>
+      <button id="td-adm-visits" onclick="tdGo(visitStatsOpen)" style="display:none">👁️ Visitor Stats · ចំនួនអ្នកចូល</button>
       <button id="td-adm-staff" onclick="tdGo(openStaffPerformance)">👥 Staff Performance</button>
       <button id="td-adm-hratt" onclick="tdGo(openStaffAttendance)">🕐 Staff Attendance</button>
       <button id="td-adm-hrleave" onclick="tdGo(openStaffLeaveApprovals)">✈️ Staff Leave Approvals</button>
@@ -20591,6 +20592,7 @@ async function tdRefresh(){
   show('td-adm-h', canAdmissions || canFinance || isAdm);
   show('td-adm-schol', isSchoolOwner() || (typeof currentAdminDeptHead !== 'undefined' && currentAdminDeptHead === 'finance'));
   show('td-adm-analytics', typeof anCan === 'function' && anCan());
+  show('td-adm-visits', !!(currentUser && (isSchoolOwner() || isAdminEmail(currentUser.email))));
   show('td-adm-staff', typeof spCan === 'function' && spCan());
   show('td-adm-hratt', typeof hrIsManager === 'function' && hrIsManager());
   show('td-adm-sfiles', (typeof hrIsManager === 'function' && hrIsManager()) || (typeof currentAdminDeptHead !== 'undefined' && currentAdminDeptHead === 'finance')); show('td-adm-hrleave', typeof hrIsManager === 'function' && hrIsManager());
@@ -25292,6 +25294,49 @@ async function ntOpen(){
   c2pForm("✨ Coming Soon · New Term", "<div id='nt-page'>Loading…</div>");
   try { var cfg = await ntLoad(); document.getElementById("nt-page").innerHTML = ntAdminCardHTML(cfg).replace("margin-bottom:14px", "margin-bottom:0"); }
   catch(err){ document.getElementById("nt-page").innerHTML = "❌ " + escapeHtml(err.message || err); }
+}
+
+// ===== Visitor counter (privacy-friendly: no names, IDs or locations) =====
+function visitDay(offset){ var d=new Date(Date.now()+7*3600*1000-(offset||0)*86400000); return d.toISOString().slice(0,10); }
+function visitRole(){ if(studentSession) return 'student'; if(currentUser) return 'teacher'; return 'guest'; }
+async function visitSend(){
+  try{
+    if(sessionStorage.getItem('visit_sent_'+visitDay(0))) return;
+    if(!window._fb) return;
+    if(currentUser && (isSchoolOwner() || isAdminEmail(currentUser.email))) return; // do not count the school's own admins
+    sessionStorage.setItem('visit_sent_'+visitDay(0),'1');
+    var role=visitRole(), day=visitDay(0), fb=window._fb;
+    var vid=localStorage.getItem('visit_vid');
+    if(!vid){ vid='v'+Date.now().toString(36)+Math.random().toString(36).slice(2,12); localStorage.setItem('visit_vid',vid); }
+    var f={}; f.day=day; f.views=fb.increment(1); f[role]=fb.increment(1);
+    await fb.setDoc(fb.doc(fb.db,'siteStats',day), f, {merge:true});
+    try{ await fb.setDoc(fb.doc(fb.db,'siteStats',day,'visitors',vid), {role:role, t:fb.serverTimestamp()}); }catch(e){} // 2nd visit same day is refused by rules = counted once
+  }catch(e){ console.warn('visit',e&&e.message); }
+}
+setTimeout(visitSend, 7000);
+async function visitStatsOpen(){
+  if(!currentUser || !(isSchoolOwner() || isAdminEmail(currentUser.email))){ alert("Only Owner and Admin can view this."); return; }
+  c2pForm("👁️ Visitor Stats · ចំនួនអ្នកចូល", "<div id='vs-body'>Loading…</div>");
+  try{
+    var fb=window._fb, fs=await import("https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js"), rows=[];
+    var jobs=[]; for(var i=0;i<30;i++){ (function(i){ var day=visitDay(i);
+      jobs.push((async function(){
+        var snap=await fb.getDoc(fb.doc(fb.db,'siteStats',day)), d=snap.exists()?snap.data():{}, u=0;
+        try{ var c=await fs.getCountFromServer(fb.collection(fb.db,'siteStats',day,'visitors')); u=c.data().count; }catch(e){}
+        rows[i]={day:day,views:d.views||0,uniq:u,student:d.student||0,teacher:d.teacher||0,guest:d.guest||0};
+      })()); })(i); }
+    await Promise.all(jobs);
+    var sum=function(n,k){var t=0;for(var i=0;i<n;i++)t+=rows[i][k];return t};
+    var max=1; rows.forEach(function(r){ if(r.uniq>max)max=r.uniq; });
+    var card=function(l,u,v){return "<div style='flex:1;min-width:110px;background:#f3f6fb;border-radius:12px;padding:10px;text-align:center'><div style='font-size:.8rem;color:#556'>"+l+"</div><div style='font-size:1.6rem;font-weight:700;color:#0b1f4d'>"+u+"</div><div style='font-size:.75rem;color:#778'>"+v+" views</div></div>"};
+    var h="<p style='font-size:.85rem;color:#556;margin:0 0 8px'>អ្នកចូលមិនដូចគ្នា (unique) · ចំនួនបើក (views)។ រាប់តាម browser មិនមែនតាមមនុស្សទេ។ Counted by browser, not person.</p>"
+     +"<div style='display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px'>"+card("ថ្ងៃនេះ Today",rows[0].uniq,rows[0].views)+card("ម្សិលមិញ Yesterday",rows[1].uniq,rows[1].views)+card("៧ ថ្ងៃ 7 days",sum(7,'uniq'),sum(7,'views'))+card("៣០ ថ្ងៃ 30 days",sum(30,'uniq'),sum(30,'views'))+"</div>"
+     +"<b>ថ្ងៃនេះ តាមប្រភេទ · Today by type</b><p style='margin:4px 0 12px'>🎒 សិស្ស/ក្រុមគ្រួសារ Students: <b>"+rows[0].student+"</b> &nbsp; 👩‍🏫 គ្រូ Staff: <b>"+rows[0].teacher+"</b> &nbsp; 🙋 ភ្ញៀវ Guests: <b>"+rows[0].guest+"</b></p>"
+     +"<b>៣០ ថ្ងៃចុងក្រោយ · Last 30 days (unique)</b><div style='margin-top:6px'>"
+     +rows.map(function(r){var w=Math.round(r.uniq/max*100);return "<div style='display:flex;align-items:center;gap:6px;font-size:.78rem;margin:2px 0'><span style='width:76px;color:#556'>"+r.day.slice(5)+"</span><div style='flex:1;background:#e6ecf5;border-radius:4px;height:12px'><div style='width:"+w+"%;background:#1b3a82;height:12px;border-radius:4px'></div></div><span style='width:70px;text-align:right'>"+r.uniq+" / "+r.views+"</span></div>"}).join("")+"</div>"
+     +"<p style='font-size:.75rem;color:#778;margin-top:10px'>ចាប់ផ្តើមរាប់ពីថ្ងៃដែលដាក់កូដនេះ។ Stats start from the day this code was installed. Owner/Admin visits are not counted.</p>";
+    document.getElementById('vs-body').innerHTML=h;
+  }catch(err){ document.getElementById('vs-body').innerHTML="❌ "+escapeHtml(err.message||String(err))+"<br><small>Publish the new firestore.rules first.</small>"; }
 }
 async function idCodesOpen(){
   if(!isLeadershipUser()){ alert("Only leadership can manage staff ID codes."); return; }

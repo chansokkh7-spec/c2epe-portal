@@ -594,6 +594,7 @@ window.vidSrc=function(u){
         <button onclick="closeClubsMenu();openAppFrame('entrepreneurship.html','Entrepreneurship')" class="tools-item">🚀 <span>Entrepreneurship</span></button>
         <button onclick="closeClubsMenu();openAppFrame('leadership.html','Leadership')" class="tools-item">🧭 <span>Leadership</span></button>
         <button onclick="closeClubsMenu();openAppFrame('economics.html','Economics')" class="tools-item">📈 <span>Economics</span></button>
+        <button onclick="closeClubsMenu();openAppFrame('it-digital-coding.html','IT, Digital and Coding')" class="tools-item">💻 <span>IT, Digital and Coding</span></button>
         <button onclick="closeClubsMenu();openAppFrame('health-education.html','Health Education')" class="tools-item">🩺 <span>Health Education</span></button>
         <button onclick="closeClubsMenu();openAppFrame('skills-roadmap.html','The Bridge Executive Institute')" class="tools-item"><img src="bridge-icon.png" alt="" style="height:1.15em;vertical-align:-.2em;border-radius:3px"> <span>The Bridge Executive Institute</span></button>
         <button onclick="closeClubsMenu();openAppFrame('Explore-Cambodia-Start.html','Explore Cambodia')" class="tools-item">🇰🇭 <span>ដើរលេងកម្ពុជា · Explore Cambodia</span></button>
@@ -638,6 +639,7 @@ window.vidSrc=function(u){
         <button onclick="closeParentInfoMenu();openAppFrame('entrepreneurship.html','Entrepreneurship')" class="tools-item">🚀 <span>Entrepreneurship</span></button>
         <button onclick="closeParentInfoMenu();openAppFrame('leadership.html','Leadership')" class="tools-item">🧭 <span>Leadership</span></button>
         <button onclick="closeParentInfoMenu();openAppFrame('economics.html','Economics')" class="tools-item">📈 <span>Economics</span></button>
+        <button onclick="closeParentInfoMenu();openAppFrame('it-digital-coding.html','IT, Digital and Coding')" class="tools-item">💻 <span>IT, Digital and Coding</span></button>
         <button onclick="closeParentInfoMenu();openAppFrame('health-education.html','Health Education')" class="tools-item">🩺 <span>Health Education</span></button>
         <button onclick="closeParentInfoMenu();openAppFrame('skills-roadmap.html','The Bridge Executive Institute')" class="tools-item"><img src="bridge-icon.png" alt="" style="height:1.15em;vertical-align:-.2em;border-radius:3px"> <span>The Bridge Executive Institute</span></button>
         <button onclick="closeParentInfoMenu();openAppFrame('Explore-Cambodia-Start.html','Explore Cambodia')" class="tools-item">🇰🇭 <span>ដើរលេងកម្ពុជា · Explore Cambodia</span></button>
@@ -5160,7 +5162,7 @@ async function sdScholarCard(){
 }
 
 // ── LOGIN POP-UP (Owner/Admin write; students see it once per device) ──
-var POPUP_LINKS = [["","No button"],["leadership.html","🧭 Leadership"],["economics.html","📈 Economics"],["health-education.html","🩺 Health Education"],["psychology-of-money.html","💰 Psychology of Money"],["entrepreneurship.html","🚀 Entrepreneurship"],["cv-maker.html","📄 CV Maker"],["__custom","Other link (https://…)"]];
+var POPUP_LINKS = [["","No button"],["leadership.html","🧭 Leadership"],["economics.html","📈 Economics"],["health-education.html","🩺 Health Education"],["it-digital-coding.html","💻 IT, Digital and Coding"],["psychology-of-money.html","💰 Psychology of Money"],["entrepreneurship.html","🚀 Entrepreneurship"],["cv-maker.html","📄 CV Maker"],["__custom","Other link (https://…)"]];
 function popupSafeUrl(u){ u = String(u||"").trim(); if(!u) return ""; if(/^https:\/\/[^\s"'<>]+$/i.test(u)) return u; if(/^[a-z0-9._-]+\.html$/i.test(u)) return u; return ""; }
 function popupOpenManager(){
   var old = document.getElementById("popup-mgr"); if(old) old.remove();

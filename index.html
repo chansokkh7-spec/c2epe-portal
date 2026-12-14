@@ -22251,7 +22251,7 @@ function anPrint(){
 }
 async function anWriteReport(){
   var x = AN.stats, box = document.getElementById("an-ai"), btn = document.getElementById("an-ai-btn");
-  btn.disabled = true; box.textContent = "✍️ Writing the analysis… (about 20–40 seconds)";
+  btn.disabled = true; var t0=Date.now(); box.textContent = "✍️ Writing the analysis… 0 s (usually under 30 seconds)"; var tick=setInterval(function(){ box.textContent = "✍️ Writing the analysis… "+Math.round((Date.now()-t0)/1000)+" s (usually under 30 seconds)"; },1000);
   var att = x.keys.filter(function(k){ return x.attM[k].total; }).map(function(k){ return k+": "+Math.round(x.attM[k].came*100/x.attM[k].total)+"%"; }).join(", ");
   var facts = "School: C2-EPE Digital Academy (English school, Phnom Penh). Period: "+x.keys[0]+" to "+x.keys[x.keys.length-1]+".\n"
     + "Active students: "+x.active+". New students: "+x.newN+". Students who left: "+x.leftN+".\n"
@@ -22266,15 +22266,16 @@ async function anWriteReport(){
     + "Parent message topics (last 6 months, "+x.msgN+" messages): "+(x.conc.map(function(c){ return c.name.replace(/^\S+\s/,"")+" "+c.n; }).join("; ")||"none")+".\n"
     + "Applications: "+x.apps.length+", enrolled "+x.apps.filter(function(a){ return a.status==="enrolled"; }).length+", rejected "+x.apps.filter(function(a){ return a.status==="rejected"; }).length+".";
   var prompt = "You are an experienced school improvement consultant. Using ONLY the facts below, write a clear analysis report for the school's director in English.\n\nFACTS:\n"+facts
-    + "\n\nWrite these sections with short headings:\n1. Summary (3-4 sentences)\n2. Growth and student retention — trend, the main reasons students leave, likely causes\n3. Learning — the weakest skills and classes, likely causes\n4. Attendance — trend and causes\n5. Parent concerns — what parents worry about most\n6. Action plan — 5-7 concrete, practical steps for the next term, most important first\n\nRules: do not invent numbers that are not in the facts; when data is missing or too small to judge, say so plainly and suggest what to start recording. Plain text, no markdown symbols like # or **.";
+    + "\n\nWrite these sections with short headings:\n1. Summary (3-4 sentences)\n2. Growth and student retention — trend, the main reasons students leave, likely causes\n3. Learning — the weakest skills and classes, likely causes\n4. Attendance — trend and causes\n5. Parent concerns — what parents worry about most\n6. Action plan — 5-7 concrete, practical steps for the next term, most important first\n\nKeep it SHORT: about 300 words in total, 1-2 sentences per section, action plan 5 bullets of one line each.\n\nRules: do not invent numbers that are not in the facts; when data is missing or too small to judge, say so plainly and suggest what to start recording. Plain text, no markdown symbols like # or **.";
   try {
-    var res = await fetch(AIQ_URL, { method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({prompt:prompt}) });
+    var ctrl = new AbortController(), to = setTimeout(function(){ ctrl.abort(); }, 75000), res;
+    try { res = await fetch(AIQ_URL, { method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({prompt:prompt}), signal:ctrl.signal }); } finally { clearTimeout(to); }
     var data = await res.json().catch(function(){ return null; });
     if(!res.ok || !data || typeof data.text !== "string") throw new Error((data && data.error) === "origin_not_allowed" ? "The C2-EPE analysis service does not allow this website yet (ALLOWED_ORIGINS in the Worker)." : "The C2-EPE analysis service did not answer.");
     AN.report = anParseReport(data.text); AN.reportAt = new Date();
     box.style.whiteSpace = "normal"; box.innerHTML = anReportHtml(AN.report);
-  } catch(e){ box.style.whiteSpace = "pre-wrap"; box.textContent = "❌ " + (e.message||e) + "\n\nThe charts above still show all the figures."; }
-  finally { btn.disabled = false; }
+  } catch(e){ box.style.whiteSpace = "pre-wrap"; box.textContent = "❌ " + (e && e.name==="AbortError" ? "The analysis took longer than 75 seconds. Please press the button again." : (e.message||e)) + "\n\nThe charts above still show all the figures."; }
+  finally { clearInterval(tick); btn.disabled = false; }
 }
 </script>
 

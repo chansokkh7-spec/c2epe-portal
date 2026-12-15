@@ -3433,13 +3433,23 @@ window.vidSrc=function(u){
       <div style="font-size:2.5rem;margin-bottom:10px;">🎉</div>
       <div style="font-weight:800;font-size:1.05rem;color:#2e7d32;margin-bottom:6px;">Registered!</div>
       <p style="font-size:.82rem;color:#666;line-height:1.6;margin-bottom:18px;">Ready for the placement test — you can hand your device to the family now, or they can test from home later.</p>
-      <button onclick="startPlacementTest()" style="width:100%;padding:12px;background:#c65a00;color:#fff;border:none;border-radius:8px;font-weight:700;cursor:pointer;font-size:.88rem;margin-bottom:10px;">🎯 Start Placement Test Now →</button>
+      <button onclick="fdStartTest()" style="width:100%;padding:12px;background:#c65a00;color:#fff;border:none;border-radius:8px;font-weight:700;cursor:pointer;font-size:.88rem;margin-bottom:10px;">🎯 Start Placement Test Now →</button>
       <button onclick="closeFrontDeskPage()" style="width:100%;padding:10px;background:#f0f2f5;color:#555;border:none;border-radius:8px;font-weight:600;cursor:pointer;font-size:.85rem;">Done — They'll Test Later</button>
     </div>
   </div>
 </div>
 
 <!-- ENROLLMENT APPLICATION FORM (public — no login required) -->
+<!-- PLACEMENT TEST — public "check my status" -->
+<div id="pt-status-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:10060;align-items:center;justify-content:center;padding:16px;">
+  <div style="background:#fff;border-radius:14px;max-width:420px;width:100%;padding:20px;max-height:90vh;overflow:auto;">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;"><b style="color:#c65a00;">🔎 Test status · ស្ថានភាពតេស្ត</b>
+      <button onclick="ptCloseStatus()" style="border:none;background:none;font-size:1.3rem;cursor:pointer;">✕</button></div>
+    <input id="pt-status-ref" placeholder="Reference number · លេខយោង" autocomplete="off" style="width:100%;box-sizing:border-box;padding:10px;border:1.5px solid #ddd;border-radius:8px;font-size:.9rem;">
+    <button onclick="ptCheckStatus()" style="width:100%;margin-top:8px;padding:10px;background:#c65a00;color:#fff;border:none;border-radius:8px;font-weight:700;cursor:pointer;">Check · ពិនិត្យ</button>
+    <div id="pt-status-result" style="margin-top:12px;font-size:.85rem;line-height:1.6;"></div>
+  </div>
+</div>
 <div id="enroll-apply-page" style="display:none;position:fixed;inset:0;background:#f0f2f5;z-index:9995;overflow-y:auto;">
   <div style="background:#000080;color:#FFD700;padding:0 20px;height:56px;display:flex;align-items:center;gap:12px;position:sticky;top:0;z-index:10;box-shadow:0 2px 8px rgba(0,0,0,.3);">
     <button onclick="closeEnrollApplyPage()" style="background:rgba(255,255,255,.15);color:#fff;border:none;padding:5px 12px;border-radius:20px;cursor:pointer;font-size:.82rem;">← Back</button>
@@ -3521,9 +3531,10 @@ window.vidSrc=function(u){
       <div style="font-weight:800;font-size:1rem;color:#2e7d32;margin-bottom:6px;">Application Submitted!</div>
       <p style="font-size:.82rem;color:#666;line-height:1.6;">Thank you for applying to C2-EPE Digital Academy.</p>
       <div id="enroll-success-pt-prompt" style="background:#fff3e0;border:1.5px solid #ffb74d;border-radius:10px;padding:14px;margin-top:16px;text-align:left;">
-        <div style="font-weight:700;font-size:.85rem;color:#c65a00;margin-bottom:6px;">🎯 One more step — Online Placement Test</div>
-        <p style="font-size:.78rem;color:#8a5a00;line-height:1.6;margin-bottom:10px;">This short test helps us understand your child's current English level before your visit. You'll then take a short confirmation test in person at the school to finalize their class placement.</p>
-        <button onclick="startPlacementTest()" style="width:100%;padding:10px;background:#c65a00;color:#fff;border:none;border-radius:8px;font-weight:700;cursor:pointer;font-size:.85rem;">Take the Placement Test Now →</button>
+        <div style="font-weight:700;font-size:.85rem;color:#c65a00;margin-bottom:6px;">🎯 One more step — Online Placement Test · ជំហានបន្ទាប់៖ តេស្តកំណត់កម្រិត</div>
+        <p style="font-size:.78rem;color:#8a5a00;line-height:1.6;margin-bottom:10px;">The test fee is <b>$5</b>. Pay with the school QR below, then wait for the Admin to confirm. You will then be able to start the test.<br>ថ្លៃតេស្ត <b>$5</b>។ សូមបង់តាម QR ខាងក្រោម រួចរង់ចាំ Admin បញ្ជាក់ ទើបអ្នកអាចចាប់ផ្តើមតេស្តបាន។</p>
+        <div id="pt-pay-box"></div>
+        <button onclick="ptOpenStatus()" style="width:100%;margin-top:8px;padding:9px;background:#fff;color:#c65a00;border:1.5px solid #c65a00;border-radius:8px;font-weight:700;cursor:pointer;font-size:.82rem;">🔎 Already paid? Check my test status · ពិនិត្យស្ថានភាព</button>
       </div>
       <div id="enroll-success-kg-note" style="display:none;background:#e3f2fd;border:1.5px solid #90caf9;border-radius:10px;padding:14px;margin-top:16px;text-align:left;">
         <div style="font-weight:700;font-size:.85rem;color:#1565c0;margin-bottom:6px;">🎒 Kindergarten Applicant</div>
@@ -4767,6 +4778,7 @@ var SCHOL_TIER_KEYS = [["rank1","Grade A+"],["rank2","Grade A"],["rank3","Grade 
 function scholIsComp(k){ return k === "competition" || /^comp[123]$/.test(String(k||"")); }
 var SCHOL_TIER_HINT = {rank1:"e.g. 30", rank2:"e.g. 20", rank3:"e.g. 10", comp1:"e.g. 50", comp2:"e.g. 30", comp3:"e.g. 20"};
 function scholRankLabel(k){ if(k === "competition") return "Competition winner"; for(var i=0;i<SCHOL_TIER_KEYS.length;i++){ if(SCHOL_TIER_KEYS[i][0]===k) return SCHOL_TIER_KEYS[i][1]; } return String(k||""); }
+var SCHOL_PCTS = [10, 30, 50, 70, 90, 100]; // the only scholarship levels the Owner can give
 var scholTiers = {};
 var SCHOL_BTN = "padding:5px 9px;border-radius:7px;font-size:.75rem;font-weight:700;cursor:pointer;margin-right:4px;border:1px solid #888;background:#fff;";
 function scholSchoolYear(){ var d = new Date(); var y = d.getFullYear(); return d.getMonth() >= 10 ? (y + "-" + (y + 1)) : ((y - 1) + "-" + y); }
@@ -4865,6 +4877,7 @@ async function openScholarships(){
     + '<button type="button" onclick="document.getElementById(\'schol-modal\').remove()" style="border:none;background:none;font-size:1.3rem;cursor:pointer;">✕</button></div>'
     + '<div id="schol-meter"></div><div id="schol-tiers-box" style="margin-top:10px;"></div><div id="schol-req-box" style="margin-top:10px;"></div><div id="schol-form-box" style="margin-top:10px;"></div>'
     + (isSchoolOwner() ? '<div style="margin-top:8px;"><button type="button" onclick="scholSyncAll()" style="padding:6px 10px;border:1px solid #888;border-radius:7px;background:#fff;font-size:.78rem;font-weight:700;cursor:pointer;">🔄 Update student cards</button> <span style="font-size:.74rem;color:#666;">Run once after publishing the new rules.</span></div>' : '')
+    + '<div id="schol-fee-box" style="margin-top:12px;"></div>'
     + '<div id="schol-list" style="font-size:.86rem;margin-top:12px;">Loading…</div></div>';
   document.body.appendChild(wrap);
   await scholLoadTiers();
@@ -4872,6 +4885,7 @@ async function openScholarships(){
   scholRenderTiers();
   scholRenderForm();
   await scholRenderList();
+  scholRenderFeeBox();
   scholLoadRequests();
 }
 function scholRenderTiers(){
@@ -4880,7 +4894,7 @@ function scholRenderTiers(){
   box.innerHTML = '<div style="border:1px solid #e8eaf6;border-radius:10px;padding:10px;">'
     + '<div style="font-weight:700;color:#000080;margin-bottom:6px;">Academic discount % by Report Card grade (set by Finance head)</div>'
     + '<div style="display:flex;gap:8px;flex-wrap:wrap;">'
-    + SCHOL_TIER_KEYS.map(function(k){ return '<label style="font-size:.78rem;font-weight:700;">' + k[1] + '<br><input type="number" min="0" max="100" step="1" id="schol-t-' + k[0] + '" placeholder="' + (SCHOL_TIER_HINT[k[0]] || "") + '" value="' + (t[k[0]] != null ? t[k[0]] : "") + '" style="width:110px;padding:6px;border:1px solid #ccc;border-radius:7px;"> %</label>'; }).join("")
+    + SCHOL_TIER_KEYS.map(function(k){ var cur = t[k[0]]; var opts = '<option value="">Not set</option>' + (cur != null && cur !== "" && Number(cur) > 0 && SCHOL_PCTS.indexOf(Number(cur)) < 0 ? '<option value="' + cur + '" selected>' + cur + '% (old)</option>' : '') + SCHOL_PCTS.map(function(p){ return '<option value="' + p + '"' + (Number(cur) === p ? ' selected' : '') + '>' + p + '%</option>'; }).join(""); return '<label style="font-size:.78rem;font-weight:700;">' + k[1] + '<br><select id="schol-t-' + k[0] + '" style="width:110px;padding:6px;border:1px solid #ccc;border-radius:7px;">' + opts + '</select></label>'; }).join("")
     + '</div><button type="button" onclick="scholSaveTiers()" style="margin-top:8px;padding:7px 12px;background:#000080;color:#FFD700;border:none;border-radius:7px;font-weight:700;cursor:pointer;">Save %</button></div>';
 }
 async function scholSaveTiers(){
@@ -4912,7 +4926,7 @@ function scholRenderForm(){
     + '<select id="sc-type" onchange="scholTypeChanged()" style="padding:7px;border:1px solid #ccc;border-radius:7px;">' + typeOpts + '</select>'
     + '<input id="sc-year" value="' + scholSchoolYear() + '" placeholder="School year" style="padding:7px;border:1px solid #ccc;border-radius:7px;">'
     + '<select id="sc-rank" style="padding:7px;border:1px solid #ccc;border-radius:7px;">' + SCHOL_TIER_KEYS.map(function(k){ return '<option value="' + k[0] + '">' + k[1] + '</option>'; }).join("") + '</select>'
-    + '<input id="sc-fval" type="number" min="1" max="100" step="1" placeholder="Founder discount %" style="padding:7px;border:1px solid #ccc;border-radius:7px;">'
+    + '<select id="sc-fval" style="padding:7px;border:1px solid #ccc;border-radius:7px;"><option value="">Scholarship %</option>' + SCHOL_PCTS.map(function(p){ return '<option value="' + p + '">' + p + '%</option>'; }).join("") + '</select>'
     + '<input id="sc-days" type="number" min="1" max="365" step="1" placeholder="Days valid (e.g. 7)" style="padding:7px;border:1px solid #ccc;border-radius:7px;display:none;">'
     + '</div>'
     + '<textarea id="sc-reason" rows="2" placeholder="Reason (required)" style="width:100%;margin-top:8px;padding:7px;border:1px solid #ccc;border-radius:7px;box-sizing:border-box;"></textarea>'
@@ -4949,7 +4963,7 @@ async function scholSubmit(){
     rec.status = "approved"; rec.approvedBy = OWNER_EMAIL; rec.decidedAt = new Date().toISOString();
   } else if(type === "founder"){
     var pv = parseFloat(g("sc-fval"));
-    if(!(pv > 0 && pv <= 100)){ alert("Enter a discount between 1 and 100 %."); return; }
+    if(!(pv > 0 && pv <= 100)){ alert("Choose a scholarship level: 10, 30, 50, 70, 90 or 100 %."); return; }
     rec.percent = pv; rec.status = "approved"; rec.approvedBy = OWNER_EMAIL; rec.decidedAt = new Date().toISOString();
   } else {
     rec.rank = g("sc-rank");
@@ -4973,6 +4987,56 @@ async function scholSubmit(){
     document.getElementById("sc-reason").value = "";
     await scholRenderList();
   } catch(e){ alert("Could not submit: " + (e.message || e)); }
+}
+
+// ===== Scholarship admin fee ($25 / year): creates normal unpaid fee records. The existing Fees flow does the rest
+// (Pay Now QR -> family sends proof -> staff confirms -> receipt, plus the due-date reminders on the student's home page). =====
+var SCHOL_ADMIN_FEE_TYPE = "Scholarship Admin Fee";
+function scholFeeActiveRows(){
+  var yr = scholSchoolYear(), seen = {}, out = [];
+  (window._scholRows || []).forEach(function(r){
+    if(r.status !== "approved" || r.testPass || scholIsExpired(r) || !r.studentId || seen[r.studentId]) return;
+    seen[r.studentId] = true; out.push(r);
+  });
+  return out;
+}
+function scholRenderFeeBox(){
+  var box = document.getElementById("schol-fee-box"); if(!box) return;
+  var n = scholFeeActiveRows().length, d = new Date(); d.setDate(d.getDate() + 30);
+  box.innerHTML = '<div style="border:1px solid #c5cae9;border-radius:10px;padding:10px;background:#f5f7ff;">'
+    + '<div style="font-weight:800;color:#000080;margin-bottom:4px;">💵 Scholarship admin fee · school year ' + escapeHtml(scholSchoolYear()) + '</div>'
+    + '<div style="font-size:.78rem;color:#555;margin-bottom:6px;">Creates one unpaid fee for each student with an approved scholarship (' + n + ' now). '
+    + 'Students already charged for this school year are skipped. Families then pay with the school QR from the Fees page, and you confirm the payment as usual.</div>'
+    + '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">'
+    + '<label style="font-size:.78rem;">Amount $ <input id="schol-fee-amt" type="number" min="0" step="0.01" value="25" style="width:70px;padding:4px;"></label>'
+    + '<label style="font-size:.78rem;">Due date <input id="schol-fee-due" type="date" value="' + d.toISOString().slice(0, 10) + '" style="padding:4px;"></label>'
+    + '<button type="button" onclick="scholCreateAdminFees()" style="' + SCHOL_BTN + 'color:#fff;background:#2e7d32;border-color:#2e7d32;">Create fees</button></div>'
+    + '<div id="schol-fee-msg" style="font-size:.78rem;margin-top:6px;"></div></div>';
+}
+async function scholCreateAdminFees(){
+  var msg = document.getElementById("schol-fee-msg"), fb = window._fb;
+  var amt = parseFloat((document.getElementById("schol-fee-amt") || {}).value), due = (document.getElementById("schol-fee-due") || {}).value;
+  if(!(amt > 0) || !due){ if(msg){ msg.style.color = "#c62828"; msg.textContent = "Enter the amount and the due date."; } return; }
+  var rows = scholFeeActiveRows(), yr = scholSchoolYear();
+  if(!rows.length){ if(msg){ msg.style.color = "#c62828"; msg.textContent = "No students with an approved scholarship."; } return; }
+  if(!confirm("Create a $" + amt.toFixed(2) + " admin fee for up to " + rows.length + " scholarship student(s), school year " + yr + "?")) return;
+  var made = 0, skipped = 0, failed = 0, now = new Date().toISOString();
+  if(msg){ msg.style.color = "#555"; msg.textContent = "Working…"; }
+  for(var i = 0; i < rows.length; i++){
+    var r = rows[i];
+    try {
+      var snap = await fb.getDocs(fb.query(fb.collection(fb.db, "fees"), fb.where("studentId", "==", r.studentId)));
+      var has = false; snap.forEach(function(d){ var f = d.data() || {}; if(f.type === SCHOL_ADMIN_FEE_TYPE && f.schoolYear === yr) has = true; });
+      if(has){ skipped++; continue; }
+      await fb.addDoc(fb.collection(fb.db, "fees"), {
+        student: r.studentName || "", studentId: r.studentId, cls: r.cls || "", type: SCHOL_ADMIN_FEE_TYPE, schoolYear: yr,
+        term: "Scholarship admin fee " + yr, amount: amt, originalAmount: amt, discountPercent: 0, paidAmount: 0, status: "unpaid",
+        dueDate: due, note: "Yearly administration fee for scholarship students",
+        createdBy: (typeof currentTeacherName !== "undefined" && currentTeacherName) || "", createdAt: now, updatedAt: now });
+      made++;
+    } catch(e){ failed++; console.warn("admin fee:", r.studentId, e); }
+  }
+  if(msg){ msg.style.color = failed ? "#c62828" : "#2e7d32"; msg.textContent = "Created " + made + " · already charged " + skipped + (failed ? " · failed " + failed + " (check your permissions)" : "") + "."; }
 }
 async function scholRenderList(){
   var box = document.getElementById("schol-list"); if(!box) return;
@@ -13606,6 +13670,7 @@ async function submitFrontDeskRegistration(){
     notes: "Registered in person at the front desk by " + (currentTeacherName||""),
     status: "reviewing", // staff already saw the family in person, so skip "pending"
     registeredInPerson: true,
+    testFeePaid: !!testFeePaid, testFeePaidAt: testFeePaid ? new Date().toISOString() : "", testFeeMethod: testFeePaid ? "cash" : "",
     submittedAt: new Date().toISOString()
   };
 
@@ -13653,6 +13718,7 @@ async function submitFrontDeskRegistration(){
     }
 
     lastSubmittedApplicationId = newAppId;
+    window._fdFeePaid = !!testFeePaid;
     document.getElementById("fd-form-wrap").style.display = "none";
     document.getElementById("fd-success-wrap").style.display = "block";
   } catch(e){
@@ -13748,6 +13814,7 @@ async function submitEnrollApplication(){
     // entirely — placement there is age-based, not test-based.
     var isKindergarten = ["K0","K1","K2","K3"].indexOf(level) !== -1;
     document.getElementById("enroll-success-pt-prompt").style.display = isKindergarten ? "none" : "block";
+    if(!isKindergarten) ptRenderPayPanel();
     document.getElementById("enroll-success-kg-note").style.display = isKindergarten ? "block" : "none";
   } catch(e){
     msg.style.cssText = "display:block;background:#ffebee;color:#c62828;font-size:.78rem;margin-bottom:10px;padding:8px 11px;border-radius:7px;";
@@ -13830,6 +13897,8 @@ async function loadAdmissions(){
       var {getDocs} = await import("https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js");
       var snap = await getDocs(collection(db,"applications"));
       allApplications = snap.docs.map(function(d){ return Object.assign({id:d.id}, d.data()); });
+      window._testPays = [];
+      try { var psnap = await getDocs(collection(db,"testPayments")); window._testPays = psnap.docs.map(function(d){ return Object.assign({id:d.id}, d.data()); }); } catch(e3){ console.warn("testPayments:", e3); }
     } catch(e){
       console.error("loadAdmissions error:", e); allApplications = [];
       document.getElementById("admissions-list").innerHTML = "<div style='text-align:center;padding:30px;color:#c62828;'>❌ Could not load applications: "+escapeHtml(e.message||String(e))+"</div>";
@@ -13871,6 +13940,157 @@ var ADM_STATUS_LABEL = {
   rejected:{label:"🚫 Rejected", color:"#c62828"}
 };
 
+// A student who applied in person (or online but still has no test result) must still take the placement test AT SCHOOL.
+// Kindergarten (K0-K3) and online-course students skip it. Staff see a badge on the list and a Start button.
+function appNeedsSchoolTest(a){
+  if(!a || a.onlineTestCompletedAt || a.confirmedLevel) return false;
+  if(a.studyMode === "online") return false;
+  if(a.status === "rejected" || a.status === "enrolled") return false;
+  if(["K0","K1","K2","K3"].indexOf(a.levelApplied) !== -1) return false;
+  return true;
+}
+var TEST_FEE_USD = 5;
+// ===== Placement test: pay $5 by QR -> wait for Admin to confirm (about 1 working day) -> start the test =====
+// testPayments/{reference}: the family creates it (status "pending"); only staff change it. The reference is random, so only the family holding it can look it up.
+function ptNewRef(){ var c = "abcdefghjkmnpqrstuvwxyz23456789", a = new Uint32Array(10), out = ""; crypto.getRandomValues(a); for(var i = 0; i < a.length; i++) out += c[a[i] % c.length]; return out; }
+function ptSaved(){ try { return JSON.parse(localStorage.getItem("c2epe_pt_ref") || "null"); } catch(e){ return null; } }
+function ptWaitingHTML(ref){
+  return "<div style='background:#fff;border:1.5px solid #ffb74d;border-radius:10px;padding:12px;'>"
+    + "<div style='font-weight:800;color:#c65a00;margin-bottom:6px;'>⏳ Waiting for confirmation · កំពុងរង់ចាំការបញ្ជាក់</div>"
+    + "<div style='font-size:.8rem;color:#555;line-height:1.7;'>We have received your payment details. Please wait for the Admin to confirm within <b>1 working day</b> before you can start the test. Please check your phone.<br>"
+    + "យើងបានទទួលព័ត៌មានបង់ប្រាក់របស់អ្នកហើយ។ សូមរង់ចាំការបញ្ជាក់ពី Admin ក្នុងរយៈពេល <b>១ ថ្ងៃធ្វើការ</b> ទើបអ្នកអាចចាប់ផ្តើមតេស្តបាន។ សូមពិនិត្យទូរស័ព្ទរបស់អ្នក។</div>"
+    + "<div style='margin-top:8px;text-align:center;'><div style='font-size:.7rem;color:#888;'>Reference number · លេខយោង (keep it / សូមរក្សាទុក)</div><div style='font-size:1.3rem;font-weight:800;letter-spacing:2px;color:#000080;'>" + escapeHtml(ref) + "</div></div></div>";
+}
+async function ptRenderPayPanel(){
+  var box = document.getElementById("pt-pay-box"); if(!box) return;
+  var saved = ptSaved();
+  if(saved && saved.appId === lastSubmittedApplicationId && saved.ref){ box.innerHTML = ptWaitingHTML(saved.ref); return; }
+  box.innerHTML = "<div style='color:#888;font-size:.8rem;'>Loading payment QR…</div>";
+  var cfg = null; try { cfg = await loadPaymentQRConfig(); } catch(e){}
+  var banks = (cfg && cfg.banks) ? cfg.banks : [];
+  if(!banks.length){ box.innerHTML = "<div style='color:#c65a00;font-size:.82rem;'>⚠️ The payment QR is not ready yet. Please contact the school.</div>"; return; }
+  var inp = "width:100%;box-sizing:border-box;padding:9px;border:1.5px solid #ddd;border-radius:8px;font-size:.85rem;margin-bottom:6px;";
+  box.innerHTML = "<div style='text-align:center;font-weight:800;font-size:1.1rem;color:#1a1a2e;margin-bottom:6px;'>$" + PT_FEE_USD + ".00</div>"
+    + banks.map(function(b){ return "<div style='text-align:center;margin-bottom:8px;'><img src='" + escapeHtml(b.qrImageUrl) + "' alt='QR' style='max-width:200px;width:100%;border-radius:8px;'><div style='font-weight:700;font-size:.82rem;color:#7b1fa2;'>" + escapeHtml(b.bankName) + "</div></div>"; }).join("")
+    + "<input id='pt-pay-name' placeholder='Name of the person who paid · ឈ្មោះអ្នកបង់' maxlength='80' style='" + inp + "'>"
+    + "<select id='pt-pay-bank' style='" + inp + "'>" + banks.map(function(b){ return "<option>" + escapeHtml(b.bankName) + "</option>"; }).join("") + "<option>Other</option></select>"
+    + "<input id='pt-pay-tx' placeholder='Transaction ID / last digits · លេខប្រតិបត្តិការ' maxlength='60' style='" + inp + "'>"
+    + "<div id='pt-pay-msg' style='font-size:.78rem;margin:4px 0;'></div>"
+    + "<button id='pt-pay-btn' onclick='ptSubmitPayment()' style='width:100%;padding:11px;background:#2e7d32;color:#fff;border:none;border-radius:8px;font-weight:800;cursor:pointer;'>✅ I have paid · ខ្ញុំបានបង់រួច</button>";
+}
+async function ptSubmitPayment(){
+  var msg = document.getElementById("pt-pay-msg"), btn = document.getElementById("pt-pay-btn");
+  var name = String((document.getElementById("pt-pay-name") || {}).value || "").trim(), tx = String((document.getElementById("pt-pay-tx") || {}).value || "").trim(), bank = (document.getElementById("pt-pay-bank") || {}).value || "";
+  if(name.length < 2 || tx.length < 4){ msg.style.color = "#c62828"; msg.textContent = "Please enter the payer name and the transaction ID."; return; }
+  if(!lastSubmittedApplicationId || !window._fb){ msg.style.color = "#c62828"; msg.textContent = "Please submit your application first."; return; }
+  btn.disabled = true; btn.textContent = "Sending…";
+  var ref = ptNewRef();
+  try {
+    var fb = window._fb;
+    await fb.setDoc(fb.doc(fb.db, "testPayments", ref), { appId: lastSubmittedApplicationId, payerName: name.slice(0, 80), bank: bank.slice(0, 40), txRef: tx.slice(0, 60), amount: PT_FEE_USD, status: "pending", createdAt: new Date().toISOString() });
+    try { localStorage.setItem("c2epe_pt_ref", JSON.stringify({ ref: ref, appId: lastSubmittedApplicationId })); } catch(e){}
+    document.getElementById("pt-pay-box").innerHTML = ptWaitingHTML(ref);
+  } catch(e){ btn.disabled = false; btn.textContent = "✅ I have paid · ខ្ញុំបានបង់រួច"; msg.style.color = "#c62828"; msg.textContent = "Could not send: " + (e.message || e); }
+}
+var PT_FEE_USD = 5;
+function ptOpenStatus(){
+  var m = document.getElementById("pt-status-modal"); m.style.display = "flex";
+  var sv = ptSaved(); if(sv && sv.ref){ document.getElementById("pt-status-ref").value = sv.ref; ptCheckStatus(); }
+}
+function ptCloseStatus(){ document.getElementById("pt-status-modal").style.display = "none"; }
+async function ptCheckStatus(){
+  var out = document.getElementById("pt-status-result"), ref = String(document.getElementById("pt-status-ref").value || "").trim().toLowerCase().replace(/[^a-z0-9]/g, "");
+  if(ref.length < 8){ out.innerHTML = "<span style='color:#c62828;'>Enter your reference number.</span>"; return; }
+  out.textContent = "Checking…";
+  try {
+    var fb = window._fb, snap = await fb.getDoc(fb.doc(fb.db, "testPayments", ref));
+    if(!snap.exists()){ out.innerHTML = "<span style='color:#c62828;'>Reference not found. Please check the number.</span>"; return; }
+    var p = snap.data(); window._ptStatusAppId = p.appId;
+    if(p.status === "confirmed"){
+      out.innerHTML = "<div style='background:#e8f5e9;border-radius:10px;padding:12px;'><b style='color:#2e7d32;'>✅ Payment confirmed · បានបញ្ជាក់</b><div style='font-size:.8rem;color:#555;margin:6px 0;'>You can start the placement test now. · អ្នកអាចចាប់ផ្តើមតេស្តបានហើយ។</div>"
+        + "<button onclick='ptStartConfirmed()' style='width:100%;padding:11px;background:#c65a00;color:#fff;border:none;border-radius:8px;font-weight:800;cursor:pointer;'>🎯 Start the test · ចាប់ផ្តើមតេស្ត</button></div>";
+    } else if(p.status === "rejected"){
+      out.innerHTML = "<div style='background:#ffebee;border-radius:10px;padding:12px;'><b style='color:#c62828;'>🚫 Not confirmed · មិនបានបញ្ជាក់</b><div style='font-size:.8rem;color:#555;margin-top:6px;'>" + escapeHtml(p.note || "Please contact the school.") + "</div></div>";
+    } else {
+      out.innerHTML = ptWaitingHTML(ref);
+    }
+  } catch(e){ out.innerHTML = "<span style='color:#c62828;'>Could not check: " + escapeHtml(e.message || String(e)) + "</span>"; }
+}
+function ptStartConfirmed(){
+  if(!window._ptStatusAppId) return;
+  lastSubmittedApplicationId = window._ptStatusAppId;
+  ptCloseStatus();
+  startPlacementTest();
+}
+function fdStartTest(){
+  if(!window._fdFeePaid){ alert("Please collect the $5 test fee first (tick the box on the form, or use Admissions → Collect $5)."); return; }
+  startPlacementTest();
+}
+async function ptStaffConfirm(ref){
+  var p = (window._testPays || []).find(function(x){ return x.id === ref; }); if(!p) return;
+  var a = allApplications.find(function(x){ return x.id === p.appId; });
+  if(!confirm("Confirm that $" + TEST_FEE_USD + " was received from " + (p.payerName || "this family") + " (" + (p.bank || "") + " · " + (p.txRef || "") + ")?")) return;
+  var now = new Date().toISOString(), fb = window._fb, who = (currentUser && currentUser.email) || "";
+  try {
+    await fb.updateDoc(fb.doc(fb.db, "testPayments", ref), { status: "confirmed", confirmedBy: who, confirmedAt: now });
+    p.status = "confirmed";
+    if(a){ var upd = { testFeePaid: true, testFeePaidAt: now, testFeeMethod: "qr", testRef: ref }; await fb.updateDoc(fb.doc(fb.db, "applications", a.id), upd); Object.assign(a, upd); }
+  } catch(e){ alert("Could not confirm: " + (e.message || e)); return; }
+  var note = "";
+  try {
+    await fb.addDoc(fb.collection(fb.db, "fees"), { student: (a && (a.childNameEn || a.childNameKm)) || p.payerName || "", cls: "", type: "Placement Test Fee", amount: TEST_FEE_USD, paidAmount: TEST_FEE_USD,
+      dueDate: now.slice(0, 10), note: "Placement test fee · paid by QR · ref " + ref, status: "paid", paymentMethod: "bank", paidAt: now, createdBy: (typeof currentTeacherName !== "undefined" && currentTeacherName) || "", createdAt: now, updatedAt: now });
+  } catch(e){ note = "\nThe payment is confirmed, but the fee record could not be created (only Owner, Finance or Admissions head can). Ask them to add a $" + TEST_FEE_USD + " Placement Test Fee."; }
+  renderAdmissionsList();
+  if(document.getElementById("app-detail-modal").style.display === "flex" && a) openAppDetailModal(a.id);
+  alert("Confirmed. The family can now start the test." + note);
+}
+async function ptStaffReject(ref){
+  var p = (window._testPays || []).find(function(x){ return x.id === ref; }); if(!p) return;
+  var why = prompt("Why is the payment not confirmed? (the family will see this)", "We could not find your payment. Please contact the school."); if(why === null) return;
+  try { var fb = window._fb; await fb.updateDoc(fb.doc(fb.db, "testPayments", ref), { status: "rejected", note: String(why).slice(0, 200), confirmedBy: (currentUser && currentUser.email) || "", confirmedAt: new Date().toISOString() }); p.status = "rejected"; renderAdmissionsList(); }
+  catch(e){ alert("Could not save: " + (e.message || e)); }
+}
+
+// The $5 placement test fee must be paid before the test can start. At school the front desk collects it in cash
+// (or confirms a bank/QR payment); the Placement Test Fee is recorded as a normal paid fee.
+async function collectTestFee(id){
+  var a = allApplications.find(function(x){ return x.id === id; });
+  if(!a){ alert("Application not found."); return; }
+  var how = prompt("Collect the $" + TEST_FEE_USD + " placement test fee for " + (a.childNameEn || a.childNameKm || "this student") + ".\nType: cash  or  bank", "cash");
+  if(how === null) return;
+  how = String(how).trim().toLowerCase(); if(how !== "cash" && how !== "bank"){ alert("Please type cash or bank."); return; }
+  var now = new Date().toISOString();
+  try {
+    var fb = window._fb;
+    await fb.addDoc(fb.collection(fb.db, "fees"), { student: a.childNameEn || a.childNameKm || "", cls: "", type: "Placement Test Fee", amount: TEST_FEE_USD, paidAmount: TEST_FEE_USD,
+      dueDate: now.slice(0, 10), note: "Placement test fee · application " + id, status: "paid", paymentMethod: how, paidAt: now,
+      createdBy: (typeof currentTeacherName !== "undefined" && currentTeacherName) || "", createdAt: now, updatedAt: now });
+    var upd = { testFeePaid: true, testFeePaidAt: now, testFeeMethod: how };
+    await fb.updateDoc(fb.doc(fb.db, "applications", id), upd);
+    Object.assign(a, upd);
+    renderAdmissionsList();
+    if(document.getElementById("app-detail-modal").style.display === "flex") openAppDetailModal(id);
+  } catch(e){ alert("Could not save: " + (e.message || e)); }
+}
+function appPendingPay(a){ return (window._testPays || []).find(function(p){ return p.appId === a.id && p.status === "pending"; }) || null; }
+function appTestButtonHTML(a, big){
+  var pay = appPendingPay(a), st = big ? "width:100%;padding:10px;border:none;border-radius:8px;font-weight:800;cursor:pointer;color:#fff;" : "border:none;border-radius:10px;padding:5px 10px;font-size:.72rem;font-weight:800;cursor:pointer;white-space:nowrap;color:#fff;";
+  var stop = big ? "" : "event.stopPropagation();";
+  if(a.testFeePaid) return "<button onclick=\""+stop+"startSchoolPlacementTest('"+a.id+"')\" style='"+st+"background:#c65a00;'>🎯 ▶ "+(big?"Start Placement Test now":"Start test")+"</button>";
+  if(pay) return "<button onclick=\""+stop+"ptStaffConfirm('"+pay.id+"')\" style='"+st+"background:#2e7d32;'>✅ Confirm $"+TEST_FEE_USD+" paid</button>"
+      + "<button onclick=\""+stop+"ptStaffReject('"+pay.id+"')\" style='"+st+"background:#c62828;margin-left:4px;'>✖</button>";
+  return "<button onclick=\""+stop+"collectTestFee('"+a.id+"')\" style='"+st+"background:#1565c0;'>💵 Collect $"+TEST_FEE_USD+(big?" test fee":"")+"</button>";
+}
+function startSchoolPlacementTest(id){
+  var a = allApplications.find(function(x){ return x.id === id; });
+  if(!a){ alert("Application not found."); return; }
+  if(!a.testFeePaid){ alert("The $" + TEST_FEE_USD + " test fee has not been paid yet."); return; }
+  if(!confirm("Start the placement test for " + (a.childNameEn || a.childNameKm || "this student") + " now?\nHand the device to the student.")) return;
+  closeAppDetailModal();
+  lastSubmittedApplicationId = id;
+  startPlacementTest();
+}
 function renderAdmissionsList(){
   var list = document.getElementById("admissions-list");
   var items = admissionsStatusFilter === "all" ? allApplications : allApplications.filter(function(a){ return a.status===admissionsStatusFilter; });
@@ -13878,7 +14098,9 @@ function renderAdmissionsList(){
     list.innerHTML = "<div style='text-align:center;padding:40px;color:#ccc;'>No applications"+(admissionsStatusFilter!=="all"?" with this status":"")+" yet.</div>";
     return;
   }
-  list.innerHTML = items.map(function(a){
+  var waitingTest = items.filter(appNeedsSchoolTest).length;
+  var testBanner = waitingTest ? "<div style='background:#fff3e0;border:1.5px solid #ffb74d;border-radius:10px;padding:10px 12px;margin-bottom:10px;font-size:.82rem;color:#8a5a00;font-weight:700;'>🎯 " + waitingTest + " student" + (waitingTest===1?"":"s") + " must take the placement test. Confirm or collect the $5 fee first, then press ▶ Start test next to the name.</div>" : "";
+  list.innerHTML = testBanner + items.map(function(a){
     var st = ADM_STATUS_LABEL[a.status] || ADM_STATUS_LABEL.pending;
     var submitted = a.submittedAt ? new Date(a.submittedAt).toLocaleDateString("en-GB",{day:"2-digit",month:"short",year:"numeric"}) : "";
     return "<div onclick=\"openAppDetailModal('"+a.id+"')\" style='background:#fff;border-radius:10px;box-shadow:0 1px 6px rgba(0,0,0,.08);padding:14px;margin-bottom:10px;cursor:pointer;display:flex;align-items:center;gap:12px;'>"
@@ -13887,6 +14109,7 @@ function renderAdmissionsList(){
       + "<div style='font-weight:700;font-size:.86rem;color:#1a1a2e;'>"+escapeHtml(a.childNameEn||a.childNameKm||"Unnamed")+(a.studyMode==="online"?" <span style='background:#fff3c4;color:#6b3f00;border-radius:8px;padding:1px 7px;font-size:.62rem;font-weight:800;'>💻 ONLINE · "+escapeHtml(a.onlineCourse||"")+"</span>":"")+"</div>"
       + "<div style='font-size:.74rem;color:#999;'>"+(a.studyMode==="online"?"💻 Online · ":"🏫 In-person · ")+escapeHtml(a.levelApplied||"")+" · Parent: "+escapeHtml(a.parentName||"")+" · "+submitted+"</div>"
       + "</div>"
+      + (appNeedsSchoolTest(a) ? appTestButtonHTML(a, false) : "")
       + "<span style='background:"+st.color+"1a;color:"+st.color+";padding:3px 10px;border-radius:10px;font-size:.7rem;font-weight:700;white-space:nowrap;'>"+st.label+"</span>"
       + "</div>";
   }).join("");
@@ -13924,7 +14147,9 @@ function openAppDetailModal(id){
         + (a.writingSample
           ? "<div style='margin-top:8px;padding-top:8px;border-top:1px dashed #ffcc80;'><div style='font-weight:600;margin-bottom:3px;'>✍️ Writing sample ("+(a.writingSampleWordCount||0)+" words):</div><div style='max-height:120px;overflow-y:auto;background:#fff;border-radius:6px;padding:8px;font-size:.76rem;color:#555;line-height:1.5;'>"+escapeHtml(a.writingSample)+"</div></div>"
           : "")
-      : "<div style='color:#999;'>Not taken yet.</div>")
+      : (appNeedsSchoolTest(a)
+          ? "<div style='color:#c65a00;font-weight:700;margin-bottom:8px;'>🏫 Not taken yet — this student must take the placement test at school.</div>"+(a.testFeePaid ? "" : (appPendingPay(a) ? "<div style='color:#2e7d32;margin-bottom:6px;'>💳 The family says they paid. Check the bank, then confirm.</div>" : "<div style='color:#1565c0;margin-bottom:6px;'>💵 The $"+TEST_FEE_USD+" test fee must be paid first.</div>"))+appTestButtonHTML(a, true)
+          : "<div style='color:#999;'>Not taken yet.</div>"))
     + "</div>"
     + "<div style='margin-bottom:14px;'>"
     + "<label style='font-size:.72rem;color:#555;font-weight:600;display:block;margin-bottom:4px;'>🏫 Confirmed Level (after in-person test)</label>"
@@ -14352,6 +14577,7 @@ function renderPlacementTestQuestions(){
 function closePlacementTestPage(){
   document.getElementById("placement-test-page").style.display = "none";
   closeEnrollApplyPage();
+  try { if(document.getElementById("admissions-list") && document.getElementById("admissions-list").offsetParent !== null) renderAdmissionsList(); } catch(e){}
 }
 function setPlacementAnswer(qi, oi){ ptAnswers[qi] = oi; }
 
@@ -14432,6 +14658,7 @@ async function submitPlacementWriting(){
         var {db, doc, updateDoc} = window._fb;
         await updateDoc(doc(db,"applications",lastSubmittedApplicationId), resultData);
       }
+      try { var la = allApplications.find(function(x){ return x.id === lastSubmittedApplicationId; }); if(la) Object.assign(la, resultData); } catch(e2){}
     } catch(e){ console.error("Saving placement test result failed:", e); }
   }
 
@@ -21235,7 +21462,7 @@ async function showVerify(id){
 (function(){ try {
   var appId = new URLSearchParams(location.search).get("placement");
   if(!appId) return;
-  setTimeout(function(){ lastSubmittedApplicationId = appId; startPlacementTest(); }, 800);
+  setTimeout(function(){ lastSubmittedApplicationId = appId; ptOpenStatus(); }, 800); // the test opens only after the $5 payment is confirmed
 } catch(e){} })();
 
 // ---- Students: their certificates ----
@@ -21756,6 +21983,20 @@ async function calDelete(id){
 }
 
 // ══════════════ DASHBOARD ADDITIONS ══════════════
+// ===== "Ready for Class?" banner on the Student and Staff dashboards. Edit the dates/text here for the next term. =====
+var READY_BANNER = { endsOn: "2026-12-30",
+  titleEn: "Ready for Class?", titleKm: "ត្រៀមខ្លួនចូលរៀនហើយនៅ?",
+  textEn: "Registration for new courses opens December 16th, 2026 to December 30th, 2026. Get ready for a great term!",
+  textKm: "ការចុះឈ្មោះវគ្គថ្មីបើកពីថ្ងៃទី ១៦ ដល់ថ្ងៃទី ៣០ ខែធ្នូ ឆ្នាំ ២០២៦។ សូមត្រៀមខ្លួនសម្រាប់វគ្គសិក្សាដ៏ល្អ!" };
+function readyBannerHTML(name){
+  var b = READY_BANNER, today = new Date(); var ymd = today.getFullYear() + "-" + String(today.getMonth() + 1).padStart(2, "0") + "-" + String(today.getDate()).padStart(2, "0");
+  if(ymd > b.endsOn) return "";
+  var n = String(name || "").trim(); if(n.indexOf("@") >= 0 || /^(owner|admin|teacher)$/i.test(n)) n = "";
+  return "<div style='background:linear-gradient(135deg,#0b1a3b,#1b3570);border-radius:14px;padding:14px 16px;margin-bottom:14px;color:#fff;border-left:5px solid #d6aa4c;'>"
+    + "<div style='font-weight:800;font-size:1rem;color:#FFD700;'>🎓 " + b.titleEn + " <span style='font-weight:600;font-size:.82rem;color:#d9e1f5;'>· " + b.titleKm + "</span></div>"
+    + "<div style='font-size:.86rem;line-height:1.6;margin-top:6px;'>" + (n ? "<b>" + escapeHtml(n) + "</b>, " : "") + escapeHtml(b.textEn) + "</div>"
+    + "<div style='font-size:.8rem;line-height:1.6;margin-top:4px;color:#c9d4f0;'>" + escapeHtml(b.textKm) + "</div></div>";
+}
 function greetWord(){ var h = new Date().getHours(); return h<12 ? "Good morning" : h<17 ? "Good afternoon" : "Good evening"; }
 function upcomingHTML(items, emptyText){
   var today = new Date().toISOString().split("T")[0];
@@ -21915,6 +22156,7 @@ async function sdEnhance(d){
   box.insertAdjacentHTML("afterbegin", dxCoverHTML() +
     "<div class='dx-hello'>"+myAvatarHTML(me.photo, "<div class='av'>"+escapeHtml(initials)+"</div>")
     + "<div style='flex:1;min-width:0'><span>"+greetWord()+",</span><b>"+escapeHtml(studentSession.name)+"</b><span>"+escapeHtml(classDisplayLabel(studentSession.cls)||studentSession.cls)+" · ID "+escapeHtml(studentSession.studentId)+"</span></div></div>"
+    + readyBannerHTML(studentSession.name)
     + "<button class='dx-hubbtn' onclick='sdGo(openDigitalHubPage)'><span style='font-size:1.7rem'>🧭</span><span style='flex:1;text-align:left'><b>SEG Digital Hub</b><small>Grammar · Exam courses · Videos · Games · Practice</small></span><span style='font-size:1.3rem'>›</span></button>"
     + "<div class='dx-tiles'>"
     + tile("📚","My Classes","linear-gradient(135deg,#3949ab,#5c6bc0)","openTimetable")
@@ -21977,6 +22219,7 @@ async function tdEnhance(run){
   var annCard = document.getElementById("td-ann-card");
   (annCard ? function(h){ annCard.insertAdjacentHTML("afterend", h); } : function(h){ box.insertAdjacentHTML("afterbegin", h); })("<div id='hr-clock-card'></div>" +
     "<div class='dx-hello'>"+myAvatarHTML(window.__myStaffPhoto, "<div class='av'>👩‍🏫</div>")+"<div style='flex:1'><span>"+greetWord()+",</span><b>"+escapeHtml(displayName)+"</b><span>"+new Date().toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"long"})+"</span></div></div>"
+    + readyBannerHTML((currentTeacherName && currentTeacherName.indexOf("@") < 0) ? currentTeacherName : displayName)
     + "<div class='dx-tiles'>"
     + tile("✅","Attendance","linear-gradient(135deg,#2e7d32,#43a047)","openAttendPage")
     + tile("📝","Homework","linear-gradient(135deg,#00897b,#26a69a)","openHwPage")

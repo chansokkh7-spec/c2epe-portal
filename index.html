@@ -27341,6 +27341,18 @@ window.addEventListener('message', async function(e){
     }catch(err){ send({c2newReply:d.c2new, error:String((err&&err.message)||'error')}); }
     return;
   }
+  if(d.c2read){ // CV Maker sends a photo / PDF of a job posting; the Cloud Function reads it
+    var rid=d.c2read, rrep=function(o){ send(Object.assign({c2readReply:rid},o)); };
+    try{
+      var rm=await import("https://www.gstatic.com/firebasejs/10.12.0/firebase-functions.js");
+      var rr=await rm.httpsCallable(rm.getFunctions(),'aiReadPosting')({ mime:String(d.mime||''), b64:String(d.b64||''), code:String(d.code||'') });
+      rrep({ text:(rr.data&&rr.data.text)||'' });
+    }catch(err){
+      var rc=String((err&&err.code)||''), rg=String((err&&err.message)||''); console.warn('[aiReadPosting]', rc, rg);
+      rrep({ error: /code-(required|invalid|expired)/.test(rg) ? rg.match(/code-(required|invalid|expired)/)[0] : (rc.indexOf('resource-exhausted')>=0 ? 'limit' : 'unavailable') });
+    }
+    return;
+  }
   if(!d.c2ai) return;
   var id=d.c2ai, reply=function(o){ send(Object.assign({c2aiReply:id},o)); };
   try{

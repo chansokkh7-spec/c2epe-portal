@@ -386,6 +386,7 @@ function resetMajor(){ if(!confirm("កំណត់វឌ្ឍនភាពន�
 function renderAll(){ renderMajors(); renderHero(); renderTabs(); renderGrid(); }
 $("q").oninput = function(){ query = this.value.trim(); renderGrid(); };
 renderAll();
+(function(){var m=/^#c=([^&]+)(?:&l=(\d+))?/.exec(location.hash||"");if(!m)return;var id=decodeURIComponent(m[1]);for(var k in DATA){var c=DATA[k].courses.filter(function(x){return x.id===id})[0];if(c){S.major=k;save();renderAll();openM(id);if(m[2]){setTimeout(function(){var d=$("mbox").querySelectorAll("details.td")[+m[2]-1];if(d){d.open=true;try{d.scrollIntoView({block:"center"})}catch(e){}}},60)}return}}})();
 </script><script>try{if(window.self!==window.top){var b=document.getElementById("bkLink");if(b)b.style.display="none"}}catch(e){var b2=document.getElementById("bkLink");if(b2)b2.style.display="none"}</script>
 <script>
 var SL = {c:null, ti:0, i:0, sl:[], qa:{}};

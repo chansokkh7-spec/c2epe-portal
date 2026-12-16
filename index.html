@@ -1346,7 +1346,7 @@ window.vidSrc=function(u){
     <!-- Filter bar -->
     <div style="background:#fff;border-radius:10px;padding:12px 14px;box-shadow:0 1px 6px rgba(0,0,0,.08);margin-bottom:14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
       <select id="stu-filter-mode" onchange="renderStudentGrid(allStudents)" aria-label="Filter by study type" style="padding:7px 11px;border:1.5px solid #e0e0e0;border-radius:7px;font-size:.83rem;outline:none;font-family:inherit;color:#333;">
-<option value="">🎓 All study types</option><option value="classroom">🏫 Classroom only</option><option value="online">💻 Online only</option><option value="both">🏫💻 Both</option><option value="expiring">⏰ Online ending in 7 days</option><option value="ended">⏸ Online ended</option>
+<option value="">🎓 All study types</option><option value="classroom">🏫 Classroom only</option><option value="online">💻 Online only</option><option value="both">🏫💻 Both</option><option value="live">🎥 Live Class</option><option value="expiring">⏰ Online ending in 7 days</option><option value="ended">⏸ Online ended</option>
 </select>
 <select id="stu-filter-cls" onchange="loadStudents()" style="padding:7px 11px;border:1.5px solid #e0e0e0;border-radius:7px;font-size:.83rem;outline:none;font-family:inherit;color:#333;">
         <option value="">All Classes</option>
@@ -1486,6 +1486,8 @@ window.vidSrc=function(u){
 <label style="display:flex;align-items:center;gap:8px;font-size:.84rem;margin-bottom:6px;cursor:pointer;"><input type="checkbox" id="stu-acc-classroom" checked style="width:18px;height:18px;"> 🏫 Classroom (in school)</label>
 <label style="display:flex;align-items:center;gap:8px;font-size:.84rem;margin-bottom:10px;cursor:pointer;"><input type="checkbox" id="stu-acc-online" onchange="toggleOnlineFields()" style="width:18px;height:18px;"> 💻 Online class</label>
 <div id="stu-acc-online-fields" style="display:none;">
+<label style="font-size:.75rem;font-weight:600;color:#555;display:block;margin-bottom:3px;">Online type · ប្រភេទអនឡាញ</label>
+<select id="stu-acc-online-type" style="width:100%;padding:8px 11px;border:1.5px solid #e0e0e0;border-radius:7px;font-size:.85rem;outline:none;margin-bottom:10px;font-family:inherit;color:#333;box-sizing:border-box;"><option value="self">💻 អនឡាញ ១០០% · 100% Online (self-paced)</option><option value="live">🎥 Live Class · Live with teacher</option></select>
 <label style="font-size:.75rem;font-weight:600;color:#555;display:block;margin-bottom:3px;">Online course</label>
 <select id="stu-acc-online-course" style="width:100%;padding:8px 11px;border:1.5px solid #e0e0e0;border-radius:7px;font-size:.85rem;outline:none;margin-bottom:10px;font-family:inherit;color:#333;box-sizing:border-box;">
 <option value="">Select online course</option>
@@ -3403,6 +3405,12 @@ window.vidSrc=function(u){
           <optgroup label="📚 General English"><option>Beginner / Elementary (A1)</option><option>Pre-Intermediate (A2)</option><option>Intermediate (B1)</option><option>Upper-Intermediate (B2)</option></optgroup>
           <optgroup label="🏆 Advanced English"><option>Advanced (C1)</option><option>Proficiency (C2)</option></optgroup>
           <optgroup label="🎓 Academic &amp; Professional"><option>EAP / Bridge to University</option><option>IELTS &amp; TOEFL Prep</option></optgroup><optgroup label="🌟 Specialized Courses"><option>Standard Exam Prep</option><option>Online Class</option><option>Grammar</option><option>Writing Skills</option><option>Computer Class</option><option>AI Class</option></optgroup>
+        </select>
+        <label style="font-size:.75rem;font-weight:600;color:#555;display:block;margin-bottom:3px;">How will the child study? · របៀបសិក្សា</label>
+        <select id="fd-mode" style="width:100%;padding:9px 11px;border:1.5px solid #e0e0e0;border-radius:7px;font-size:.85rem;outline:none;margin-bottom:14px;font-family:inherit;">
+          <option value="classroom">🏫 រៀននៅថ្នាក់ · In-class at school</option>
+          <option value="live">🎥 Live Class · Live with teacher (fixed schedule)</option>
+          <option value="online">💻 អនឡាញ ១០០% · 100% Online (self-paced)</option>
         </select>
 
         <div style="border-top:1px dashed #e0e0e0;margin:14px 0;padding-top:14px;">
@@ -8632,7 +8640,7 @@ function stuMode(s){
 function stuModeBadge(s){
   var m = stuMode(s);
   var exp = s && s.online && !stuOnlineActive(s);
-  var map = { classroom:['🏫 Classroom','#e3ebff','#1a237e'], online:['💻 Online','#fff3c4','#6b3f00'], both:['🏫💻 Both','#000080','#FFD700'] };
+  var map = { classroom:['🏫 Classroom','#e3ebff','#1a237e'], online:[(s && s.onlineType==='live') ? '🎥 Live Class' : '💻 Online', (s && s.onlineType==='live') ? '#e1f5fe' : '#fff3c4', (s && s.onlineType==='live') ? '#01579b' : '#6b3f00'], both:[(s && s.onlineType==='live') ? '🏫🎥 Both (Live)' : '🏫💻 Both','#000080','#FFD700'] };
   var b = map[m];
   var badge = "<span style=\"display:inline-block;background:"+b[1]+";color:"+b[2]+";border-radius:8px;padding:1px 7px;font-size:.62rem;font-weight:800;margin:4px 0 0 4px\">"+b[0]+"</span>";
   if(exp) badge += "<span style=\"display:inline-block;background:#eceff1;color:#455a64;border-radius:8px;padding:1px 7px;font-size:.6rem;font-weight:700;margin:3px 0 0 4px\">⏸ Online ended</span>";
@@ -8648,6 +8656,7 @@ function stuModeFilter(list){
   return list.filter(function(s){
     if(v === 'expiring'){ if(!s.online || !s.onlineUntil) return false; var d=(new Date(s.onlineUntil)-new Date(new Date().toISOString().slice(0,10)))/86400000; return d>=0 && d<=7; }
     if(v === 'ended') return !!s.online && !stuOnlineActive(s);
+    if(v === 'live') return !!s.online && s.onlineType === 'live';
     return stuMode(s) === v;
   });
 }
@@ -8673,6 +8682,7 @@ function resetAccessFields(){
   document.getElementById('stu-acc-classroom').checked = true;
   document.getElementById('stu-acc-online').checked = false;
   document.getElementById('stu-acc-online-course').value = '';
+  document.getElementById('stu-acc-online-type').value = 'self';
   document.getElementById('stu-acc-online-until').value = '';
   document.getElementById('stu-acc-pin').value = genStudentPin();
   document.getElementById('stu-acc-pin').placeholder = 'none';
@@ -8684,6 +8694,7 @@ function fillAccessFields(s){
   document.getElementById('stu-acc-classroom').checked = stuHasClassroom(s);
   document.getElementById('stu-acc-online').checked = !!s.online;
   document.getElementById('stu-acc-online-course').value = s.onlineCourse || '';
+  document.getElementById('stu-acc-online-type').value = s.onlineType === 'live' ? 'live' : 'self';
   document.getElementById('stu-acc-online-until').value = s.onlineUntil || '';
   document.getElementById('stu-acc-zone').value = s.priceZone === 'province' ? 'province' : 'pp';
   document.getElementById('stu-acc-pin').value = '';
@@ -8694,9 +8705,9 @@ function fillAccessFields(s){
 }
 function c2AccessEditable(){
   var can = admissionsCanAccess();
-  ['stu-acc-classroom','stu-acc-online','stu-acc-online-course','stu-acc-online-until','stu-acc-pin','stu-acc-review','stu-acc-zone'].forEach(function(id){ var el=document.getElementById(id); if(el) el.disabled = !can; });
+  ['stu-acc-classroom','stu-acc-online','stu-acc-online-course','stu-acc-online-type','stu-acc-online-until','stu-acc-pin','stu-acc-review','stu-acc-zone'].forEach(function(id){ var el=document.getElementById(id); if(el) el.disabled = !can; });
   var box = document.getElementById('stu-access-box'); if(box) box.style.opacity = '1';
-  ['stu-acc-classroom','stu-acc-online','stu-acc-online-course','stu-acc-online-until','stu-acc-pin','stu-acc-review','stu-acc-zone'].forEach(function(id){ var el=document.getElementById(id); if(el && el.closest('label')) el.closest('label').style.opacity = can ? '1' : '.55'; });
+  ['stu-acc-classroom','stu-acc-online','stu-acc-online-course','stu-acc-online-type','stu-acc-online-until','stu-acc-pin','stu-acc-review','stu-acc-zone'].forEach(function(id){ var el=document.getElementById(id); if(el && el.closest('label')) el.closest('label').style.opacity = can ? '1' : '.55'; });
   var ra = document.getElementById('c2-req-area'); if(ra){ ra.style.display = (!can && editingStudentId) ? 'block' : 'none'; document.getElementById('c2-req-msg').style.display = 'none'; document.getElementById('c2-req-reason').value = ''; }
   box && (box.title = can ? '' : 'Only the Admin or the Admissions head can change study access and PINs');
 }
@@ -8706,6 +8717,7 @@ function collectAccessFields(){
     classroom: document.getElementById('stu-acc-classroom').checked,
     online: document.getElementById('stu-acc-online').checked,
     onlineCourse: document.getElementById('stu-acc-online-course').value,
+    onlineType: document.getElementById('stu-acc-online').checked && document.getElementById('stu-acc-online-type').value === 'live' ? 'live' : 'self',
     onlineUntil: document.getElementById('stu-acc-online-until').value,
     allowReview: document.getElementById('stu-acc-review').checked,
     priceZone: document.getElementById('stu-acc-zone').value === 'province' ? 'province' : 'pp',
@@ -13629,7 +13641,7 @@ function openFrontDeskPage(){
     document.getElementById(id).value = "";
   });
   document.getElementById("fd-gender").value = "Male";
-  document.getElementById("fd-level").value = "";
+  document.getElementById("fd-level").value = ""; var _fm=document.getElementById("fd-mode"); if(_fm) _fm.value = "classroom";
   document.getElementById("fd-test-fee-paid").checked = false;
   document.getElementById("fd-msg").style.display = "none";
 }
@@ -13666,6 +13678,7 @@ async function submitFrontDeskRegistration(){
   btn.disabled = true; btn.textContent = "Registering...";
 
   var appData = {
+    studyMode: (function(){ var e=document.getElementById("fd-mode"); var v=e?e.value:"classroom"; return (v==="online"||v==="live")?v:"classroom"; })(),
     childNameEn: nameEn, childNameKm: nameKm, dob: dob, gender: gender, levelApplied: level,
     parentName: parentName, parentPhone: parentPhone, parentEmail: "",
     notes: "Registered in person at the front desk by " + (currentTeacherName||""),

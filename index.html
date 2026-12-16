@@ -21864,6 +21864,10 @@ async function loadMyCertificates(){
 .lv-join{background:#0277bd;color:#fff;text-decoration:none;border-radius:16px;padding:6px 14px;font-weight:700;font-size:.8rem}
 .lv-del{background:#fff;color:#c62828;border:1px solid #c62828;border-radius:14px;padding:3px 10px;cursor:pointer;font-size:.74rem}
 </style>
+<div id="lvroom-page" style="display:none;position:fixed;inset:0;z-index:100000;background:#000;flex-direction:column">
+  <div style="display:flex;align-items:center;gap:10px;padding:8px 12px;background:#000080;color:#FFD700;font-weight:800"><button onclick="closeLiveRoom()" style="background:#1a237e;color:#fff;border:0;border-radius:16px;padding:6px 14px;cursor:pointer;font-weight:700">← Leave</button><span id="lvroom-title" style="flex:1"></span></div>
+  <iframe id="lvroom-frame" style="flex:1;border:0;width:100%" allow="camera; microphone; fullscreen; display-capture; autoplay" src="about:blank"></iframe>
+</div>
 <div id="live-page">
   <div class="x-bar"><button onclick="closeLivePage()">← Back</button><b style="flex:1">🎥 Live Class Schedule · កាលវិភាគ Live</b></div>
   <div class="x-wrap">
@@ -21881,7 +21885,7 @@ async function loadMyCertificates(){
         <input id="lv-subject" class="x-in" placeholder="Subject (e.g. Speaking)">
         <input id="lv-teacher" class="x-in" placeholder="Teacher">
       </div>
-      <input id="lv-link" class="x-in" style="margin-top:8px;width:100%;box-sizing:border-box" placeholder="Join link (https://…) — optional">
+      <input id="lv-link" class="x-in" style="margin-top:8px;width:100%;box-sizing:border-box" placeholder="Join link (https://…) — optional. Leave empty = built-in Live room">
       <button class="x-btn ghost" style="margin-top:8px" onclick="liveAdd()">＋ Add to the week</button>
     </div>
     <div id="lv-msg" style="font-size:.8rem;margin-bottom:8px"></div>
@@ -22486,6 +22490,7 @@ async function tdEnhance(run){
     + tile("🗓️","Timetable","linear-gradient(135deg,#6a1b9a,#8e24aa)","openTimetable")
     + tile("🔔","Reminders","linear-gradient(135deg,#e65100,#ff9800)","openReminders")
     + ((isAdm || (typeof ttCanEdit === "function" && ttCanEdit())) ? tile("🎥","Live Class","linear-gradient(135deg,#0277bd,#29b6f6)","openLiveAdmin") : "")
+    + tile("📹","My Live Classes","linear-gradient(135deg,#00695c,#26a69a)","openLiveTeacher")
     + (isAdm ? tile("📄","Sample documents","linear-gradient(135deg,#8a5a00,#c9a227)","openSampleHub") : "")
     + tile("📎","Materials","linear-gradient(135deg,#00796b,#26a69a)","openMaterials")
     + tile("💬","Class chat","linear-gradient(135deg,#6a1b9a,#ab47bc)","openClassChat")
@@ -27804,9 +27809,11 @@ async function liveMine(){
   try{ a = await liveGet("ALL"); }catch(e){}
   try{ if(studentSession.onlineCourse) b = await liveGet(studentSession.onlineCourse); }catch(e){}
   var c = []; try{ if(studentSession.cls) c = await ttGet(studentSession.cls); }catch(e){}   // same lessons as the in-class timetable
-  return c.concat(a, b).sort(function(x,y){ return (x.day-y.day) || String(x.start).localeCompare(String(y.start)); });
+  var tg = function(arr, g){ return arr.map(function(x){ return Object.assign({}, x, {_g:g}); }); };
+  return tg(c, studentSession.cls||"").concat(tg(a,"ALL"), tg(b, studentSession.onlineCourse||"")).sort(function(x,y){ return (x.day-y.day) || String(x.start).localeCompare(String(y.start)); });
 }
 function openLiveAdmin(){
+  __lvTeacher = false;
   if(!liveCanEdit()){ alert("Only the Owner or Admin can edit the Live Class schedule."); return; }
   var sel = document.getElementById("lv-group");
   sel.innerHTML = liveGroups().map(function(g){ return "<option value='"+escapeHtml(g.v)+"'>"+escapeHtml(g.t)+"</option>"; }).join("");
@@ -27816,9 +27823,46 @@ function openLiveAdmin(){
   liveLoad();
 }
 function openLiveStudent(){
+  __lvTeacher = false;
   if(!liveIsStudent()){ alert("This page is for Live Class students."); return; }
   document.getElementById("lv-group").style.display = "none"; document.getElementById("lv-acts").style.display = "flex";
   var own = document.getElementById("lv-own"); own.style.display = ""; own.textContent = "🎥 " + (studentSession.onlineCourse || "Live Class");
+  ["lv-add","lv-save"].forEach(function(i){ document.getElementById(i).style.display = "none"; });
+  document.getElementById("live-page").style.display = "block";
+  liveLoad();
+}
+
+// ── Built-in Live Class room (Jitsi Meet, free, no account for students; opens inside the Portal) ──
+function liveNewRoom(){ var a = "abcdefghjkmnpqrstuvwxyz23456789", r = ""; try{ var b = new Uint8Array(12); crypto.getRandomValues(b); for(var i=0;i<12;i++) r += a[b[i] % a.length]; }catch(e){ for(var j=0;j<12;j++) r += a[Math.floor(Math.random()*a.length)]; } return r; }
+function liveRoomOf(s){ var sl = function(x){ return String(x||"").toLowerCase().replace(/[^a-z0-9]+/g,""); }; return "C2EPE-Live-" + (s.room || (sl(s._g) + "-" + sl(s.subject||"class") + "-" + s.day + "-" + String(s.start||"").replace(":",""))); }
+function openLiveRoom(i){ openLiveRoomSlot(liveSlots[i]); }
+function openLiveRoomSlot(s){
+  if(!s) return;
+  var nm = ""; try{ nm = (studentSession && (studentSession.name||studentSession.nameEn)) || currentTeacherName || ""; }catch(e){}
+  var cfg = "#config.prejoinPageEnabled=true&config.disableDeepLinking=true" + (nm ? "&userInfo.displayName=" + encodeURIComponent(JSON.stringify(nm)) : "");
+  document.getElementById("lvroom-title").textContent = "📹 " + (s.subject || "Live Class") + (s.teacher ? " · " + s.teacher : "");
+  document.getElementById("lvroom-frame").src = "https://meet.jit.si/" + liveRoomOf(s) + cfg;
+  document.getElementById("lvroom-page").style.display = "flex";
+}
+function closeLiveRoom(){
+  document.getElementById("lvroom-frame").src = "about:blank";   // stops camera and microphone
+  document.getElementById("lvroom-page").style.display = "none";
+}
+function liveClean(){ return liveSlots.map(function(x){ var y = Object.assign({}, x); delete y._g; return y; }); }
+// ── Teacher view: only the Live / class lessons where the Teacher box has this teacher's name ──
+var __lvTeacher = false;
+function lvNorm(x){ return String(x||"").toLowerCase().replace(/[^\p{L}\p{N}]/gu,""); }
+function lvIsMine(slot){ var a = lvNorm(slot.teacher), b = lvNorm(currentTeacherName), e = lvNorm(String((currentUser&&currentUser.email)||"").split("@")[0]); return a.length >= 3 && ((b.length >= 3 && (a.indexOf(b) >= 0 || b.indexOf(a) >= 0)) || (e.length >= 4 && a.indexOf(e) >= 0)); }
+async function liveMineTeacher(){
+  var out = [], tag = function(arr, g){ arr.forEach(function(x){ if(lvIsMine(x)) out.push(Object.assign({}, x, {_g:g, teacher:"📚 "+g})); }); };
+  var gs = liveGroups(); for(var i=0;i<gs.length;i++){ try{ tag(await liveGet(gs[i].v), gs[i].v); }catch(e){} }
+  try{ (await ttGetAll()).forEach(function(c){ tag(c.slots||[], c.cls); }); }catch(e){}
+  return out.sort(function(x,y){ return (x.day-y.day) || String(x.start).localeCompare(String(y.start)); });
+}
+function openLiveTeacher(){
+  __lvTeacher = true;
+  document.getElementById("lv-group").style.display = "none"; document.getElementById("lv-acts").style.display = "none";
+  var own = document.getElementById("lv-own"); own.style.display = ""; own.textContent = "📹 My Live classes · មេរៀន Live របស់ខ្ញុំ (" + (currentTeacherName||"") + ")";
   ["lv-add","lv-save"].forEach(function(i){ document.getElementById(i).style.display = "none"; });
   document.getElementById("live-page").style.display = "block";
   liveLoad();
@@ -27828,14 +27872,15 @@ async function liveLoad(){
   var box = document.getElementById("lv-week"), msg = document.getElementById("lv-msg"); msg.textContent = "";
   box.innerHTML = "<div class='x-card' style='text-align:center;color:#999'>Loading…</div>";
   try{
-    if(liveIsStudent() && document.getElementById("lv-add").style.display === "none") liveSlots = await liveMine();
-    else liveSlots = (await liveGet(document.getElementById("lv-group").value || "ALL")).slice();
+    if(__lvTeacher) liveSlots = await liveMineTeacher();
+    else if(liveIsStudent() && document.getElementById("lv-add").style.display === "none") liveSlots = await liveMine();
+    else { var _g0 = document.getElementById("lv-group").value || "ALL"; liveSlots = (await liveGet(_g0)).slice(); liveSlots.forEach(function(x){ x._g = _g0; }); }
   }catch(e){ liveSlots = []; msg.style.color="#c62828"; msg.textContent = "Could not load the schedule."; }
   liveRender();
 }
 function liveRender(){
   var box = document.getElementById("lv-week"), edit = document.getElementById("lv-add").style.display !== "none";
-  if(!liveSlots.length){ box.innerHTML = "<div class='x-card' style='text-align:center;color:#999'>" + (edit ? "No Live lessons yet. Add them above, then press Save." : "Your Live Class schedule will appear here when the school adds it. · កាលវិភាគ Live នឹងបង្ហាញនៅទីនេះ") + "</div>"; return; }
+  if(!liveSlots.length){ box.innerHTML = "<div class='x-card' style='text-align:center;color:#999'>" + (__lvTeacher ? "No Live lessons are assigned to your name yet. The Admin must write your name in the Teacher box of the lesson." : edit ? "No Live lessons yet. Add them above, then press Save." : "Your Live Class schedule will appear here when the school adds it. · កាលវិភាគ Live នឹងបង្ហាញនៅទីនេះ") + "</div>"; return; }
   var today = todayDayNo(), now = nowHM(), h = "";
   for(var d=1; d<=7; d++){
     var ds = []; liveSlots.forEach(function(s,i){ if(+s.day === d) ds.push({s:s,i:i}); });
@@ -27844,7 +27889,7 @@ function liveRender(){
     h += "<div class='lv-day'>" + TT_DAYS[d] + (d===today ? " · Today" : "") + "</div>";
     ds.forEach(function(o){
       var s = o.s, nowOn = d===today && s.start <= now && now <= s.end;
-      var link = /^https:\/\//i.test(s.link||"") ? "<a class='lv-join' href='"+escapeHtml(s.link)+"' target='_blank' rel='noopener'>Join Live ›</a>" : "";
+      var link = /^https:\/\//i.test(s.link||"") ? "<a class='lv-join' href='"+escapeHtml(s.link)+"' target='_blank' rel='noopener'>Join Live ›</a>" : "<button class='lv-join' style='border:0;cursor:pointer' onclick=\"openLiveRoom("+o.i+")\">📹 Join Live ›</button>";
       h += "<div class='lv-row"+(nowOn?" now":"")+"'><span class='lv-time'>"+escapeHtml(s.start)+" – "+escapeHtml(s.end)+"</span><span style='flex:1;min-width:120px'><b>"+escapeHtml(s.subject||"Live lesson")+"</b>"+(s.teacher?"<br><small style='color:#666'>👩‍🏫 "+escapeHtml(s.teacher)+"</small>":"")+"</span>"+(nowOn?"<span style='color:#0277bd;font-weight:800;font-size:.74rem'>● LIVE NOW</span>":"")+link+(edit?"<button class='lv-del' onclick='liveRemove("+o.i+")'>Remove</button>":"")+"</div>";
     });
   }
@@ -27856,6 +27901,7 @@ function liveAdd(){
   if(!s.start || !s.end || s.end <= s.start){ msg.style.color="#c62828"; msg.textContent = "Please set a start time earlier than the end time."; return; }
   if(!s.subject){ msg.style.color="#c62828"; msg.textContent = "Please enter the subject."; return; }
   if(s.link && !/^https:\/\//i.test(s.link)){ msg.style.color="#c62828"; msg.textContent = "The join link must start with https://"; return; }
+  s.room = liveNewRoom(); s._g = document.getElementById("lv-group").value || "ALL";
   liveSlots.push(s); liveRender(); document.getElementById("lv-subject").value = ""; document.getElementById("lv-link").value = "";
   msg.style.color = "#c65a00"; msg.textContent = "Added — press 💾 Save schedule to keep it.";
 }
@@ -27864,8 +27910,8 @@ async function liveSave(){
   var msg = document.getElementById("lv-msg"), g = document.getElementById("lv-group").value || "ALL";
   if(!liveCanEdit()) return;
   try{
-    if(xLocal()){ var o = JSON.parse(localStorage.getItem("c2epe_timetables")||"{}"); o[liveKey(g)] = {cls:"LIVE|"+g, live:true, group:g, slots:liveSlots}; localStorage.setItem("c2epe_timetables", JSON.stringify(o)); }
-    else { var f = await xFb(); await f.setDoc(f.doc(window._fb.db, "timetables", liveKey(g)), {cls:"LIVE|"+g, live:true, group:g, slots:liveSlots, updatedBy:currentTeacherName||"", updatedAt:new Date().toISOString()}); }
+    if(xLocal()){ var o = JSON.parse(localStorage.getItem("c2epe_timetables")||"{}"); o[liveKey(g)] = {cls:"LIVE|"+g, live:true, group:g, slots:liveClean()}; localStorage.setItem("c2epe_timetables", JSON.stringify(o)); }
+    else { var f = await xFb(); await f.setDoc(f.doc(window._fb.db, "timetables", liveKey(g)), {cls:"LIVE|"+g, live:true, group:g, slots:liveClean(), updatedBy:currentTeacherName||"", updatedAt:new Date().toISOString()}); }
     msg.style.color = "#2e7d32"; msg.textContent = "✅ Live schedule saved for " + g + ".";
   }catch(e){ msg.style.color="#c62828"; msg.textContent = "Could not save: " + (e && e.code === "permission-denied" ? "permission denied by the database rules." : (e.message||e)); }
 }
@@ -27884,7 +27930,7 @@ async function liveHomeCard(box){
   var inner;
   if(!best) inner = "<div class='dx-muted'>Your Live Class schedule will appear here when the school adds it.</div>";
   else {
-    var s = best.s, link = /^https:\/\//i.test(s.link||"") ? "<a class='lv-join' style='display:inline-block;margin-top:8px' href='"+escapeHtml(s.link)+"' target='_blank' rel='noopener'>Join Live ›</a>" : "";
+    var s = best.s, link = /^https:\/\//i.test(s.link||"") ? "<a class='lv-join' style='display:inline-block;margin-top:8px' href='"+escapeHtml(s.link)+"' target='_blank' rel='noopener'>Join Live ›</a>" : "<button class='lv-join' style='display:inline-block;margin-top:8px;border:0;cursor:pointer' onclick=\"sdGo(function(){openLiveRoomSlot(window.__lvHomeSlot)})\">📹 Join Live ›</button>"; window.__lvHomeSlot = s;
     inner = "<div style='font-weight:800;font-size:1rem;color:#01579b'>"+escapeHtml(s.subject||"Live lesson")+"</div><div style='font-size:.82rem;color:#555;margin-top:2px'>"+TT_DAYS[+s.day]+" · "+escapeHtml(s.start)+" – "+escapeHtml(s.end)+(s.teacher?" · 👩‍🏫 "+escapeHtml(s.teacher):"")+"</div>"+link;
   }
   var acts = "<div style='display:flex;gap:6px;flex-wrap:wrap;margin-top:10px'><button class='sd-btn' onclick='sdGo(openClassChat)'>💬 Class chat</button><button class='sd-btn' onclick='sdGo(openMsgPage)'>🔒 Ask teacher</button><button class='sd-btn' onclick='sdGo(openMaterials)'>📎 Materials</button></div>";

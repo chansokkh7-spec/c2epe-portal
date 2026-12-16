@@ -21861,6 +21861,7 @@ async function loadMyCertificates(){
 .lv-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:#fff;border-radius:10px;padding:10px 12px;margin-bottom:6px;box-shadow:0 1px 4px rgba(0,0,0,.07)}
 .lv-row.now{border:2px solid #0277bd}
 .lv-time{font-weight:800;color:#01579b;min-width:96px;font-size:.84rem}
+.lv-dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:#d32f2f;margin-right:6px;animation:lvpulse 1s infinite}@keyframes lvpulse{0%,100%{opacity:1}50%{opacity:.25}}
 .lv-join{background:#0277bd;color:#fff;text-decoration:none;border-radius:16px;padding:6px 14px;font-weight:700;font-size:.8rem}
 .lv-del{background:#fff;color:#c62828;border:1px solid #c62828;border-radius:14px;padding:3px 10px;cursor:pointer;font-size:.74rem}
 </style>
@@ -27916,9 +27917,10 @@ async function liveSave(){
   }catch(e){ msg.style.color="#c62828"; msg.textContent = "Could not save: " + (e && e.code === "permission-denied" ? "permission denied by the database rules." : (e.message||e)); }
 }
 // "Next Live Class" card on the student home
-async function liveHomeCard(box){
+async function liveHomeCard(box, cached){
   if(!liveIsStudent() || !box) return;
-  var slots = await liveMine(); if(document.getElementById("lv-home-card")) return;
+  var slots = cached || await liveMine(); if(document.getElementById("lv-home-card")) return;
+  window.__lvSlotsCache = slots;
   var now = new Date(), best = null, bestT = 1e15;
   slots.forEach(function(s){
     var dn = now.getDay() === 0 ? 7 : now.getDay(), add = (+s.day - dn + 7) % 7, p = String(s.start).split(":");
@@ -27934,9 +27936,23 @@ async function liveHomeCard(box){
     inner = "<div style='font-weight:800;font-size:1rem;color:#01579b'>"+escapeHtml(s.subject||"Live lesson")+"</div><div style='font-size:.82rem;color:#555;margin-top:2px'>"+TT_DAYS[+s.day]+" · "+escapeHtml(s.start)+" – "+escapeHtml(s.end)+(s.teacher?" · 👩‍🏫 "+escapeHtml(s.teacher):"")+"</div>"+link;
   }
   var acts = "<div style='display:flex;gap:6px;flex-wrap:wrap;margin-top:10px'><button class='sd-btn' onclick='sdGo(openClassChat)'>💬 Class chat</button><button class='sd-btn' onclick='sdGo(openMsgPage)'>🔒 Ask teacher</button><button class='sd-btn' onclick='sdGo(openMaterials)'>📎 Materials</button></div>";
-  var card = "<div id='lv-home-card' class='dx-card' style='margin-bottom:14px;border:2px solid #0277bd'><h3>🎥 Next Live Class <button onclick='sdGo(openLiveStudent)'>Full schedule ›</button></h3>"+inner+acts+"</div>";
+  // LIVE NOW: the lesson is running at this moment (Cambodia time as set by the school)
+  var live = false;
+  if(best){ var tn = new Date(), dn2 = tn.getDay() === 0 ? 7 : tn.getDay(), hm = ("0"+tn.getHours()).slice(-2)+":"+("0"+tn.getMinutes()).slice(-2); live = +best.s.day === dn2 && best.s.start <= hm && hm <= best.s.end; }
+  var card = live
+    ? "<div id='lv-home-card' class='dx-card lv-livenow' style='margin-bottom:14px;border:3px solid #d32f2f;background:#fff5f5'><h3><span class='lv-dot'></span>🔴 LIVE NOW · កំពុង Live <button onclick='sdGo(openLiveStudent)'>Full schedule ›</button></h3>"+inner+acts+"</div>"
+    : "<div id='lv-home-card' class='dx-card' style='margin-bottom:14px;border:2px solid #0277bd'><h3>🎥 Next Live Class <button onclick='sdGo(openLiveStudent)'>Full schedule ›</button></h3>"+inner+acts+"</div>";
   var hub = box.querySelector(".dx-hubbtn");
   if(hub) hub.insertAdjacentHTML("afterend", card); else box.insertAdjacentHTML("afterbegin", card);
+  try{
+    var tl = box.querySelector(".dx-tile[onclick*='openLiveStudent']");
+    if(tl){ var old = tl.querySelector(".lv-tdot"); if(old) old.remove(); if(live) tl.insertAdjacentHTML("beforeend", "<i class='lv-tdot' style='position:absolute;top:6px;right:6px;background:#d32f2f;color:#fff;border-radius:10px;font:800 .6rem/1 system-ui;padding:3px 6px;font-style:normal'>LIVE</i>"); if(live) tl.style.position = "relative"; }
+  }catch(e){}
+  if(!window.__lvTimer) window.__lvTimer = setInterval(function(){
+    var c = document.getElementById("lv-home-card"), b = c && c.parentNode;
+    if(!c || !b || !document.body.contains(c)){ clearInterval(window.__lvTimer); window.__lvTimer = null; return; }
+    c.remove(); liveHomeCard(b, window.__lvSlotsCache);
+  }, 60000);
 }
 
 </script>

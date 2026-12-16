@@ -66,12 +66,12 @@ function setup() {
   <label>Topic · ប្រធានបទ (e.g. animals, past simple, school things)</label><input id="tp" style="width:100%;box-sizing:border-box" maxlength="120" placeholder="animals">
   <div class="row"><div><label>Mode · របៀប</label><select id="md"><option value="solo">Solo · ម្នាក់ឯង</option><option value="team">Teams · ជាក្រុម</option></select></div>
   <div id="tmw" style="display:none"><label>Number of teams · ចំនួនក្រុម</label><select id="tn"><option>2</option><option selected>3</option><option>4</option><option>5</option><option>6</option></select></div></div>
-  <p><button id="gen" class="big">✨ AI make questions · ឱ្យ AI បង្កើតសំណួរ</button></p><div id="st"></div></div><div id="ed"></div>`;
+  <p><button id="gen" class="big">✨ C2-EPE make questions · C2-EPE បង្កើតសំណួរ</button></p><div id="st"></div></div><div id="ed"></div>`;
   $("#md").onchange = () => $("#tmw").style.display = $("#md").value === "team" ? "" : "none";
   $("#gen").onclick = async () => {
-    $("#gen").disabled = true; $("#st").textContent = "⏳ AI is writing… (10–30s)";
+    $("#gen").disabled = true; $("#st").textContent = "⏳ C2-EPE is writing… (10–30s)";
     try {
-      const r = await call("gameGenerate", { level: $("#lv").value, topic: $("#tp").value, count: +$("#cnt").value });
+      const r = await call("liveGenerate", { level: $("#lv").value, topic: $("#tp").value, count: +$("#cnt").value });
       qs = r.questions.map(x => ({ ...x, sec: +$("#sec").value })); $("#st").textContent = ""; editor();
     } catch (e) { $("#st").innerHTML = `<div class="msg">${esc(em(e))}</div>`; }
     $("#gen").disabled = false;
@@ -90,7 +90,7 @@ function editor() {
     const team = $("#md").value === "team", n = +$("#tn").value;
     const names = ["Red 🔴", "Blue 🔵", "Yellow 🟡", "Green 🟢", "Purple 🟣", "Orange 🟠"].slice(0, n);
     try {
-      const r = await call("gameCreate", { title: ($("#tp").value || "Quiz") + " · " + $("#lv").value, level: $("#lv").value, mode: team ? "team" : "solo", teams: team ? names : [], questions: qs });
+      const r = await call("liveCreate", { title: ($("#tp").value || "Quiz") + " · " + $("#lv").value, level: $("#lv").value, mode: team ? "team" : "solo", teams: team ? names : [], questions: qs });
       sessionStorage.setItem("liveHostPin", r.pin); watch(r.pin);
     } catch (e) { $("#st2").innerHTML = `<span class="msg">${esc(em(e))}</span>`; $("#mk").disabled = false; }
   };
@@ -106,7 +106,7 @@ function watch(p) {
   }, () => { sessionStorage.removeItem("liveHostPin"); setup(); });
   unsubP = onSnapshot(collection(db, "liveGames", pin, "players"), s => { players = s.docs.map(d => ({ id: d.id, ...d.data() })); if (G) render(true); });
 }
-const host = (action, extra) => call("gameHost", { pin, action, ...extra }).catch(e => alert(em(e)));
+const host = (action, extra) => call("liveHost", { pin, action, ...extra }).catch(e => alert(em(e)));
 function scores() {
   if (G.mode === "team") return G.teams.map(t => { const m = players.filter(p => p.team === t); return { name: t, score: m.reduce((a, p) => a + p.score, 0), n: m.length }; }).sort((a, b) => b.score - a.score);
   return players.map(p => ({ name: p.name, score: p.score })).sort((a, b) => b.score - a.score);

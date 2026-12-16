@@ -52,7 +52,7 @@ function joinForm(pin, game) {
   $("#jn").onclick = async () => {
     $("#jn").disabled = true; $("#er").innerHTML = "";
     try {
-      const r = await call("gameJoin", { pin: $("#pin").value, name: $("#nm").value, team: $("#tm") ? $("#tm").value : "", website: $("#website").value });
+      const r = await call("liveJoin", { pin: $("#pin").value, name: $("#nm").value, team: $("#tm") ? $("#tm").value : "", website: $("#website").value });
       me = { pin: $("#pin").value, pid: r.pid, token: r.token, name: r.name }; sessionStorage.setItem("livePlayer", JSON.stringify(me)); watch();
     } catch (e) { $("#er").innerHTML = `<div class="msg">${esc(em(e))}</div>`; $("#jn").disabled = false; }
   };
@@ -92,7 +92,7 @@ function render() {
     <div class="opts">${c.opts.map((o, j) => `<button class="opt ${picked === j || (answered && myP.lastChoice === j) ? "sel" : ""}" data-c="${j}" style="background:${COLORS[j]}" ${answered || picked >= 0 ? "disabled" : ""}>${SHAPES[j]} ${esc(o)}</button>`).join("")}</div>`;
     document.querySelectorAll("[data-c]").forEach(b => b.onclick = async () => {
       picked = +b.dataset.c; render();
-      try { await call("gameAnswer", { pin: me.pin, pid: me.pid, token: me.token, choice: picked }); } catch (e) { picked = -1; render(); }
+      try { await call("liveAnswer", { pin: me.pin, pid: me.pid, token: me.token, choice: picked }); } catch (e) { picked = -1; render(); }
     });
     const upd = () => { const l = Math.max(0, Math.ceil((c.startMs + c.sec * 1000 - Date.now()) / 1000)); const t = $("#tm"); if (t) t.textContent = l; };
     upd(); tick = setInterval(upd, 500);

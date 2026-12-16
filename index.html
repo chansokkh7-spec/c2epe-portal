@@ -3468,11 +3468,12 @@ window.vidSrc=function(u){
 
         <div style="font-weight:800;font-size:.8rem;color:#000080;margin-bottom:6px;">How will your child study? · តើកូនរៀនបែបណា? *</div>
         <input type="hidden" id="enr-mode" value="classroom">
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px;">
-          <button type="button" id="enr-mode-classroom" onclick="enrSetMode('classroom')" style="padding:12px 8px;border-radius:12px;cursor:pointer;font-family:inherit;font-weight:800;font-size:.85rem;line-height:1.35;">🏫 រៀនផ្ទាល់<br><span style="font-weight:600;font-size:.72rem;">In-person at school</span></button>
-          <button type="button" id="enr-mode-online" onclick="enrSetMode('online')" style="padding:12px 8px;border-radius:12px;cursor:pointer;font-family:inherit;font-weight:800;font-size:.85rem;line-height:1.35;">💻 រៀនអនឡាញ<br><span style="font-weight:600;font-size:.72rem;">Online class</span></button>
+        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:14px;">
+          <button type="button" id="enr-mode-online" onclick="enrSetMode('online')" style="padding:12px 6px;border-radius:12px;cursor:pointer;font-family:inherit;font-weight:800;font-size:.8rem;line-height:1.35;">💻 អនឡាញ ១០០%<br><span style="font-weight:600;font-size:.68rem;">100% Online · self-paced</span></button>
+          <button type="button" id="enr-mode-live" onclick="enrSetMode('live')" style="padding:12px 6px;border-radius:12px;cursor:pointer;font-family:inherit;font-weight:800;font-size:.8rem;line-height:1.35;">🎥 Live Class<br><span style="font-weight:600;font-size:.68rem;">Live with teacher · fixed schedule</span></button>
+          <button type="button" id="enr-mode-classroom" onclick="enrSetMode('classroom')" style="padding:12px 6px;border-radius:12px;cursor:pointer;font-family:inherit;font-weight:800;font-size:.8rem;line-height:1.35;">🏫 រៀននៅថ្នាក់<br><span style="font-weight:600;font-size:.68rem;">In-class at school</span></button>
         </div>
-        <div id="enr-mode-note" style="display:none;background:#e8f0fe;border:1px solid #9db7f5;color:#0b1f4d;border-radius:8px;padding:8px 11px;font-size:.76rem;line-height:1.5;margin-bottom:12px;">💻 សិស្សរៀនអនឡាញ នឹងទទួលបាន Online Student ID ពីសាលា បន្ទាប់ពីយើងទទួលពាក្យ។ · Online students receive an Online Student ID from the school after we review your application.</div>
+        <div id="enr-mode-note" style="display:none;background:#e8f0fe;border:1px solid #9db7f5;color:#0b1f4d;border-radius:8px;padding:8px 11px;font-size:.76rem;line-height:1.5;margin-bottom:12px;"></div>
 
         <label style="font-size:.75rem;font-weight:600;color:#555;display:block;margin-bottom:3px;">Child's Full Name (English) *</label>
         <input type="text" id="enr-name-en" placeholder="e.g. Chan Dara" style="width:100%;padding:9px 11px;border:1.5px solid #e0e0e0;border-radius:7px;font-size:.85rem;outline:none;margin-bottom:10px;font-family:inherit;">
@@ -13728,13 +13729,24 @@ async function submitFrontDeskRegistration(){
   }
 }
 
+var ENR_NOTES = {
+  online: "💻 រៀនអនឡាញ ១០០% រៀនតាមល្បឿនខ្លួនឯង គ្រប់ពេលវេលា។ សិស្សនឹងទទួលបាន Online Student ID ពីសាលា បន្ទាប់ពីយើងទទួលពាក្យ។ · 100% online, study at your own pace. Online students receive an Online Student ID from the school after we review your application.",
+  live: "🎥 Live Class មានម៉ោងរៀនកំណត់ច្បាស់លាស់ គ្រូ និងសិស្សរៀនជាមួយគ្នាផ្ទាល់តាមអនឡាញ។ សាលានឹងជូនកាលវិភាគ និងរបៀបចូលរៀន បន្ទាប់ពីពិនិត្យពាក្យ។ · Live Class has a fixed timetable: teacher and students study together live online. The school will send the schedule and how to join after reviewing your application."
+};
 function enrSetMode(m){
+  if(m!=="online" && m!=="live") m = "classroom";
   document.getElementById("enr-mode").value = m;
   var on = "background:#0b1f4d;color:#FFD700;border:2px solid #e8c766;", off = "background:#fff;color:#0b1f4d;border:2px solid #d0d7e6;";
-  var base = "padding:12px 8px;border-radius:12px;cursor:pointer;font-family:inherit;font-weight:800;font-size:.85rem;line-height:1.35;";
-  document.getElementById("enr-mode-classroom").style.cssText = base + (m==="classroom"?on:off);
-  document.getElementById("enr-mode-online").style.cssText = base + (m==="online"?on:off);
-  document.getElementById("enr-mode-note").style.display = m==="online" ? "block" : "none";
+  var base = "padding:12px 6px;border-radius:12px;cursor:pointer;font-family:inherit;font-weight:800;font-size:.8rem;line-height:1.35;";
+  ["classroom","online","live"].forEach(function(k){ var b=document.getElementById("enr-mode-"+k); if(b) b.style.cssText = base + (m===k?on:off); });
+  var nb = document.getElementById("enr-mode-note");
+  nb.textContent = ENR_NOTES[m] || "";
+  nb.style.display = ENR_NOTES[m] ? "block" : "none";
+}
+// "classroom" = in-class at school · "online" = 100% online self-paced · "live" = scheduled Live Class online
+function studyModeLabel(a){
+  var m = a && a.studyMode;
+  return m==="online" ? "💻 100% Online" : m==="live" ? "🎥 Live Class" : "🏫 In-class";
 }
 function openEnrollApplyPage(){
   enrSetMode("classroom");
@@ -13778,7 +13790,7 @@ async function submitEnrollApplication(){
   var data = {
     id: Date.now().toString(),
     childNameEn: nameEn, childNameKm: nameKm, dob: dob, gender: gender, levelApplied: level,
-    studyMode: (document.getElementById("enr-mode")||{}).value === "online" ? "online" : "classroom",
+    studyMode: (function(){ var v=(document.getElementById("enr-mode")||{}).value; return (v==="online"||v==="live") ? v : "classroom"; })(),
     parentName: parentName, parentPhone: parentPhone, parentEmail: parentEmail, notes: notes,
     status: "pending",
     submittedAt: new Date().toISOString(),
@@ -13944,7 +13956,7 @@ var ADM_STATUS_LABEL = {
 // Kindergarten (K0-K3) and online-course students skip it. Staff see a badge on the list and a Start button.
 function appNeedsSchoolTest(a){
   if(!a || a.onlineTestCompletedAt || a.confirmedLevel) return false;
-  if(a.studyMode === "online") return false;
+  if(a.studyMode === "online" || a.studyMode === "live") return false;
   if(a.status === "rejected" || a.status === "enrolled") return false;
   if(["K0","K1","K2","K3"].indexOf(a.levelApplied) !== -1) return false;
   return true;
@@ -14106,8 +14118,8 @@ function renderAdmissionsList(){
     return "<div onclick=\"openAppDetailModal('"+a.id+"')\" style='background:#fff;border-radius:10px;box-shadow:0 1px 6px rgba(0,0,0,.08);padding:14px;margin-bottom:10px;cursor:pointer;display:flex;align-items:center;gap:12px;'>"
       + "<div style='width:40px;height:40px;border-radius:50%;background:#e0f7fa;color:#00838f;display:flex;align-items:center;justify-content:center;font-weight:800;flex-shrink:0;'>"+(a.childNameEn||"?").charAt(0).toUpperCase()+"</div>"
       + "<div style='flex:1;min-width:0;'>"
-      + "<div style='font-weight:700;font-size:.86rem;color:#1a1a2e;'>"+escapeHtml(a.childNameEn||a.childNameKm||"Unnamed")+(a.studyMode==="online"?" <span style='background:#fff3c4;color:#6b3f00;border-radius:8px;padding:1px 7px;font-size:.62rem;font-weight:800;'>💻 ONLINE · "+escapeHtml(a.onlineCourse||"")+"</span>":"")+"</div>"
-      + "<div style='font-size:.74rem;color:#999;'>"+(a.studyMode==="online"?"💻 Online · ":"🏫 In-person · ")+escapeHtml(a.levelApplied||"")+" · Parent: "+escapeHtml(a.parentName||"")+" · "+submitted+"</div>"
+      + "<div style='font-weight:700;font-size:.86rem;color:#1a1a2e;'>"+escapeHtml(a.childNameEn||a.childNameKm||"Unnamed")+(a.studyMode==="online"?" <span style='background:#fff3c4;color:#6b3f00;border-radius:8px;padding:1px 7px;font-size:.62rem;font-weight:800;'>💻 ONLINE · "+escapeHtml(a.onlineCourse||"")+"</span>":(a.studyMode==="live"?" <span style='background:#e1f5fe;color:#01579b;border-radius:8px;padding:1px 7px;font-size:.62rem;font-weight:800;'>🎥 LIVE CLASS</span>":""))+"</div>"
+      + "<div style='font-size:.74rem;color:#999;'>"+(studyModeLabel(a)+" · ")+escapeHtml(a.levelApplied||"")+" · Parent: "+escapeHtml(a.parentName||"")+" · "+submitted+"</div>"
       + "</div>"
       + (appNeedsSchoolTest(a) ? appTestButtonHTML(a, false) : "")
       + "<span style='background:"+st.color+"1a;color:"+st.color+";padding:3px 10px;border-radius:10px;font-size:.7rem;font-weight:700;white-space:nowrap;'>"+st.label+"</span>"
@@ -14159,7 +14171,8 @@ function openAppDetailModal(id){
     + levelOptions.map(function(l){ return "<option "+(l===currentConfirmed?"selected":"")+">"+l+"</option>"; }).join("")
     + "</select>"
     + "<button onclick=\"saveConfirmedLevel('"+id+"')\" style='padding:7px 12px;background:#000080;color:#FFD700;border:none;border-radius:7px;font-weight:700;cursor:pointer;font-size:.78rem;white-space:nowrap;'>Save</button>"
-    + "</div></div>";
+    + "</div></div>"
+    + (a.onlineTestCompletedAt ? "<button onclick=\"issuePlacementCert('"+id+"')\" style='width:100%;padding:10px;background:#0b1a3b;color:#d6aa4c;border:none;border-radius:8px;font-weight:700;cursor:pointer;font-size:.82rem;margin-bottom:14px;'>🏅 "+(a.placementCertId?"View":"Issue")+" Placement Test Certificate (A4 + QR)</button>" : "");
 
   body.innerHTML = "<div style='display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;'>"
     + "<div style='font-weight:800;font-size:1.05rem;color:#1a1a2e;'>"+escapeHtml(a.childNameEn||a.childNameKm||"Unnamed")+"</div>"
@@ -14170,7 +14183,7 @@ function openAppDetailModal(id){
     + "<div><div style='color:#999;font-size:.68rem;text-transform:uppercase;'>Date of Birth</div><div style='font-weight:600;'>"+escapeHtml(a.dob||"—")+"</div></div>"
     + "<div><div style='color:#999;font-size:.68rem;text-transform:uppercase;'>Gender</div><div style='font-weight:600;'>"+escapeHtml(a.gender||"—")+"</div></div>"
     + "<div><div style='color:#999;font-size:.68rem;text-transform:uppercase;'>Level Applying For</div><div style='font-weight:600;'>"+escapeHtml(a.levelApplied||"—")+"</div></div>"
-    + "<div><div style='color:#999;font-size:.68rem;text-transform:uppercase;'>Study type</div><div style='font-weight:600;'>"+(a.studyMode==="online"?"💻 Online class":"🏫 In-person")+"</div></div>"
+    + "<div><div style='color:#999;font-size:.68rem;text-transform:uppercase;'>Study type</div><div style='font-weight:600;'>"+studyModeLabel(a)+"</div></div>"
     + "</div>"
     + "<div style='background:#f9f9fb;border-radius:8px;padding:10px 12px;margin-bottom:14px;font-size:.82rem;'>"
     + "<div style='font-weight:700;color:#000080;margin-bottom:4px;'>👨‍👩‍👧 Parent / Guardian</div>"
@@ -21234,6 +21247,102 @@ function c2ScholarshipPct(st){ var sc = st && st.scholarship; return (sc && Numb
   <div id="cert-verify-body" style="padding:12px"></div>
 </div>
 
+<style>
+.ptc{width:794px;height:1123px;box-sizing:border-box;background:#fffdf6;border:10px double #b8901f;position:relative;padding:44px 56px 40px;color:#0b1a3b;font-family:Georgia,'Times New Roman',serif;display:flex;flex-direction:column;align-items:center;text-align:center;overflow:hidden}
+.ptc.revoked::after{content:'REVOKED';position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:130px;color:rgba(200,30,30,.25);font-weight:900;transform:rotate(-30deg)}
+.ptc .logo{width:84px;height:84px;object-fit:contain}
+.ptc .school{font-size:28px;font-weight:700;letter-spacing:2px;margin-top:8px}
+.ptc .gl{height:3px;width:55%;background:#c9a227;margin:8px 0}
+.ptc .tag{font-family:Arial,sans-serif;font-size:13px;letter-spacing:4px;color:#6b7390}
+.ptc .t1{font-size:48px;font-weight:700;margin-top:44px;line-height:1.1}
+.ptc .t2{font-family:Arial,sans-serif;font-size:20px;letter-spacing:7px;color:#9a7a14;margin-top:4px}
+.ptc .km{letter-spacing:0;font-size:20px;color:#6b7390;margin-top:6px}
+.ptc .pres{font-family:Arial,sans-serif;font-size:14px;color:#6b7390;letter-spacing:2px;margin-top:44px}
+.ptc .name{font-size:40px;font-weight:700;border-bottom:2px solid #c9a227;padding:2px 36px;margin:8px 0;max-width:100%;overflow-wrap:anywhere}
+.ptc .for{font-size:18px;color:#444;margin-top:8px}
+.ptc .boxes{display:grid;grid-template-columns:1fr 1fr;gap:16px;width:100%;margin-top:40px}
+.ptc .bx{border-radius:12px;padding:14px}
+.ptc .bx small{display:block;font-family:Arial,sans-serif;font-size:13px;letter-spacing:1px}
+.ptc .bx b{font-size:30px;font-weight:700;display:block;margin-top:4px;overflow-wrap:anywhere}
+.ptc .rows{width:100%;margin-top:36px;text-align:left;font-family:Arial,sans-serif;font-size:18px}
+.ptc .rows div{display:flex;justify-content:space-between;gap:12px;border-bottom:1px solid #e2d9b8;padding:12px 0}
+.ptc .note{font-family:Arial,sans-serif;font-size:14px;color:#7a6a3a;margin-top:30px;line-height:1.5}
+.ptc .foot{margin-top:auto;display:flex;justify-content:space-between;align-items:flex-end;width:100%}
+.ptc .sg{text-align:left;font-family:Arial,sans-serif;font-size:14px}
+.ptc .sg .nm{font-family:'Brush Script MT','Segoe Script',cursive;font-size:28px;min-height:38px;border-bottom:1.5px solid #0b1a3b;min-width:220px;white-space:nowrap}
+.ptc .qrb{text-align:center;font-family:Arial,sans-serif;font-size:12px}
+.ptc .qrb .qr{width:112px;height:112px;margin:0 auto 4px}
+</style>
+<script>
+// ══════════════ PLACEMENT TEST RESULT CERTIFICATE (A4 portrait + QR) ══════════════
+// Stored in the same "certificates" collection (type:"placement"), so the QR opens the same ?verify= page.
+function ptCefr(level){ var m = /\b(Pre-A1|A1|A2|B1|B2|C1|C2)\b/.exec(String(level||"")); return m ? m[1] : ""; }
+function ptNewId(){ var A="ABCDEFGHJKMNPQRSTUVWXYZ23456789", r=""; var a=new Uint32Array(8); (window.crypto||{getRandomValues:function(x){ for(var i=0;i<x.length;i++) x[i]=Math.floor(Math.random()*4294967296); }}).getRandomValues(a); for(var i=0;i<8;i++) r += A[a[i]%A.length]; return "PT-"+new Date().getFullYear()+"-"+r; }
+async function issuePlacementCert(appId){
+  var a = (allApplications||[]).find(function(x){ return x.id===appId; });
+  if(!a){ alert("Application not found."); return; }
+  try {
+    if(a.placementCertId){ var old = await certGet(a.placementCertId); if(old){ showPlacementCertificate(old); return; } }
+    if(!a.onlineTestCompletedAt){ alert("This student has not completed the placement test yet."); return; }
+    var dir = ""; try { dir = localStorage.getItem("c2_pt_director")||""; } catch(e){}
+    var nm = prompt("Name to print under the signature (Academic Director / Admissions):", dir);
+    if(nm === null) return;
+    nm = nm.trim(); try { localStorage.setItem("c2_pt_director", nm); } catch(e){}
+    var level = a.confirmedLevel || a.onlineTestSuggestedLevel || "";
+    var c = {
+      certId: ptNewId(), type: "placement", status: "valid", applicationId: appId,
+      studentName: a.childNameEn || a.childNameKm || "",
+      level: level, levelConfirmed: !!a.confirmedLevel, suggestedLevel: a.onlineTestSuggestedLevel || "", cefr: ptCefr(level),
+      testDate: String(a.onlineTestCompletedAt||"").slice(0,10), writingWords: a.writingSampleWordCount || 0, hasWriting: !!a.writingSample,
+      issueDate: new Date().toISOString().slice(0,10), director: nm, issuedAt: new Date().toISOString()
+    };
+    await certPut(c);
+    var isLocal = window.location.protocol === "file:";
+    if(isLocal || !window._fb){
+      var list = JSON.parse(localStorage.getItem("c2epe_applications")||"[]"); var it = list.find(function(x){ return x.id===appId; }); if(it) it.placementCertId = c.certId; localStorage.setItem("c2epe_applications", JSON.stringify(list));
+    } else { var f = window._fb; await f.updateDoc(f.doc(f.db,"applications",appId), { placementCertId: c.certId }); }
+    a.placementCertId = c.certId;
+    showPlacementCertificate(c);
+  } catch(e){ console.error("issuePlacementCert", e); alert("Could not issue the certificate: " + (e && e.message ? e.message : e) + "\nIf this says permission denied, ask the Owner to allow it (the security rules are not changed automatically)."); }
+}
+function showPlacementCertificate(c){
+  window.__certShown = c;
+  var E = function(v){ return escapeHtml(v==null?"":String(v)); };
+  var second = c.cefr ? ["CEFR LEVEL", c.cefr] : ["TEST DATE", certFmt(c.testDate)];
+  document.getElementById("cert-scale").innerHTML =
+    "<div class='ptc"+(c.status==="revoked"?" revoked":"")+"' id='cert-doc'>"
+    + "<img class='logo' src='logo.png' alt='' onerror=\"this.style.display='none'\">"
+    + "<div class='school'>C2-EPE DIGITAL ACADEMY</div><div class='gl'></div><div class='tag'>LEARN · GROW · ACHIEVE</div>"
+    + "<div class='t1'>PLACEMENT TEST</div><div class='t2'>RESULT CERTIFICATE</div><div class='km'>វិញ្ញាបនបត្រលទ្ធផលតេស្តចាត់ថ្នាក់</div>"
+    + "<div class='pres'>THIS IS TO CERTIFY THAT</div><div class='name'>"+E(c.studentName)+"</div>"
+    + "<div class='for'>completed the school placement test on "+E(certFmt(c.testDate))+"</div>"
+    + "<div class='boxes'><div class='bx' style='background:#0b1a3b;color:#fff'><small style='color:#d6aa4c'>"+(c.levelConfirmed?"CONFIRMED LEVEL":"SUGGESTED LEVEL")+"</small><b>"+E(c.level||"—")+"</b></div>"
+    + "<div class='bx' style='background:#fff;border:1px solid #c9a227'><small style='color:#9a7a14'>"+second[0]+"</small><b>"+E(second[1])+"</b></div></div>"
+    + "<div class='rows'><div><span>Multiple-choice stage</span><b style='font-weight:700'>"+E(c.suggestedLevel||"—")+"</b></div>"
+    + "<div><span>Writing sample</span><b style='font-weight:700'>"+(c.hasWriting ? "Submitted · "+E(c.writingWords)+" words" : "Not submitted")+"</b></div>"
+    + "<div><span>Checked by</span><b style='font-weight:700'>Admissions team</b></div></div>"
+    + "<div class='note'>The level above is a suggested starting level only. The school makes the final decision after speaking with the student and family.</div>"
+    + "<div class='foot'><div class='sg'><div class='nm'>"+E(c.director)+"</div><div style='margin-top:4px'>ACADEMIC DIRECTOR / ADMISSIONS</div><div style='color:#6b7390;margin-top:2px'>Date: "+E(certFmt(c.issueDate))+" · ID: "+E(c.certId)+"</div></div>"
+    + "<div class='qrb'><div class='qr' id='cert-qr'></div>Scan to verify</div></div></div>";
+  document.getElementById("cert-view").style.display = "block";
+  renderQRCode("cert-qr", certVerifyUrl(c.certId), 112);
+  certFit();
+}
+function placementVerifyHtml(c, ok){
+  var E = function(v){ return escapeHtml(v==null?"":String(v)); };
+  return "<div class='ver-card'><div style='background:"+(ok?"linear-gradient(135deg,#0b1a3b,#1b3570)":"#7f1d1d")+";color:#fff;padding:22px;text-align:center'>"
+    + "<div style='font-size:2.6rem'>"+(ok?"✅":"⛔")+"</div><div style='font-size:1.2rem;font-weight:800;color:"+(ok?"#d6aa4c":"#fff")+"'>"+(ok?"VERIFIED PLACEMENT TEST RESULT":"CERTIFICATE REVOKED")+"</div>"
+    + "<div style='font-size:.8rem;opacity:.85;margin-top:4px'>Issued by C2-EPE Digital Academy · Phnom Penh, Cambodia</div></div><div style='padding:18px 20px'>"
+    + (ok ? "" : "<p style='color:#c62828;font-weight:700'>This certificate is no longer valid"+(c.revokedAt?" (revoked on "+certFmt(c.revokedAt)+")":"")+".</p>")
+    + "<div class='ver-row'><span>Student</span><b>"+E(c.studentName)+"</b></div>"
+    + "<div class='ver-row'><span>"+(c.levelConfirmed?"Confirmed level":"Suggested level")+"</span><b>"+E(c.level||"—")+"</b></div>"
+    + (c.cefr ? "<div class='ver-row'><span>CEFR level</span><b>"+E(c.cefr)+"</b></div>" : "")
+    + "<div class='ver-row'><span>Test date</span><b>"+certFmt(c.testDate)+"</b></div>"
+    + "<div class='ver-row'><span>Date issued</span><b>"+certFmt(c.issueDate)+"</b></div>"
+    + "<div class='ver-row'><span>Certificate ID</span><b>"+E(c.certId)+"</b></div></div></div>"
+    + "<p style='text-align:center;font-size:.72rem;color:#8a93a8'>This is a suggested starting level from the school's placement test. The school makes the final decision.</p>";
+}
+</script>
 <script>
 // ══════════════ CERTIFICATES ══════════════
 // certificates/{certId}: studentId, studentName, level, from/to, months, subjects (with average scores),
@@ -21379,6 +21488,7 @@ async function revokeCertificate(id){
 // ---- The certificate ----
 async function viewCertificateById(id){ var c = await certGet(id); if(c) showCertificate(c); }
 function showCertificate(c){
+  if(c && c.type==="placement"){ return showPlacementCertificate(c); }
   window.__certShown = c;
   var E = function(v){ return escapeHtml(v==null?"":String(v)); };
   document.getElementById("cert-scale").innerHTML =
@@ -21405,8 +21515,9 @@ function showCertificate(c){
 }
 function certFit(){
   var sc = document.getElementById("cert-scale"), avail = document.getElementById("cert-print-area").clientWidth || window.innerWidth - 32;
-  var k = Math.min(1, avail / 1060);
-  sc.style.transform = "scale("+k+")"; sc.style.width = "1060px"; sc.style.height = (1060/1.414*k)+"px";
+  var pt = window.__certShown && window.__certShown.type==="placement", W = pt ? 794 : 1060, H = pt ? 1123 : 1060/1.414;
+  var k = Math.min(1, avail / W);
+  sc.style.transform = "scale("+k+")"; sc.style.width = W+"px"; sc.style.height = (H*k)+"px";
 }
 window.addEventListener("resize", function(){ if(document.getElementById("cert-view").style.display==="block") certFit(); });
 
@@ -21420,6 +21531,7 @@ async function showVerify(id){
   var c = null; try { c = await certGet(id); } catch(e){}
   if(!c){ box.innerHTML = "<div class='ver-card' style='padding:26px;text-align:center'><div style='font-size:3rem'>❌</div><h2 style='color:#c62828;margin:6px 0'>Certificate not found</h2><p style='color:#666'>No certificate with the ID <b>"+escapeHtml(id)+"</b> was issued by C2-EPE Digital Academy. Please check the ID or contact the school.</p></div>"; return; }
   var ok = c.status !== "revoked";
+  if(c.type==="placement"){ box.innerHTML = placementVerifyHtml(c, ok); return; }
   box.innerHTML = "<div class='ver-card'>"
     + "<div style='background:"+(ok?"linear-gradient(135deg,#0b1a3b,#1b3570)":"#7f1d1d")+";color:#fff;padding:22px;text-align:center'>"
     + "<div style='font-size:2.6rem'>"+(ok?"✅":"⛔")+"</div><div style='font-size:1.2rem;font-weight:800;color:"+(ok?"#d6aa4c":"#fff")+"'>"+(ok?"VERIFIED CERTIFICATE":"CERTIFICATE REVOKED")+"</div>"
@@ -21588,6 +21700,11 @@ async function loadMyCertificates(){
       sizeStyle = document.createElement("style"); sizeStyle.id = "term-size-style";
       sizeStyle.textContent = "@page{size:A4 portrait;margin:8mm}@media print{#print-host #report-print-area{zoom:0.66;width:1200px;margin:0;min-height:1660px;display:flex;flex-direction:column}#print-host #report-print-area>div{flex:1;display:flex;flex-direction:column}#print-host #report-print-area>div>*:not(style){flex:1;display:flex;flex-direction:column;width:100%;max-width:none!important;box-shadow:none!important}#print-host #report-print-area *{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}#print-host .trc>div:nth-child(3){flex:1;display:flex;flex-direction:column}#print-host .trc [style*='align-items:end']{margin-top:auto!important}#print-host .no-print{display:none!important}#print-host .pp>:last-child{margin-top:auto!important}#print-host #report-print-area>div>div>div:nth-child(2):not([style*='height:5px']){flex:1;display:flex;flex-direction:column}#print-host #report-print-area>div>div>div:nth-child(2):not([style*='height:5px'])>div:last-child{margin-top:auto!important}}";
       // appended to the end of the body so it comes after the certificate block's "A4 landscape" rule and wins
+      document.body.appendChild(sizeStyle);
+    }
+    if(t[0] === "cert-view" && window.__certShown && window.__certShown.type === "placement"){
+      sizeStyle = document.createElement("style"); sizeStyle.id = "ptc-size-style";
+      sizeStyle.textContent = "@page{size:A4 portrait;margin:0}@media print{#print-host .cert-scale{transform:none!important;width:794px!important;height:1123px!important}#print-host .ptc{width:794px!important;height:1123px!important;margin:0!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}}";
       document.body.appendChild(sizeStyle);
     }
     document.body.classList.add("print-one");

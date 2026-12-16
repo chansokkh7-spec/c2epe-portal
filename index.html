@@ -26096,6 +26096,7 @@ async function dxAnnTicker(box, opener){
     var m = await xFb(), snap = await m.getDocs(m.collection(window._fb.db, "announcements"));
     var items = []; snap.forEach(function(d){ items.push(Object.assign({ id:d.id }, d.data())); });
     if(typeof filterAnnouncementsForViewer === "function") items = filterAnnouncementsForViewer(items);
+    items = items.filter(function(a){ return typeof annIsLive !== "function" || annIsLive(a); });   // expired posts (3 / 7 / 14 days) no longer show on the dashboard
     items.sort(function(a,b){ return (b.pinned?1:0) - (a.pinned?1:0) || String(b.createdAt||"").localeCompare(String(a.createdAt||"")); });
     var top = items[0];
     txt.textContent = top ? ((top.pinned ? "📌 " : "") + (top.title || "") + (top.message ? " — " + String(top.message).replace(/\s+/g, " ").slice(0, 300) : "")) : "No announcements right now.";

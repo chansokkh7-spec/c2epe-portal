@@ -21816,6 +21816,7 @@ async function loadMyCertificates(){
         <select id="tt-day" class="x-in"><option value="1">Monday</option><option value="2">Tuesday</option><option value="3">Wednesday</option><option value="4">Thursday</option><option value="5">Friday</option><option value="6">Saturday</option><option value="7">Sunday</option></select>
         <input type="time" id="tt-start" class="x-in" value="08:00"><input type="time" id="tt-end" class="x-in" value="09:00">
         <input id="tt-subject" class="x-in" list="tt-subject-list" placeholder="Subject (e.g. Grammar)"><datalist id="tt-subject-list"><option value="Grammar"><option value="Reading"><option value="Writing"><option value="Listening"><option value="Speaking"><option value="Vocabulary"><option value="AI &amp; ICT"><option value="Financial Education"><option value="Psychology of Money"><option value="Entrepreneurship"><option value="Leadership"><option value="Health Education"><option value="Life Skills"></datalist><input id="tt-teacher" class="x-in" placeholder="Teacher"><input id="tt-room" class="x-in" placeholder="Room">
+        <input id="tt-link" class="x-in" placeholder="Live join link (https://…) — optional">
       </div>
       <button class="x-btn ghost" style="margin-top:8px" onclick="ttAddSlot()">＋ Add to the week</button>
     </div>
@@ -21840,6 +21841,7 @@ async function loadMyCertificates(){
     <div class="x-card" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
       <select id="lv-group" class="x-in" onchange="liveLoad()"></select>
       <span id="lv-own" style="display:none;background:#e1f5fe;color:#01579b;border-radius:999px;padding:7px 14px;font-weight:700;font-size:.85rem"></span>
+      <span id="lv-acts" style="display:none;gap:6px;flex-wrap:wrap"><button class="x-btn ghost" onclick="closeLivePage();openClassChat()">💬 Class chat</button><button class="x-btn ghost" onclick="closeLivePage();openMsgPage()">🔒 Ask teacher</button><button class="x-btn ghost" onclick="closeLivePage();openMaterials()">📎 Materials</button></span>
       <button class="x-btn" id="lv-save" onclick="liveSave()" style="display:none">💾 Save schedule</button>
     </div>
     <div class="x-card" id="lv-add" style="display:none">
@@ -21855,6 +21857,56 @@ async function loadMyCertificates(){
     </div>
     <div id="lv-msg" style="font-size:.8rem;margin-bottom:8px"></div>
     <div id="lv-week"></div>
+  </div>
+</div>
+
+<!-- LESSON MATERIALS + CLASS DISCUSSION (all students incl. Live Class · teachers/Admin manage) -->
+<style>
+#mat-page,#lc-page{display:none;position:fixed;inset:0;background:#f0f2f5;z-index:9991;overflow-y:auto;font-family:inherit}
+.mt-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:#fff;border-radius:10px;padding:10px 12px;margin-bottom:6px;box-shadow:0 1px 4px rgba(0,0,0,.07)}
+.mt-open{background:#1565c0;color:#fff;text-decoration:none;border-radius:16px;padding:6px 14px;font-weight:700;font-size:.8rem}
+.lc-msg{max-width:86%;margin:6px 0;padding:8px 12px;border-radius:12px;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.08);font-size:.86rem;line-height:1.5;word-break:break-word}
+.lc-msg.t{background:#e1f5fe;border:1px solid #81d4fa}
+.lc-msg.me{margin-left:auto;background:#e8f5e9}
+.lc-msg small{display:block;color:#777;font-size:.68rem;margin-bottom:2px}
+</style>
+<div id="mat-page">
+  <div class="x-bar"><button onclick="matClose()">← Back</button><b style="flex:1">📎 Lesson materials · ឯកសារមេរៀន</b></div>
+  <div class="x-wrap">
+    <div class="x-card" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+      <select id="mat-cls" class="x-in" onchange="matLoad()"></select>
+      <span id="mat-own" style="display:none;background:#e8eaf6;color:#000080;border-radius:999px;padding:7px 14px;font-weight:700;font-size:.85rem"></span>
+    </div>
+    <div class="x-card" id="mat-add" style="display:none">
+      <b style="font-size:.85rem;color:#000080">➕ Add material · បន្ថែមឯកសារ</b>
+      <input id="mat-title" class="x-in" style="margin-top:8px;width:100%;box-sizing:border-box" placeholder="Title (e.g. Unit 3 — Past simple)">
+      <input id="mat-note" class="x-in" style="margin-top:8px;width:100%;box-sizing:border-box" placeholder="Note (optional)">
+      <label style="display:block;margin-top:8px;font-size:.78rem;color:#555">PDF, Word, PowerPoint or image (max 25 MB)</label>
+      <input type="file" id="mat-file" accept=".pdf,.doc,.docx,.ppt,.pptx,image/*" style="margin-top:4px;max-width:100%">
+      <div style="font-size:.75rem;color:#777;margin:6px 0 2px">…or paste a link (Google Drive, OneDrive)</div>
+      <input id="mat-url" class="x-in" style="width:100%;box-sizing:border-box" placeholder="https://…">
+      <div id="mat-prog" style="display:none;height:8px;background:#eee;border-radius:5px;overflow:hidden;margin-top:8px"><div id="mat-bar" style="height:100%;width:0;background:#2e7d32"></div></div>
+      <button class="x-btn ghost" id="mat-btn" style="margin-top:8px" onclick="matSave()">＋ Share with the class</button>
+    </div>
+    <div id="mat-msg" style="font-size:.8rem;margin-bottom:8px"></div>
+    <div id="mat-list"></div>
+  </div>
+</div>
+<div id="lc-page">
+  <div class="x-bar"><button onclick="lcClose()">← Back</button><b style="flex:1">💬 Class discussion · ជជែកក្រុមថ្នាក់</b></div>
+  <div class="x-wrap" style="padding-bottom:90px">
+    <div class="x-card" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+      <select id="lc-cls" class="x-in" onchange="lcLoad()"></select>
+      <span id="lc-own" style="display:none;background:#e8eaf6;color:#000080;border-radius:999px;padding:7px 14px;font-weight:700;font-size:.85rem"></span>
+      <button class="x-btn ghost" id="lc-priv" onclick="lcPrivate()" style="display:none">🔒 Ask the teacher privately</button>
+    </div>
+    <div style="font-size:.74rem;color:#777;margin:0 4px 8px">Everyone in this class can read these messages. For a private question, use “Ask the teacher privately”. · សារទាំងនេះសិស្សក្នុងថ្នាក់ឃើញទាំងអស់។</div>
+    <div id="lc-msgs"></div>
+    <div id="lc-msg" style="font-size:.8rem;color:#c62828"></div>
+  </div>
+  <div style="position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid #ddd;padding:8px;display:flex;gap:8px;z-index:3">
+    <input id="lc-input" class="x-in" maxlength="500" placeholder="Write a message… · សរសេរសារ" style="flex:1" onkeydown="if(event.key==='Enter')lcSend()">
+    <button class="x-btn" id="lc-send" onclick="lcSend()">Send</button>
   </div>
 </div>
 
@@ -22010,6 +22062,7 @@ function ttRender(){
     html += "<div class='x-card'><div class='tt-day'>"+TT_DAYS[d]+(d===today?" · <span style='color:#c9a227'>Today</span>":"")+"</div>"
       + day.map(function(s){ var now = d===today && s.start<=hm && hm<s.end;
           return "<div class='tt-slot"+(now?" now":"")+"'><div class='tt-time'>"+escapeHtml(s.start)+" – "+escapeHtml(s.end)+"</div><div><b>"+escapeHtml(s.subject||"Lesson")+"</b>"+(now?" <span style='color:#c9a227;font-weight:800;font-size:.7rem'>● NOW</span>":"")+"<div class='dx-muted'>"+escapeHtml([s.teacher,s.room?("Room "+s.room):""].filter(Boolean).join(" · "))+"</div></div>"
+            + (/^https:\/\//i.test(s.link||"") ? "<a class='lv-join' href='"+escapeHtml(s.link)+"' target='_blank' rel='noopener'>🎥 Join</a>" : "")
             + (ttCanEdit() ? "<button onclick='ttRemove("+s.i+")' style='background:none;border:0;color:#c62828;cursor:pointer'>✕</button>" : "<span></span>") + "</div>"; }).join("") + "</div>";
   }
   box.innerHTML = html;
@@ -22017,11 +22070,13 @@ function ttRender(){
 function ttAddSlot(){
   var s = { day:+document.getElementById("tt-day").value, start:document.getElementById("tt-start").value, end:document.getElementById("tt-end").value,
     subject:document.getElementById("tt-subject").value.trim(), teacher:document.getElementById("tt-teacher").value.trim()||currentTeacherName||"", room:document.getElementById("tt-room").value.trim() };
+  var _lk = (document.getElementById("tt-link")||{value:""}).value.trim(); if(_lk) s.link = _lk;
   var m = document.getElementById("tt-msg");
+  if(s.link && !/^https:\/\//i.test(s.link)){ m.style.color="#c62828"; m.textContent = "The Live join link must start with https://"; return; }
   if(!document.getElementById("tt-cls").value){ m.style.color="#c62828"; m.textContent = "Choose a class first."; return; }
   if(!s.start || !s.end || s.end <= s.start || !s.subject){ m.style.color="#c62828"; m.textContent = "Please enter the subject and a start time before the end time."; return; }
   ttSlots.push(s); ttRender(); m.style.color="#c65a00"; m.textContent = "Added — press 💾 Save timetable to keep it.";
-  document.getElementById("tt-subject").value = "";
+  document.getElementById("tt-subject").value = ""; var _l2=document.getElementById("tt-link"); if(_l2) _l2.value = "";
 }
 function ttRemove(i){ ttSlots.splice(i,1); ttRender(); var m = document.getElementById("tt-msg"); m.style.color="#c65a00"; m.textContent = "Removed — press 💾 Save timetable to keep the change."; }
 // C2-EPE Digital Academy weekly morning schedule (teachers load it into a class, then press Save)
@@ -22327,6 +22382,8 @@ async function sdEnhance(d){
     + "<div class='dx-tiles'>"
     + (liveIsStudent() ? tile("🎥","Live Class","linear-gradient(135deg,#0277bd,#29b6f6)","openLiveStudent") : "")
     + tile("📚","My Classes","linear-gradient(135deg,#3949ab,#5c6bc0)","openTimetable")
+    + tile("📎","Materials","linear-gradient(135deg,#00796b,#26a69a)","openMaterials")
+    + tile("💬","Class chat","linear-gradient(135deg,#6a1b9a,#ab47bc)","openClassChat")
     + tile("📝","Homework","linear-gradient(135deg,#00897b,#26a69a)","openHwPage")
     + tile("📊","Grades","linear-gradient(135deg,#f57c00,#ffa726)","openReportPage")
     + tile("✅","Attendance","linear-gradient(135deg,#2e7d32,#43a047)","openAttendPage")
@@ -22395,6 +22452,8 @@ async function tdEnhance(run){
     + tile("📊","Grades","linear-gradient(135deg,#f57c00,#ffa726)","openReportPage")
     + tile("🗓️","Timetable","linear-gradient(135deg,#6a1b9a,#8e24aa)","openTimetable")
     + ((isAdm || (typeof ttCanEdit === "function" && ttCanEdit())) ? tile("🎥","Live Class","linear-gradient(135deg,#0277bd,#29b6f6)","openLiveAdmin") : "")
+    + tile("📎","Materials","linear-gradient(135deg,#00796b,#26a69a)","openMaterials")
+    + tile("💬","Class chat","linear-gradient(135deg,#6a1b9a,#ab47bc)","openClassChat")
     + tile("📅","Calendar","linear-gradient(135deg,#1565c0,#42a5f5)","openCalendar")
     + tile("🗂️","Classwork","linear-gradient(135deg,#0b1a3b,#1b3570)","openClassworkPage")
     + tile("📔","Daily Record","linear-gradient(135deg,#8a5a00,#c9a227)","openDailyRecordPage")
@@ -27691,20 +27750,21 @@ async function liveMine(){
   var a = [], b = [];
   try{ a = await liveGet("ALL"); }catch(e){}
   try{ if(studentSession.onlineCourse) b = await liveGet(studentSession.onlineCourse); }catch(e){}
-  return a.concat(b).sort(function(x,y){ return (x.day-y.day) || String(x.start).localeCompare(String(y.start)); });
+  var c = []; try{ if(studentSession.cls) c = await ttGet(studentSession.cls); }catch(e){}   // same lessons as the in-class timetable
+  return c.concat(a, b).sort(function(x,y){ return (x.day-y.day) || String(x.start).localeCompare(String(y.start)); });
 }
 function openLiveAdmin(){
   if(!liveCanEdit()){ alert("Only the Owner or Admin can edit the Live Class schedule."); return; }
   var sel = document.getElementById("lv-group");
   sel.innerHTML = liveGroups().map(function(g){ return "<option value='"+escapeHtml(g.v)+"'>"+escapeHtml(g.t)+"</option>"; }).join("");
-  sel.style.display = ""; document.getElementById("lv-own").style.display = "none";
+  sel.style.display = ""; document.getElementById("lv-own").style.display = "none"; document.getElementById("lv-acts").style.display = "none";
   ["lv-add","lv-save"].forEach(function(i){ document.getElementById(i).style.display = ""; });
   document.getElementById("live-page").style.display = "block";
   liveLoad();
 }
 function openLiveStudent(){
   if(!liveIsStudent()){ alert("This page is for Live Class students."); return; }
-  document.getElementById("lv-group").style.display = "none";
+  document.getElementById("lv-group").style.display = "none"; document.getElementById("lv-acts").style.display = "flex";
   var own = document.getElementById("lv-own"); own.style.display = ""; own.textContent = "🎥 " + (studentSession.onlineCourse || "Live Class");
   ["lv-add","lv-save"].forEach(function(i){ document.getElementById(i).style.display = "none"; });
   document.getElementById("live-page").style.display = "block";
@@ -27774,10 +27834,124 @@ async function liveHomeCard(box){
     var s = best.s, link = /^https:\/\//i.test(s.link||"") ? "<a class='lv-join' style='display:inline-block;margin-top:8px' href='"+escapeHtml(s.link)+"' target='_blank' rel='noopener'>Join Live ›</a>" : "";
     inner = "<div style='font-weight:800;font-size:1rem;color:#01579b'>"+escapeHtml(s.subject||"Live lesson")+"</div><div style='font-size:.82rem;color:#555;margin-top:2px'>"+TT_DAYS[+s.day]+" · "+escapeHtml(s.start)+" – "+escapeHtml(s.end)+(s.teacher?" · 👩‍🏫 "+escapeHtml(s.teacher):"")+"</div>"+link;
   }
-  var card = "<div id='lv-home-card' class='dx-card' style='margin-bottom:14px;border:2px solid #0277bd'><h3>🎥 Next Live Class <button onclick='sdGo(openLiveStudent)'>Full schedule ›</button></h3>"+inner+"</div>";
+  var acts = "<div style='display:flex;gap:6px;flex-wrap:wrap;margin-top:10px'><button class='sd-btn' onclick='sdGo(openClassChat)'>💬 Class chat</button><button class='sd-btn' onclick='sdGo(openMsgPage)'>🔒 Ask teacher</button><button class='sd-btn' onclick='sdGo(openMaterials)'>📎 Materials</button></div>";
+  var card = "<div id='lv-home-card' class='dx-card' style='margin-bottom:14px;border:2px solid #0277bd'><h3>🎥 Next Live Class <button onclick='sdGo(openLiveStudent)'>Full schedule ›</button></h3>"+inner+acts+"</div>";
   var hub = box.querySelector(".dx-hubbtn");
   if(hub) hub.insertAdjacentHTML("afterend", card); else box.insertAdjacentHTML("afterbegin", card);
 }
+
+</script>
+<script>
+// ══════════════ LESSON MATERIALS (materials/{id}) + CLASS DISCUSSION (liveChat/{id}) ══════════════
+function cmIsStudent(){ return !!(studentSession && !(typeof isTeacher !== "undefined" && isTeacher)); }
+function cmFillClass(selId, ownId){
+  var sel = document.getElementById(selId), own = document.getElementById(ownId);
+  if(cmIsStudent()){
+    sel.style.display = "none"; own.style.display = ""; own.textContent = "🎓 " + (classDisplayLabel(studentSession.cls) || studentSession.cls || "My class");
+    return studentSession.cls || "";
+  }
+  sel.innerHTML = document.getElementById("hw-cls").innerHTML; sel.querySelector("option").textContent = "Choose a class";
+  if(isTeacher && !ttCanEdit()) restrictClassDropdown(selId);
+  sel.style.display = ""; own.style.display = "none";
+  return sel.value;
+}
+function cmCls(selId){ return cmIsStudent() ? (studentSession.cls || "") : document.getElementById(selId).value; }
+function cmCanManage(x){ return !cmIsStudent() && (isAdminEmail(currentUser && currentUser.email) || (typeof ttCanEdit === "function" && ttCanEdit()) || (x && x.teacherName && x.teacherName === currentTeacherName)); }
+// ---- materials ----
+function openMaterials(){
+  cmFillClass("mat-cls", "mat-own");
+  document.getElementById("mat-add").style.display = cmIsStudent() ? "none" : "";
+  document.getElementById("mat-page").style.display = "block"; matLoad();
+}
+function matClose(){ document.getElementById("mat-page").style.display = "none"; }
+var matItems = [];
+async function matLoad(){
+  var box = document.getElementById("mat-list"), msg = document.getElementById("mat-msg"), cls = cmCls("mat-cls"); msg.textContent = "";
+  if(!cls){ box.innerHTML = "<div class='x-card' style='text-align:center;color:#999'>Choose a class to see its materials.</div>"; return; }
+  if(xLocal()){ box.innerHTML = "<div class='x-card' style='text-align:center;color:#999'>Materials need the online version of the Portal.</div>"; return; }
+  box.innerHTML = "<div class='x-card' style='text-align:center;color:#999'>Loading…</div>";
+  try{
+    var m = await xFb(), snap = await m.getDocs(m.query(m.collection(window._fb.db, "materials"), m.where("cls","==",cls)));
+    matItems = snap.docs.map(function(d){ return Object.assign({id:d.id}, d.data()); }).sort(function(a,b){ return String(b.createdAt).localeCompare(String(a.createdAt)); });
+  }catch(e){ matItems = []; box.innerHTML = "<div class='x-card' style='color:#c62828'>Could not load: " + escapeHtml(e && e.code === "permission-denied" ? "permission denied by the database rules." : (e.message||e)) + "</div>"; return; }
+  if(!matItems.length){ box.innerHTML = "<div class='x-card' style='text-align:center;color:#999'>No materials yet. · មិនទាន់មានឯកសារ</div>"; return; }
+  box.innerHTML = matItems.map(function(x,i){
+    var url = /^https:\/\//i.test(x.url||"") ? x.url : "";
+    return "<div class='mt-row'><span style='font-size:1.4rem'>📄</span><span style='flex:1;min-width:140px'><b>"+escapeHtml(x.title||"Material")+"</b><br><small style='color:#666'>"+escapeHtml((x.note?x.note+" · ":"")+(x.teacherName||"")+" · "+String(x.createdAt||"").slice(0,10))+"</small></span>"
+      + (url?"<a class='mt-open' href='"+escapeHtml(url)+"' target='_blank' rel='noopener'>Open ›</a>":"")
+      + (cmCanManage(x)?"<button class='lv-del' onclick='matDelete("+i+")'>Delete</button>":"")+"</div>";
+  }).join("");
+}
+async function matSave(){
+  var msg = document.getElementById("mat-msg"), cls = cmCls("mat-cls"), title = document.getElementById("mat-title").value.trim(), link = document.getElementById("mat-url").value.trim(), f = document.getElementById("mat-file").files[0];
+  function err(t){ msg.style.color = "#c62828"; msg.textContent = t; }
+  if(cmIsStudent()) return;
+  if(!cls) return err("Choose a class first.");
+  if(!title) return err("Please enter a title.");
+  if(!f && !link) return err("Choose a file or paste a link.");
+  if(link && !/^https:\/\//i.test(link)) return err("The link must start with https://");
+  if(f && f.size > 25*1024*1024) return err("The file is larger than 25 MB.");
+  var btn = document.getElementById("mat-btn"); btn.disabled = true; msg.style.color = "#555"; msg.textContent = "Saving…";
+  try{
+    var url = link, name = "";
+    if(f){
+      document.getElementById("mat-prog").style.display = "block";
+      var r = await hwUploadFile(f, function(p){ document.getElementById("mat-bar").style.width = Math.round(p*100)+"%"; });
+      url = r.url; name = f.name;
+    }
+    var m = await xFb();
+    await m.addDoc(m.collection(window._fb.db, "materials"), { cls:cls, title:title.slice(0,150), note:document.getElementById("mat-note").value.trim().slice(0,200), url:url, fileName:name, teacherName:currentTeacherName||"", createdAt:new Date().toISOString() });
+    document.getElementById("mat-title").value = ""; document.getElementById("mat-note").value = ""; document.getElementById("mat-url").value = ""; document.getElementById("mat-file").value = "";
+    msg.style.color = "#2e7d32"; msg.textContent = "✅ Shared with the class."; matLoad();
+  }catch(e){ err("Could not save: " + (e && e.code === "permission-denied" ? "permission denied by the database rules." : (e.message||e))); }
+  document.getElementById("mat-prog").style.display = "none"; document.getElementById("mat-bar").style.width = "0"; btn.disabled = false;
+}
+async function matDelete(i){
+  var x = matItems[i]; if(!x || !cmCanManage(x)) return;
+  if(!confirm("Delete “" + (x.title||"material") + "”?")) return;
+  try{ var m = await xFb(); await m.deleteDoc(m.doc(window._fb.db, "materials", x.id)); matLoad(); }catch(e){ var g=document.getElementById("mat-msg"); g.style.color="#c62828"; g.textContent="Could not delete."; }
+}
+// ---- class discussion ----
+var lcUnsub = null;
+function openClassChat(){
+  var cls = cmFillClass("lc-cls", "lc-own");
+  document.getElementById("lc-priv").style.display = cmIsStudent() ? "" : "none";
+  document.getElementById("lc-page").style.display = "block"; lcLoad();
+}
+function lcClose(){ if(lcUnsub){ lcUnsub(); lcUnsub = null; } document.getElementById("lc-page").style.display = "none"; }
+function lcPrivate(){ lcClose(); closeLivePage && closeLivePage(); openMsgPage(); }
+async function lcLoad(){
+  if(lcUnsub){ lcUnsub(); lcUnsub = null; }
+  var box = document.getElementById("lc-msgs"), cls = cmCls("lc-cls");
+  document.getElementById("lc-msg").textContent = "";
+  if(!cls){ box.innerHTML = "<div class='x-card' style='text-align:center;color:#999'>Choose a class.</div>"; return; }
+  if(xLocal()){ box.innerHTML = "<div class='x-card' style='text-align:center;color:#999'>Class discussion needs the online version of the Portal.</div>"; return; }
+  try{
+    var m = await xFb();
+    lcUnsub = m.onSnapshot(m.query(m.collection(window._fb.db, "liveChat"), m.where("cls","==",cls)), function(snap){
+      var arr = snap.docs.map(function(d){ return Object.assign({id:d.id}, d.data()); }).sort(function(a,b){ return String(a.sentAt).localeCompare(String(b.sentAt)); }).slice(-150);
+      var me = cmIsStudent() ? studentSession.studentId : "";
+      box.innerHTML = arr.length ? arr.map(function(x){
+        var mine = me && x.studentId === me;
+        return "<div class='lc-msg "+(x.role==="teacher"?"t":"")+(mine?" me":"")+"'><small>"+(x.role==="teacher"?"👩‍🏫 ":"")+escapeHtml(x.senderName||"")+" · "+escapeHtml(String(x.sentAt||"").slice(11,16))+(cmCanManage({})?" · <a href='#' onclick='lcDel(\""+escapeHtml(x.id)+"\");return false' style='color:#c62828'>delete</a>":"")+"</small>"+escapeHtml(x.text||"")+"</div>";
+      }).join("") : "<div class='x-card' style='text-align:center;color:#999'>No messages yet — ask the first question! · មិនទាន់មានសារ</div>";
+      window.scrollTo(0, document.body.scrollHeight); var pg = document.getElementById("lc-page"); pg.scrollTop = pg.scrollHeight;
+    }, function(e){ document.getElementById("lc-msg").textContent = "Could not load: " + (e && e.code === "permission-denied" ? "permission denied by the database rules." : (e.message||e)); });
+  }catch(e){ document.getElementById("lc-msg").textContent = "Could not load."; }
+}
+var lcBusy = false;
+async function lcSend(){
+  var inp = document.getElementById("lc-input"), text = inp.value.trim(), cls = cmCls("lc-cls");
+  if(!text || !cls || lcBusy || xLocal()) return;
+  lcBusy = true; inp.value = "";
+  var st = cmIsStudent();
+  try{
+    var m = await xFb();
+    await m.addDoc(m.collection(window._fb.db, "liveChat"), { cls:cls, text:text.slice(0,500), senderName: st ? (studentSession.name || "Student") : (currentTeacherName || "Teacher"), role: st ? "student" : "teacher", studentId: st ? studentSession.studentId : "", sentAt:new Date().toISOString() });
+  }catch(e){ document.getElementById("lc-msg").textContent = "Could not send: " + (e && e.code === "permission-denied" ? "permission denied by the database rules." : (e.message||e)); inp.value = text; }
+  setTimeout(function(){ lcBusy = false; }, 800);
+}
+async function lcDel(id){ if(!cmCanManage({})) return; try{ var m = await xFb(); await m.deleteDoc(m.doc(window._fb.db, "liveChat", id)); }catch(e){} }
 
 </script>
 </body>

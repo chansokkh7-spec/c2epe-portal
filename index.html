@@ -598,6 +598,7 @@ window.vidSrc=function(u){
         <button onclick="closeClubsMenu();openAppFrame('health-education.html','Health Education')" class="tools-item">🩺 <span>Health Education</span></button>
         <button onclick="closeClubsMenu();openAppFrame('skills-roadmap.html','The Bridge Executive Institute')" class="tools-item"><img src="bridge-icon.png" alt="" style="height:1.15em;vertical-align:-.2em;border-radius:3px"> <span>The Bridge Executive Institute</span></button>
         <button onclick="closeClubsMenu();openAppFrame('Explore-Cambodia-Start.html','Explore Cambodia')" class="tools-item">🇰🇭 <span>ដើរលេងកម្ពុជា · Explore Cambodia</span></button>
+        <button onclick="closeClubsMenu();openAppFrame('School-Games.html','School Games')" class="tools-item">🕹️ <span>School Games · ហ្គេមសាលា</span></button>
         <button onclick="closeClubsMenu();openListeningLibrary()" id="listening-library-btn" class="tools-item">🎧 <span>Listening Library</span></button>
         <button onclick="closeClubsMenu();openAppFrame('https://chansokkh7-spec.github.io/c2epe-exam-prep/','Testing Center')" id="testing-center-btn" class="tools-item"><img src="testing-center-icon.png" alt="" style="height:24px;width:24px;flex:none" onerror="this.outerHTML='🎯'"> <span>Testing Center</span></button>
         <button onclick="closeClubsMenu();openPracticeResults()" id="practice-results-btn" class="tools-item" style="display:none">📊 <span>Practice Results</span></button>
@@ -643,6 +644,7 @@ window.vidSrc=function(u){
         <button onclick="closeParentInfoMenu();openAppFrame('health-education.html','Health Education')" class="tools-item">🩺 <span>Health Education</span></button>
         <button onclick="closeParentInfoMenu();openAppFrame('skills-roadmap.html','The Bridge Executive Institute')" class="tools-item"><img src="bridge-icon.png" alt="" style="height:1.15em;vertical-align:-.2em;border-radius:3px"> <span>The Bridge Executive Institute</span></button>
         <button onclick="closeParentInfoMenu();openAppFrame('Explore-Cambodia-Start.html','Explore Cambodia')" class="tools-item">🇰🇭 <span>ដើរលេងកម្ពុជា · Explore Cambodia</span></button>
+        <button onclick="closeParentInfoMenu();openAppFrame('School-Games.html','School Games')" class="tools-item">🕹️ <span>School Games · ហ្គេមសាលា</span></button>
         <button onclick="closeParentInfoMenu();openDigitalHubPage('games')" class="tools-item">🎮 <span>Game Hub</span></button>
         <button onclick="closeParentInfoMenu();openDigitalHubPage('practice')" class="tools-item">🎯 <span>GEP Practice Hub</span></button>
       </div>
@@ -20406,7 +20408,7 @@ body.dash-open #ai-chat-bubble,body.dash-open #ai-chat-panel{display:none !impor
 // Uses the student's REAL records: latest report card (Core, Grammar, Writing,
 // Language skills), attendance, homework, fees and open exams.
 function sdEsc(s){ return String(s==null?"":s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];}); }
-function openSchoolGames(){ window.location.href = 'School-Games.html'; }
+function openSchoolGames(){ openAppFrame('School-Games.html','School Games'); }
 function openTropicGold(){ window.open('https://chansokkh7-spec.github.io/tropicgold/', '_blank', 'noopener'); }
 function openShop(){ window.location.href = 'shop.html'; }
 function sdGo(fn){ document.getElementById('sd').classList.remove('menu-open'); try { fn(); } catch(e){ console.error(e); } }

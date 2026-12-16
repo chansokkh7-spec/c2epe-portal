@@ -103,6 +103,7 @@ function renderLogin(){
       ? `<label>Student ID · លេខសិស្ស</label><input id="sid" inputmode="numeric" autocomplete="username"><label>PIN (4 digits) · លេខ PIN</label><input id="pin" type="password" inputmode="numeric" maxlength="4" autocomplete="current-password"><div style="margin-top:12px"><button class="btn" id="go">Sign in</button></div>`
       : `<label>Email</label><input id="em" type="email" autocomplete="username"><label>Password · ពាក្យសម្ងាត់</label><input id="pw" type="password" autocomplete="current-password"><div style="margin-top:12px"><button class="btn" id="go">Sign in</button></div><p class="muted">Teachers, school staff and shop staff use the same sign-in.</p>`;
     $("#go").onclick = k === 1 ? loginStudent : loginStaff;
+    $("#lf").onkeydown = (e) => { if(e.key === "Enter"){ e.preventDefault(); $("#go").click(); } };
   };
   $("#lt1").onclick = () => f(1); $("#lt2").onclick = () => f(2); f(1);
 }

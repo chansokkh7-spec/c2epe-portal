@@ -9,10 +9,11 @@ button{font:inherit;font-weight:800;border:0;border-radius:12px;padding:14px 22p
 .opts{display:grid;gap:10px;margin-top:14px}.opt{border-radius:14px;padding:22px 12px;font-size:1.25rem;font-weight:800;color:#fff;border:0;text-align:left;margin:0}
 .opt.dim{opacity:.35}.opt.sel{outline:4px solid #fff}
 .q{font-size:1.4rem;font-weight:800;margin:10px 0}.big{font-size:2.6rem;font-weight:900;color:#FFD700}
+.pic{font-size:4.5rem;line-height:1.1;margin-top:8px}header a{float:right;color:#FFD700;font-size:.85rem;font-weight:600;text-decoration:none;margin-left:10px}header button{float:right;width:auto;margin:0;padding:2px 10px;font-size:1rem;background:#1b2f66;color:#FFD700}
 .msg{background:#fff3cd;color:#664d03;padding:10px;border-radius:10px;margin:8px 0}
 .card{background:#1b2f66;border-radius:14px;padding:16px;margin:10px 0}
 </style></head><body>
-<header>🎮 Live Quiz · C2-EPE</header><main id="app"></main>
+<header>🎮 Live Quiz · C2-EPE <a href="index.html">← Portal</a><button id="snd">🔊</button></header><main id="app"></main>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
 import { getFirestore, doc, collection, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
@@ -31,10 +32,67 @@ const call = (n, d) => httpsCallable(fns, n)(d || {}).then(r => r.data);
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const COLORS = ["#e53935", "#1e88e5", "#f9a825", "#43a047"], SHAPES = ["▲", "◆", "●", "■"];
+const AU = (() => {
+  let ctx = null, master = null, noise = null, on = true, timer = null, step = 0, nextT = 0, sty = null, mode = "off", started = false;
+  const STY = {
+    kids: { bpm: 124, root: 60, scale: [0, 2, 4, 7, 9], prog: [[0, 4, 7], [5, 9, 12], [7, 11, 14], [0, 4, 7]], lead: "triangle", bass: "square", kick: 1, hat: 0 },
+    mid:  { bpm: 108, root: 57, scale: [0, 2, 4, 5, 7, 9, 11], prog: [[0, 4, 7], [7, 11, 14], [9, 12, 16], [5, 9, 12]], lead: "triangle", bass: "sine", kick: 1, hat: 1 },
+    adv:  { bpm: 94, root: 57, scale: [0, 2, 3, 5, 7, 8, 10], prog: [[0, 3, 7], [8, 12, 15], [3, 7, 10], [10, 14, 17]], lead: "sine", bass: "sine", kick: 0, hat: 1 }
+  };
+  const styleOf = lv => { lv = String(lv || ""); if (/^(K[0-3]|Beginner)/.test(lv)) return "kids"; if (/^(Starters|Movers|Pre|Intermediate)/.test(lv)) return "mid"; return "adv"; };
+  const hz = n => 440 * Math.pow(2, (n - 69) / 12);
+  function init() {
+    if (!ctx) {
+      try {
+        ctx = new (window.AudioContext || window.webkitAudioContext)(); master = ctx.createGain(); master.gain.value = on ? 0.5 : 0; master.connect(ctx.destination);
+        const b = ctx.createBuffer(1, ctx.sampleRate * 0.2, ctx.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; noise = b;
+      } catch (e) { ctx = null; }
+    }
+    if (ctx && ctx.state === "suspended") ctx.resume();
+    return !!ctx;
+  }
+  function tone(t, n, dur, type, g) {
+    const o = ctx.createOscillator(), a = ctx.createGain(); o.type = type; o.frequency.value = hz(n);
+    a.gain.setValueAtTime(0.0001, t); a.gain.exponentialRampToValueAtTime(g, t + 0.012); a.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(a); a.connect(master); o.start(t); o.stop(t + dur + 0.05);
+  }
+  function kick(t) { const o = ctx.createOscillator(), a = ctx.createGain(); o.frequency.setValueAtTime(140, t); o.frequency.exponentialRampToValueAtTime(40, t + 0.12); a.gain.setValueAtTime(0.22, t); a.gain.exponentialRampToValueAtTime(0.0001, t + 0.16); o.connect(a); a.connect(master); o.start(t); o.stop(t + 0.2); }
+  function hat(t) { const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), a = ctx.createGain(); s.buffer = noise; f.type = "highpass"; f.frequency.value = 7000; a.gain.setValueAtTime(0.05, t); a.gain.exponentialRampToValueAtTime(0.0001, t + 0.05); s.connect(f); f.connect(a); a.connect(master); s.start(t); s.stop(t + 0.06); }
+  function sched() {
+    if (!ctx || !sty) return;
+    const fast = mode === "question" ? 1.12 : 1, sd = 60 / (sty.bpm * fast) / 2;
+    while (nextT < ctx.currentTime + 0.15) {
+      const t = nextT, bar = Math.floor(step / 8) % 4, ch = sty.prog[bar], s8 = step % 8, base = sty.root;
+      if (mode !== "off" && mode !== "end") {
+        if (s8 % 4 === 0) tone(t, base + ch[0] - 12, sd * 3.5, sty.bass, 0.16);
+        tone(t, base + ch[s8 % 3] + 12, sd * 0.9, "triangle", 0.05);
+        if (sty.kick && s8 % 4 === 0 && mode === "question") kick(t);
+        if (sty.hat && s8 % 2 === 1 && mode === "question") hat(t);
+        const p = mode === "question" ? 0.6 : mode === "lobby" ? 0.35 : 0.15;
+        if (s8 % 2 === 0 && Math.random() < p) tone(t, base + 12 + sty.scale[Math.floor(Math.random() * sty.scale.length)] + (Math.random() < 0.3 ? 12 : 0), sd * 1.6, sty.lead, 0.09);
+      }
+      nextT += sd; step++;
+    }
+  }
+  function sfx(name) {
+    if (!init()) return; const t = ctx.currentTime + 0.01;
+    const seq = { ok: [[72, 0], [76, .09], [79, .18], [84, .27]], bad: [[55, 0], [50, .14]], join: [[76, 0], [83, .08]], win: [[72, 0], [76, .12], [79, .24], [84, .36], [79, .5], [84, .62], [88, .78]], tick: [[90, 0]] }[name] || [];
+    seq.forEach(([n, d]) => tone(t + d, n, name === "win" ? 0.28 : 0.18, name === "bad" ? "sawtooth" : "triangle", name === "bad" ? 0.14 : 0.18));
+  }
+  return {
+    init, sfx,
+    start(level) { if (!init()) return; sty = STY[styleOf(level)]; if (!started) { started = true; nextT = ctx.currentTime + 0.1; step = 0; timer = setInterval(sched, 40); } },
+    mode(m) { mode = m; if (master && ctx) master.gain.setTargetAtTime(!on ? 0 : m === "reveal" ? 0.25 : 0.5, ctx.currentTime, 0.1); },
+    stop() { mode = "off"; },
+    toggle() { on = !on; init(); if (master) master.gain.setTargetAtTime(on ? 0.5 : 0, ctx.currentTime, 0.05); return on; },
+    get on() { return on; }
+  };
+})();
 
-let G = null, me = null, unsubG, unsubP, myP = null, picked = -1, tick;
+let sfxKey = "", G = null, me = null, unsubG, unsubP, myP = null, picked = -1, tick;
 try { me = JSON.parse(sessionStorage.getItem("livePlayer") || "null"); } catch (e) {}
 const app_ = $("#app");
+$("#snd").onclick = () => { AU.init(); $("#snd").textContent = AU.toggle() ? "🔊" : "🔇"; };
 const ERR = { "no-game": "រកមិនឃើញហ្គេម · Game not found — check the PIN", "game-ended": "ហ្គេមបានបញ្ចប់ · Game has ended", "game-full": "ហ្គេមពេញ · Game is full", "pick-team": "សូមជ្រើសក្រុម · Pick a team" };
 const em = e => ERR[e.message] || "Error: " + (e.message || e);
 
@@ -43,17 +101,17 @@ function joinForm(pin, game) {
   <input id="pin" inputmode="numeric" maxlength="6" placeholder="Game PIN · លេខ PIN" value="${esc(pin || "")}">
   <input id="nm" maxlength="20" placeholder="Your name · ឈ្មោះរបស់អ្នក" autocomplete="off">
   <div id="tw"></div><input id="website" style="display:none" tabindex="-1" autocomplete="off">
-  <button id="jn">Join · ចូល</button><div id="er"></div>`;
+  <button id="jn">Join · ចូល</button><div id="er"></div><a href="index.html"><button style="background:#1b2f66;color:#fff">← Back · ត្រឡប់ក្រោយ</button></a>`;
   $("#pin").oninput = async () => {
     const p = $("#pin").value.replace(/\D/g, "").slice(0, 6); $("#pin").value = p; $("#tw").innerHTML = "";
     if (p.length === 6) { const g = await peek(p); if (g && g.mode === "team") $("#tw").innerHTML = `<select id="tm"><option value="">Choose your team · ជ្រើសក្រុម</option>${g.teams.map(t => `<option>${esc(t)}</option>`).join("")}</select>`; }
   };
   if (pin && pin.length === 6) $("#pin").oninput();
   $("#jn").onclick = async () => {
-    $("#jn").disabled = true; $("#er").innerHTML = "";
+    AU.init(); $("#jn").disabled = true; $("#er").innerHTML = "";
     try {
       const r = await call("liveJoin", { pin: $("#pin").value, name: $("#nm").value, team: $("#tm") ? $("#tm").value : "", website: $("#website").value });
-      me = { pin: $("#pin").value, pid: r.pid, token: r.token, name: r.name }; sessionStorage.setItem("livePlayer", JSON.stringify(me)); watch();
+      me = { pin: $("#pin").value, pid: r.pid, token: r.token, name: r.name }; sessionStorage.setItem("livePlayer", JSON.stringify(me)); AU.sfx("join"); watch();
     } catch (e) { $("#er").innerHTML = `<div class="msg">${esc(em(e))}</div>`; $("#jn").disabled = false; }
   };
 }
@@ -87,7 +145,7 @@ function render() {
   } else if (G.status === "question") {
     const c = G.cur;
     const answered = myP && myP.lastQ === c.i;
-    app_.innerHTML = `${nm}<div class="big" id="tm"></div><div class="q">${esc(c.q)}</div>
+    app_.innerHTML = `${nm}<div class="big" id="tm"></div>${c.pic ? `<div class="pic">${esc(c.pic)}</div>` : ""}<div class="q">${esc(c.q)}</div>
     ${answered || picked >= 0 ? `<div class="card">✅ Answer sent! Waiting… · បានផ្ញើចម្លើយ</div>` : ""}
     <div class="opts">${c.opts.map((o, j) => `<button class="opt ${picked === j || (answered && myP.lastChoice === j) ? "sel" : ""}" data-c="${j}" style="background:${COLORS[j]}" ${answered || picked >= 0 ? "disabled" : ""}>${SHAPES[j]} ${esc(o)}</button>`).join("")}</div>`;
     document.querySelectorAll("[data-c]").forEach(b => b.onclick = async () => {
@@ -98,17 +156,19 @@ function render() {
     upd(); tick = setInterval(upd, 500);
   } else if (G.status === "reveal") {
     const c = G.cur, r = G.reveal, ok = myP && myP.lastQ === c.i && myP.lastChoice === r.a, none = !myP || myP.lastQ !== c.i, k = rank();
-    app_.innerHTML = `${nm}<div class="card"><div class="big">${none ? "⏰ Time's up" : ok ? "✅ Correct! +" + myP.lastPts : "❌ Wrong"}</div>
+    if (sfxKey !== "r" + c.i) { sfxKey = "r" + c.i; AU.sfx(ok ? "ok" : "bad"); }
+    app_.innerHTML = `${nm}${c.pic ? `<div class="pic">${esc(c.pic)}</div>` : ""}<div class="card"><div class="big">${none ? "⏰ Time's up" : ok ? "✅ Correct! +" + myP.lastPts : "❌ Wrong"}</div>
     <p>Correct answer · ចម្លើយត្រឹមត្រូវ:<br><b style="color:${COLORS[r.a]}">${SHAPES[r.a]} ${esc(c.opts[r.a])}</b></p>${r.ex ? `<p>💡 ${esc(r.ex)}</p>` : ""}
     ${ok && myP.streak > 1 ? `<p>🔥 Streak ×${myP.streak}</p>` : ""}</div><div>Rank · ចំណាត់ថ្នាក់ <b>${k.r}</b> / ${k.n}</div>`;
   } else {
     const k = rank(), medal = ["", "🥇", "🥈", "🥉"][k.r] || "🎖️";
+    if (sfxKey !== "end") { sfxKey = "end"; AU.sfx("win"); }
     let teamLine = "";
     if (G.mode === "team") {
       const all = window._all || [], ts = G.teams.map(t => ({ t, s: all.filter(p => p.team === t).reduce((a, p) => a + p.score, 0) })).sort((a, b) => b.s - a.s);
       teamLine = `<div class="card"><b>Teams</b>${ts.map((x, i) => `<div>${i + 1}. ${esc(x.t)} — ${x.s}</div>`).join("")}</div>`;
     }
-    app_.innerHTML = `${nm}<div class="card"><div class="big">${medal} #${k.r}</div><p>Game over! You scored ${myP ? myP.score : 0} points. · ហ្គេមចប់!</p></div>${teamLine}<button onclick="sessionStorage.removeItem('livePlayer');location.href='live-play.html'">Play again · លេងម្តងទៀត</button>`;
+    app_.innerHTML = `${nm}<div class="card"><div class="big">${medal} #${k.r}</div><p>Game over! You scored ${myP ? myP.score : 0} points. · ហ្គេមចប់!</p></div>${teamLine}<button onclick="sessionStorage.removeItem('livePlayer');location.href='live-play.html'">Play again · លេងម្តងទៀត</button><a href="index.html"><button style="background:#1b2f66;color:#fff">← Back to Portal</button></a>`;
   }
 }
 const urlPin = new URLSearchParams(location.search).get("pin") || "";

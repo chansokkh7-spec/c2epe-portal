@@ -1339,6 +1339,7 @@ window.vidSrc=function(u){
     <button onclick="closeStudentPage()" style="background:rgba(255,255,255,.15);color:#fff;border:none;padding:5px 12px;border-radius:20px;cursor:pointer;font-size:.82rem;">← Back</button>
     <span style="font-weight:800;font-size:1rem;flex:1;">🎒 Student Profiles</span>
     <button id="add-student-btn" onclick="showAddStudentModal()" style="display:none;background:var(--gold);color:var(--navy);border:none;padding:5px 14px;border-radius:20px;font-weight:700;cursor:pointer;font-size:.8rem;">+ Add Student</button>
+    <button id="wipe-students-btn" onclick="openWipeTool()" style="display:none;background:#c62828;color:#fff;border:none;padding:5px 14px;border-radius:20px;font-weight:700;cursor:pointer;font-size:.8rem;">🗑 Delete students</button>
   </div>
 
   <div style="max-width:900px;margin:0 auto;padding:16px 12px;">
@@ -8606,6 +8607,7 @@ function openStudentPage(){
   var canAdd = (currentUser && isAdminEmail(currentUser.email)) || admissionsCanAccess();
   // Owner reviews only; enrolment is done by Admissions / Admin staff.
   document.getElementById("add-student-btn").style.display = (canAdd && !isSchoolOwner()) ? "inline-block" : "none";
+  var _wb=document.getElementById("wipe-students-btn"); if(_wb) _wb.style.display = isSchoolOwner() ? "inline-block" : "none";
   restrictClassDropdown("stu-filter-cls");
   loadStudents();
 }
@@ -27513,5 +27515,122 @@ document.addEventListener('keydown',function(e){ if(e.key==='Escape'){ var o=doc
 <div id="c2-version-tag" style="position:fixed;left:6px;bottom:4px;z-index:2147483000;font:600 10px/1 system-ui,sans-serif;color:#000080;background:rgba(255,215,0,.85);padding:2px 6px;border-radius:8px;pointer-events:none;opacity:.8">Version 1</div>
 <style>@media print{#c2-version-tag{display:none!important}}</style>
 <script>window.C2_VERSION="1";console.log("C2-EPE Portal version "+window.C2_VERSION);</script>
+<script>
+// ═════════ Owner tool: delete ALL students + related records (test data clean-up) ═════════
+// Owner only. Shows live counts, forces a JSON backup download first, and needs a typed phrase.
+var WIPE_SETS = [
+  {c:"students", label:"👩‍🎓 Students · សិស្ស", on:true},
+  {c:"applications", label:"📝 Enrollment applications · ពាក្យចុះឈ្មោះ", on:true},
+  {c:"attendance", label:"✅ Attendance · វត្តមាន", on:true},
+  {c:"paymentClaims", label:"💳 Payment claims · សំណើបង់ប្រាក់", on:true},
+  {c:"testPayments", label:"💵 Placement-test payments · ប្រាក់តេស្ត", on:true},
+  {c:"accessRequests", label:"🔑 Access requests", on:true},
+  {c:"testSubmissions", label:"📄 Test submissions", on:true},
+  {c:"examAttempts", label:"🧪 Exam attempts", on:true},
+  {c:"practiceResults", label:"🎯 Practice results", on:true},
+  {c:"quiz_submissions", label:"❓ Quiz submissions", on:true},
+  {c:"healthProfiles", label:"🏥 Health profiles", on:true},
+  {c:"trials", label:"🆓 Free trials", on:true},
+  {c:"scholarshipFlags", label:"🎓 Scholarship flags", on:true},
+  {c:"studentPosts", label:"💬 Student posts", on:true},
+  {c:"reports", label:"📊 Reports / grades · ពិន្ទុ (check before deleting)", on:false},
+  {c:"certificates", label:"🏅 Certificates (incl. placement certificates)", on:false},
+  {c:"fees", label:"🧾 Fee records · កំណត់ត្រាបង់ប្រាក់ — these are SCHOOL ACCOUNTING records", on:false, warn:true}
+];
+var wipeBackupDone = false;
+function openWipeTool(){
+  if(!isSchoolOwner()){ alert("Only the school Owner can use this tool."); return; }
+  wipeBackupDone = false;
+  var old = document.getElementById("wipe-modal"); if(old) old.remove();
+  var d = document.createElement("div"); d.id = "wipe-modal";
+  d.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,.65);z-index:10090;display:flex;align-items:center;justify-content:center;padding:12px;";
+  var rows = WIPE_SETS.map(function(x,i){
+    return "<label style='display:flex;align-items:center;gap:8px;padding:6px 4px;border-bottom:1px solid #f0f0f0;font-size:.82rem;"+(x.warn?"background:#fff8e1;":"")+"'><input type='checkbox' class='wipe-ck' data-i='"+i+"' "+(x.on?"checked":"")+" style='width:17px;height:17px;'><span style='flex:1'>"+x.label+"</span><b id='wipe-n-"+i+"' style='color:#555;min-width:44px;text-align:right'>…</b></label>";
+  }).join("");
+  d.innerHTML = "<div style='background:#fff;border-radius:14px;max-width:520px;width:100%;max-height:92vh;overflow:auto;padding:18px;'>"
+    + "<div style='display:flex;justify-content:space-between;align-items:center;margin-bottom:8px'><b style='color:#c62828;font-size:1rem'>🗑 Delete students &amp; related records</b><button onclick=\"document.getElementById('wipe-modal').remove()\" style='border:none;background:none;font-size:1.3rem;cursor:pointer'>✕</button></div>"
+    + "<div style='background:#ffebee;border:1.5px solid #c62828;border-radius:8px;padding:8px 10px;font-size:.78rem;color:#7f0000;line-height:1.55;margin-bottom:10px'>⚠️ <b>This cannot be undone.</b> Only the ticked collections are deleted. Teachers, staff, classes, announcements and settings are NOT touched. · ការលុបនេះមិនអាចយកមកវិញបានទេ។</div>"
+    + "<div style='font-size:.76rem;color:#666;margin-bottom:6px'>Choose what to delete (numbers = records now in the database):</div>"
+    + "<div id='wipe-list'>" + rows + "</div>"
+    + "<div style='margin-top:12px;font-size:.8rem;font-weight:700'>Step 1 · Download a backup first</div>"
+    + "<button id='wipe-bk' onclick='wipeBackup()' style='width:100%;margin-top:4px;padding:10px;background:#1565c0;color:#fff;border:none;border-radius:8px;font-weight:700;cursor:pointer'>⬇ Download backup (JSON)</button>"
+    + "<div style='margin-top:12px;font-size:.8rem;font-weight:700'>Step 2 · Type <code style='background:#eee;padding:1px 5px;border-radius:4px'>DELETE ALL</code> to confirm</div>"
+    + "<input id='wipe-txt' oninput='wipeCheck()' autocomplete='off' style='width:100%;box-sizing:border-box;margin-top:4px;padding:9px;border:1.5px solid #ddd;border-radius:8px;font-size:.9rem'>"
+    + "<button id='wipe-go' onclick='wipeRun()' disabled style='width:100%;margin-top:10px;padding:11px;background:#c62828;color:#fff;border:none;border-radius:8px;font-weight:800;cursor:pointer;opacity:.45'>🗑 Delete now</button>"
+    + "<div id='wipe-msg' style='margin-top:10px;font-size:.78rem;line-height:1.6;white-space:pre-wrap'></div>"
+    + "<div style='margin-top:8px;font-size:.7rem;color:#999;line-height:1.5'>Not covered here: student PIN secrets (collection <b>studentSecrets</b>) and game points are server-side. Clear them in Firebase Console → Firestore if you want them gone too.</div>"
+    + "</div>";
+  document.body.appendChild(d);
+  d.querySelectorAll(".wipe-ck").forEach(function(c){ c.addEventListener("change", function(){ wipeBackupDone = false; wipeCheck(); }); });
+  wipeCounts();
+}
+async function wipeCounts(){
+  try{
+    var m = await xFb(), db = window._fb.db;
+    for(var i=0;i<WIPE_SETS.length;i++){
+      var el = document.getElementById("wipe-n-"+i); if(!el) return;
+      try{ var r = await m.getCountFromServer(m.collection(db, WIPE_SETS[i].c)); el.textContent = r.data().count; }
+      catch(e){ el.textContent = "?"; }
+    }
+  }catch(e){}
+}
+function wipeChosen(){
+  var out = []; document.querySelectorAll("#wipe-list .wipe-ck").forEach(function(c){ if(c.checked) out.push(WIPE_SETS[+c.dataset.i]); }); return out;
+}
+function wipeCheck(){
+  var ok = wipeBackupDone && wipeChosen().length > 0 && (document.getElementById("wipe-txt").value.trim() === "DELETE ALL");
+  var b = document.getElementById("wipe-go"); if(!b) return;
+  b.disabled = !ok; b.style.opacity = ok ? "1" : ".45";
+}
+async function wipeBackup(){
+  var msg = document.getElementById("wipe-msg"), ch = wipeChosen();
+  if(!ch.length){ msg.textContent = "Tick at least one collection."; return; }
+  msg.style.color = "#333"; msg.textContent = "Preparing backup…";
+  try{
+    var m = await xFb(), db = window._fb.db, out = { exportedAt: new Date().toISOString(), by: (currentUser && currentUser.email) || "", collections: {} }, total = 0;
+    for(var i=0;i<ch.length;i++){
+      var snap = await m.getDocs(m.collection(db, ch[i].c)), arr = [];
+      snap.forEach(function(d){ arr.push({ id: d.id, data: d.data() }); });
+      out.collections[ch[i].c] = arr; total += arr.length;
+    }
+    var blob = new Blob([JSON.stringify(out)], { type: "application/json" });
+    var a = document.createElement("a"); a.href = URL.createObjectURL(blob);
+    a.download = "c2epe-backup-" + new Date().toISOString().slice(0,10) + ".json";
+    document.body.appendChild(a); a.click(); setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+    wipeBackupDone = true; msg.style.color = "#2e7d32";
+    msg.textContent = "✅ Backup downloaded (" + total + " records). Keep this file safe. It contains personal data — do not share it.";
+    wipeCheck();
+  }catch(e){ wipeBackupDone = false; msg.style.color = "#c62828"; msg.textContent = "Backup failed: " + (e.message || e) + "\nNothing was deleted."; }
+}
+async function wipeRun(){
+  var msg = document.getElementById("wipe-msg"), ch = wipeChosen();
+  if(!isSchoolOwner() || !wipeBackupDone || document.getElementById("wipe-txt").value.trim() !== "DELETE ALL" || !ch.length) return;
+  document.getElementById("wipe-go").disabled = true; document.getElementById("wipe-go").style.opacity = ".45";
+  msg.style.color = "#333"; msg.textContent = "Deleting…";
+  var log = "";
+  try{
+    var m = await xFb(), db = window._fb.db;
+    for(var i=0;i<ch.length;i++){
+      var done = 0;
+      try{
+        var snap = await m.getDocs(m.collection(db, ch[i].c)), refs = [];
+        snap.forEach(function(d){ refs.push(d.ref); });
+        for(var k=0;k<refs.length;k+=400){
+          var b = m.writeBatch(db); refs.slice(k,k+400).forEach(function(r){ b.delete(r); });
+          await b.commit(); done += Math.min(400, refs.length - k);
+          msg.textContent = log + ch[i].c + ": " + done + "/" + refs.length + "…";
+        }
+        log += "✅ " + ch[i].c + ": deleted " + done + "\n";
+      }catch(e){
+        log += "⚠️ " + ch[i].c + ": stopped after " + done + " — " + ((e && e.code) === "permission-denied" ? "permission denied by Firestore rules (not changed)" : (e.message || e)) + "\n";
+      }
+      msg.textContent = log;
+    }
+    msg.style.color = "#2e7d32"; msg.textContent = log + "\nDone. Reload the page.";
+    if(typeof loadStudents === "function") try{ loadStudents(); }catch(e){}
+  }catch(e){ msg.style.color = "#c62828"; msg.textContent = log + "Error: " + (e.message || e); }
+}
+
+</script>
 </body>
 </html>

@@ -3634,6 +3634,7 @@ window.vidSrc=function(u){
   <div style="background:#00838f;color:#fff;padding:0 20px;height:56px;display:flex;align-items:center;gap:12px;position:sticky;top:0;z-index:10;box-shadow:0 2px 8px rgba(0,0,0,.3);">
     <button onclick="closeAdmissionsPage()" style="background:rgba(255,255,255,.15);color:#fff;border:none;padding:5px 12px;border-radius:20px;cursor:pointer;font-size:.82rem;">← Back</button>
     <span style="font-weight:800;font-size:1rem;flex:1;">📝 Admissions</span>
+    <button onclick="openSampleHub()" style="background:rgba(255,255,255,.15);color:#fff;border:none;padding:5px 12px;border-radius:20px;cursor:pointer;font-size:.78rem;">👁 Sample documents</button>
   </div>
 
   <div style="max-width:900px;margin:0 auto;padding:16px 12px;">
@@ -21264,6 +21265,7 @@ function c2ScholarshipPct(st){ var sc = st && st.scholarship; return (sc && Numb
 
 <style>
 .ptc{width:794px;height:1123px;box-sizing:border-box;background:#fffdf6;border:10px double #b8901f;position:relative;padding:44px 56px 40px;color:#0b1a3b;font-family:Georgia,'Times New Roman',serif;display:flex;flex-direction:column;align-items:center;text-align:center;overflow:hidden}
+.ptc.sample::after{content:'SAMPLE';position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:150px;color:rgba(120,120,120,.16);font-weight:900;transform:rotate(-30deg);pointer-events:none}
 .ptc.revoked::after{content:'REVOKED';position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:130px;color:rgba(200,30,30,.25);font-weight:900;transform:rotate(-30deg)}
 .ptc .logo{width:84px;height:84px;object-fit:contain}
 .ptc .school{font-size:28px;font-weight:700;letter-spacing:2px;margin-top:8px}
@@ -21644,7 +21646,8 @@ async function loadMyCertificates(){
     ["an-page", "#an-body"],
     ["sp-page", "#sp-body"],
     ["tr-verify", "#tr-body"],
-    ["c2p-page", "#c2p-body"]
+    ["c2p-page", "#c2p-body"],
+    ["smp-view", "#smp-body"]
   ];
   function visible(id){ var el = document.getElementById(id); return el && getComputedStyle(el).display !== "none"; }
   window.print = function(){
@@ -21719,7 +21722,7 @@ async function loadMyCertificates(){
     }
     if(t[0] === "cert-view" && window.__certShown && window.__certShown.type === "placement"){
       sizeStyle = document.createElement("style"); sizeStyle.id = "ptc-size-style";
-      sizeStyle.textContent = "@page{size:A4 portrait;margin:0}@media print{#print-host .cert-scale{transform:none!important;width:794px!important;height:1123px!important}#print-host .ptc{width:794px!important;height:1123px!important;margin:0!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}}";
+      sizeStyle.textContent = "@page{size:A4 portrait;margin:0}@media print{html,body{height:1122px!important;overflow:hidden!important}#print-host{height:1122px!important;overflow:hidden!important;page-break-after:avoid!important}#print-host .cert-scale{transform:none!important;width:794px!important;height:1122px!important;overflow:hidden!important}#print-host .ptc{width:794px!important;height:1122px!important;margin:0!important;overflow:hidden!important;page-break-after:avoid!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}}";
       document.body.appendChild(sizeStyle);
     }
     document.body.classList.add("print-one");
@@ -22452,6 +22455,7 @@ async function tdEnhance(run){
     + tile("📊","Grades","linear-gradient(135deg,#f57c00,#ffa726)","openReportPage")
     + tile("🗓️","Timetable","linear-gradient(135deg,#6a1b9a,#8e24aa)","openTimetable")
     + ((isAdm || (typeof ttCanEdit === "function" && ttCanEdit())) ? tile("🎥","Live Class","linear-gradient(135deg,#0277bd,#29b6f6)","openLiveAdmin") : "")
+    + (isAdm ? tile("📄","Sample documents","linear-gradient(135deg,#8a5a00,#c9a227)","openSampleHub") : "")
     + tile("📎","Materials","linear-gradient(135deg,#00796b,#26a69a)","openMaterials")
     + tile("💬","Class chat","linear-gradient(135deg,#6a1b9a,#ab47bc)","openClassChat")
     + tile("📅","Calendar","linear-gradient(135deg,#1565c0,#42a5f5)","openCalendar")
@@ -23080,13 +23084,13 @@ var TR_SCHOOL = {
 };
 function trUrl(id){ return certPortalBase() + "?transcript=" + encodeURIComponent(id); }
 function trClose(){ document.getElementById("tr-verify").style.display = "none"; history.replaceState(null, "", location.pathname); }
-async function showTranscript(id){
+async function showTranscript(id, sample){
   var box = document.getElementById("tr-body");
   document.getElementById("tr-verify").style.display = "block";
   box.innerHTML = "<div class='tr-card' style='text-align:center;color:#888'>Checking the record…</div>";
-  var r = null;
+  var r = sample || null;
   try {
-    if(location.protocol === "file:" || !window._fb){ r = JSON.parse(localStorage.getItem("c2epe_reports")||"[]").find(function(x){ return x.id===id; }) || null; }
+    if(sample){ /* preview only */ } else if(location.protocol === "file:" || !window._fb){ r = JSON.parse(localStorage.getItem("c2epe_reports")||"[]").find(function(x){ return x.id===id; }) || null; }
     else { var m = await import("https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js"); var sn = await m.getDoc(m.doc(window._fb.db, "reports", id)); r = sn.exists() ? Object.assign({id:sn.id}, sn.data()) : null; }
   } catch(e){ console.error("transcript", e); }
   var E = function(v){ return escapeHtml(v==null?"":String(v)); };
@@ -27954,5 +27958,108 @@ async function lcSend(){
 async function lcDel(id){ if(!cmCanManage({})) return; try{ var m = await xFb(); await m.deleteDoc(m.doc(window._fb.db, "liveChat", id)); }catch(e){} }
 
 </script>
+<script>
+// Preview a SAMPLE placement certificate (Owner / Admin / Admissions) — nothing is saved to the database.
+function openSampleCertificate(){
+  if(!(currentUser && (isAdminEmail(currentUser.email) || (typeof admissionsCanAccess === "function" && admissionsCanAccess())))){ alert("Only the Owner, Admin or Admissions can preview the sample certificate."); return; }
+  var lv = (prompt("Level to preview (for example K1, A2, B1, C1 or C2):", "C2") || "").trim();
+  if(!lv) return;
+  var cefr = /^[ABC][12]$/i.test(lv) ? lv.toUpperCase() : "";
+  var today = new Date().toISOString().slice(0,10);
+  showPlacementCertificate({ certId:"PT-SAMPLE-0001", type:"placement", status:"valid", studentName:"Sample Student", level:lv.toUpperCase(), levelConfirmed:true, suggestedLevel:lv.toUpperCase(), cefr:cefr, testDate:today, writingWords:186, hasWriting:true, issueDate:today, director:"Academic Director" });
+  var d = document.getElementById("cert-doc"); if(d) d.classList.add("sample");
+}
+
+// ══════════════ SAMPLE DOCUMENTS (for promotion: nothing is saved, every page is marked SAMPLE) ══════════════
+function smpAllowed(){ return !!(currentUser && (isAdminEmail(currentUser.email) || (typeof admissionsCanAccess === "function" && admissionsCanAccess()))); }
+function openSampleHub(){
+  if(!smpAllowed()){ alert("Only the Owner, Admin or Admissions can open the sample documents."); return; }
+  document.getElementById("smp-page").style.display = "block";
+}
+function closeSampleHub(){ document.getElementById("smp-page").style.display = "none"; }
+function closeSampleView(){ document.getElementById("smp-view").style.display = "none"; document.getElementById("smp-body").innerHTML = ""; }
+function smpToday(){ return new Date().toISOString().slice(0,10); }
+function smpReport(){
+  return { id:"", student:"Sample Student", studentId:"SAMPLE-0001", cls:"B1", term:"Term 1 · "+new Date().getFullYear(), teacherName:"Teacher Sample",
+    createdAt:new Date().toISOString(), status:"Promoted",
+    core:{homework:92,participation:95,monthlyQuiz:88,midTerm:90,finalTest:91,project:94}, grammar:89, writing:87,
+    language:{reading:93,listening:90,speaking:88,vocabulary:91},
+    life:{aiIct:95,financial:90,psychMoney:88,entrepreneurship:92,leadership:94,health:96,lifeSkills:93},
+    remarks:"A hard-working and curious student who participates actively and helps classmates. Keep up the excellent work!" };
+}
+async function smpOpen(kind){
+  if(!smpAllowed()) return;
+  var today = smpToday();
+  if(kind==="placement"){ closeSampleHub(); openSampleCertificate(); return; }
+  if(kind==="completion"){
+    closeSampleHub();
+    showCertificate({ certId:"C2-SAMPLE-0001", type:"completion", status:"valid", studentName:"Sample Student", achievement:"English Proficiency Programme", level:"B1", levelLabel:"Intermediate (B1)", from:"2026-01-05", to:"2026-12-20", months:12, average:91, grade:"A", cefr:"B1", director:"Academic Director", principal:"Principal", issueDate:today });
+    var d = document.getElementById("cert-doc"); if(d) d.classList.add("sample");
+    return;
+  }
+  if(kind==="invoice" || kind==="receipt"){
+    var paid = kind==="receipt";
+    var f = { id:"SAMPLE0001", student:"Sample Student", studentId:"SAMPLE-0001", studentGender:"—", cls:"B1", term:"Term 1", type:"Tuition fee", amount:120, paidAmount:paid?120:0,
+      lines:[{name:"Tuition fee",desc:"English B1 · Term 1 (3 months)",amount:130},{name:"Scholarship 10%",desc:"Early registration",amount:-13},{name:"Registration",desc:"One-time",amount:3}],
+      paymentMethod:"bank", paidAt:new Date().toISOString(), dueDate:today, updatedAt:new Date().toISOString() };
+    var html = await renderInvoiceDoc(f, paid);
+    document.getElementById("smp-title").textContent = paid ? "🧾 Sample payment receipt" : "🧾 Sample invoice";
+    var b = document.getElementById("smp-body"); b.className = "smp-wm"; b.innerHTML = html;
+    document.getElementById("smp-view").style.display = "block"; return;
+  }
+  if(kind==="report"){
+    closeSampleHub();
+    var r = smpReport(); currentViewedReport = r; window.__smpReportOn = true;
+    document.getElementById("report-page").style.display = "block";
+    document.getElementById("report-list-view").style.display = "none";
+    document.getElementById("report-edit-view").style.display = "none";
+    document.getElementById("report-view-view").style.display = "block";
+    var chips = document.getElementById("rpt-term-chips"); if(chips) chips.innerHTML = "";
+    switchReportTab("term");
+    try { await window.__rptRenderP; } catch(e){}
+    var c = document.querySelector("#report-print-content .trc"); if(c) c.classList.add("smp-wm");
+    return;
+  }
+  if(kind==="transcript"){
+    closeSampleHub();
+    await showTranscript("SAMPLE", smpReport());
+    document.getElementById("tr-body").className = "smp-wm"; return;
+  }
+  if(kind==="idcard"){
+    closeSampleHub();
+    document.getElementById("idc-page").style.display = "block";
+    var set = function(id,v){ var e = document.getElementById(id); if(e) e.value = v; };
+    set("idc-id","SAMPLE-0001"); set("idc-name","SAMPLE STUDENT"); set("idc-level","Secondary"); set("idc-dob","2012-06-02"); set("idc-phone","015 555 631"); set("idc-emerg","School office: 015 555 631");
+    idcUpdate(); return;
+  }
+}
+</script>
+
+<style>
+.smp-wm{position:relative}
+.smp-wm::after,.cert.sample::after{content:'SAMPLE';position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:130px;font-weight:900;letter-spacing:8px;color:rgba(120,120,120,.16);transform:rotate(-30deg);pointer-events:none;z-index:50}
+#smp-page .smp-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px;padding:16px;max-width:900px;margin:0 auto}
+#smp-page .smp-card{background:#fff;border-radius:14px;padding:18px 14px;text-align:center;cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,.08);border:1px solid #e3e6ee}
+#smp-page .smp-card .ic{font-size:2.2rem}#smp-page .smp-card b{display:block;margin-top:6px;color:#0b1a3b}#smp-page .smp-card span{font-size:.76rem;color:#667}
+</style>
+<div id="smp-page" style="display:none;position:fixed;inset:0;background:#f0f2f5;z-index:9980;overflow-y:auto">
+  <div style="background:linear-gradient(120deg,#0b1a3b,#14307f);color:#fff;padding:12px 16px;display:flex;justify-content:space-between;align-items:center;gap:10px">
+    <b>📄 Sample documents</b><button onclick="closeSampleHub()" style="background:rgba(255,255,255,.15);color:#fff;border:none;padding:6px 14px;border-radius:20px;cursor:pointer">✕ Close</button></div>
+  <p style="text-align:center;color:#556;font-size:.86rem;margin:12px 16px 0">Every sample uses a made-up student and is marked SAMPLE. Nothing is saved. Use Print to make a PDF for promotion.</p>
+  <div class="smp-grid">
+    <div class="smp-card" onclick="smpOpen('placement')"><div class="ic">🏅</div><b>Placement test certificate</b><span>A4 portrait · pick any level</span></div>
+    <div class="smp-card" onclick="smpOpen('completion')"><div class="ic">🎓</div><b>Course certificate</b><span>A4 landscape</span></div>
+    <div class="smp-card" onclick="smpOpen('report')"><div class="ic">📊</div><b>Term report card</b><span>Scores, grade, GPA, CEFR</span></div>
+    <div class="smp-card" onclick="smpOpen('transcript')"><div class="ic">📜</div><b>Academic record (QR page)</b><span>What parents see after scanning</span></div>
+    <div class="smp-card" onclick="smpOpen('receipt')"><div class="ic">🧾</div><b>Payment receipt</b><span>A4</span></div>
+    <div class="smp-card" onclick="smpOpen('invoice')"><div class="ic">💵</div><b>Invoice</b><span>A4</span></div>
+    <div class="smp-card" onclick="smpOpen('idcard')"><div class="ic">🪪</div><b>Student ID card</b><span>Front and back</span></div>
+  </div>
+</div>
+<div id="smp-view" style="display:none;position:fixed;inset:0;background:#f0f2f5;z-index:9985;overflow-y:auto">
+  <div style="background:linear-gradient(120deg,#0b1a3b,#14307f);color:#fff;padding:12px 16px;display:flex;justify-content:space-between;align-items:center;gap:10px">
+    <b id="smp-title">Sample</b><span><button onclick="window.print()" style="background:#FFD700;color:#0b1a3b;border:none;padding:6px 14px;border-radius:20px;cursor:pointer;font-weight:700">🖨 Print / PDF</button> <button onclick="closeSampleView()" style="background:rgba(255,255,255,.15);color:#fff;border:none;padding:6px 14px;border-radius:20px;cursor:pointer">✕ Back</button></span></div>
+  <div style="max-width:820px;margin:14px auto;background:#fff;padding:18px"><div id="smp-body"></div></div>
+</div>
 </body>
 </html>

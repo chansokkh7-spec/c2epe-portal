@@ -7639,7 +7639,7 @@ async function loginWithStudentId(){
       // normalizes it on the fly so dropdowns/filters (which now only
       // offer "K0") match correctly without requiring anyone to manually
       // edit old data in the Firebase Console.
-      studentSession = { studentId: raw, docId: d.id, name: s.nameEn || s.nameKm || 'Student', cls: baseLevel(s.cls || ''), online: !!s.online, onlineCourse: s.onlineCourse || '', onlineUntil: s.onlineUntil || '', classroom: s.classroom !== false, paidUntil: s.paidUntil || '', allowReview: !!s.allowReview, nameKm: s.nameKm || '' };
+      studentSession = { studentId: raw, docId: d.id, name: s.nameEn || s.nameKm || 'Student', cls: baseLevel(s.cls || ''), online: !!s.online, onlineCourse: s.onlineCourse || '', onlineType: s.onlineType || '', onlineUntil: s.onlineUntil || '', classroom: s.classroom !== false, paidUntil: s.paidUntil || '', allowReview: !!s.allowReview, nameKm: s.nameKm || '' };
       localStorage.setItem('c2epe_student_session', JSON.stringify(studentSession));
       parentClass = studentSession.cls;
       localStorage.setItem('c2epe_parent_class', parentClass);
@@ -9795,7 +9795,7 @@ async function hubRefreshStudent(){
     var sn = await Promise.race([ f.getDoc(f.doc(window._fb.db, "students", studentSession.docId)), new Promise(function(_, rej){ setTimeout(function(){ rej(new Error("timeout")); }, 4000); }) ]);
     if(!sn.exists()) return false;
     var d = sn.data();
-    studentSession.online = !!d.online; studentSession.onlineCourse = d.onlineCourse || ""; studentSession.onlineUntil = d.onlineUntil || "";
+    studentSession.online = !!d.online; studentSession.onlineCourse = d.onlineCourse || ""; studentSession.onlineType = d.onlineType || ""; studentSession.onlineUntil = d.onlineUntil || "";
     studentSession.classroom = d.classroom !== false; studentSession.paidUntil = d.paidUntil || ""; studentSession.allowReview = !!d.allowReview;
     try { localStorage.setItem("c2epe_student_session", JSON.stringify(studentSession)); } catch(e){}
     return true;
@@ -21824,6 +21824,40 @@ async function loadMyCertificates(){
   </div>
 </div>
 
+<!-- LIVE CLASS SCHEDULE (Owner/Admin edit · Live Class students view) -->
+<style>
+#live-page{display:none;position:fixed;inset:0;background:#f0f2f5;z-index:9991;overflow-y:auto;font-family:inherit}
+.lv-day{font-weight:800;color:#000080;font-size:.82rem;margin:12px 0 4px}
+.lv-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:#fff;border-radius:10px;padding:10px 12px;margin-bottom:6px;box-shadow:0 1px 4px rgba(0,0,0,.07)}
+.lv-row.now{border:2px solid #0277bd}
+.lv-time{font-weight:800;color:#01579b;min-width:96px;font-size:.84rem}
+.lv-join{background:#0277bd;color:#fff;text-decoration:none;border-radius:16px;padding:6px 14px;font-weight:700;font-size:.8rem}
+.lv-del{background:#fff;color:#c62828;border:1px solid #c62828;border-radius:14px;padding:3px 10px;cursor:pointer;font-size:.74rem}
+</style>
+<div id="live-page">
+  <div class="x-bar"><button onclick="closeLivePage()">← Back</button><b style="flex:1">🎥 Live Class Schedule · កាលវិភាគ Live</b></div>
+  <div class="x-wrap">
+    <div class="x-card" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+      <select id="lv-group" class="x-in" onchange="liveLoad()"></select>
+      <span id="lv-own" style="display:none;background:#e1f5fe;color:#01579b;border-radius:999px;padding:7px 14px;font-weight:700;font-size:.85rem"></span>
+      <button class="x-btn" id="lv-save" onclick="liveSave()" style="display:none">💾 Save schedule</button>
+    </div>
+    <div class="x-card" id="lv-add" style="display:none">
+      <b style="font-size:.85rem;color:#01579b">➕ Add a Live lesson · បន្ថែមមេរៀន Live</b>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin-top:8px">
+        <select id="lv-day" class="x-in"><option value="1">Monday</option><option value="2">Tuesday</option><option value="3">Wednesday</option><option value="4">Thursday</option><option value="5">Friday</option><option value="6">Saturday</option><option value="7">Sunday</option></select>
+        <input type="time" id="lv-start" class="x-in" value="18:00"><input type="time" id="lv-end" class="x-in" value="19:30">
+        <input id="lv-subject" class="x-in" placeholder="Subject (e.g. Speaking)">
+        <input id="lv-teacher" class="x-in" placeholder="Teacher">
+      </div>
+      <input id="lv-link" class="x-in" style="margin-top:8px;width:100%;box-sizing:border-box" placeholder="Join link (https://…) — optional">
+      <button class="x-btn ghost" style="margin-top:8px" onclick="liveAdd()">＋ Add to the week</button>
+    </div>
+    <div id="lv-msg" style="font-size:.8rem;margin-bottom:8px"></div>
+    <div id="lv-week"></div>
+  </div>
+</div>
+
 <!-- School calendar -->
 <div id="cal-page">
   <div class="x-bar"><button onclick="closeCalendar()">← Back</button><b style="flex:1">📅 School Calendar</b><button id="cal-add-btn" onclick="calShowForm()" style="display:none">＋ Add event</button></div>
@@ -21875,8 +21909,8 @@ async function ttGet(cls){
   return snap.exists() ? (snap.data().slots||[]) : [];
 }
 async function ttGetAll(){
-  if(xLocal()){ var o = JSON.parse(localStorage.getItem("c2epe_timetables")||"{}"); return Object.keys(o).map(function(k){ return {cls:k, slots:o[k].slots||[]}; }); }
-  var m = await xFb(); return (await m.getDocs(m.collection(window._fb.db, "timetables"))).docs.map(function(d){ var x = d.data(); return {cls:x.cls||d.id, slots:x.slots||[]}; });
+  if(xLocal()){ var o = JSON.parse(localStorage.getItem("c2epe_timetables")||"{}"); return Object.keys(o).filter(function(k){ return k.indexOf("LIVE__") !== 0; }).map(function(k){ return {cls:k, slots:o[k].slots||[]}; }); }
+  var m = await xFb(); return (await m.getDocs(m.collection(window._fb.db, "timetables"))).docs.filter(function(d){ return !d.data().live && d.id.indexOf("LIVE__") !== 0; }).map(function(d){ var x = d.data(); return {cls:x.cls||d.id, slots:x.slots||[]}; });
 }
 // Only the Owner and Admin (leadership) can edit timetables; teachers and students only view
 function isAcademicUser(){ return !!(currentUser && roleAcademicEmails.indexOf(String(currentUser.email||'').toLowerCase()) >= 0); }
@@ -22291,6 +22325,7 @@ async function sdEnhance(d){
     + readyBannerHTML(studentSession.name)
     + "<button class='dx-hubbtn' onclick='sdGo(openDigitalHubPage)'><span style='font-size:1.7rem'>🧭</span><span style='flex:1;text-align:left'><b>SEG Digital Hub</b><small>Grammar · Exam courses · Videos · Games · Practice</small></span><span style='font-size:1.3rem'>›</span></button>"
     + "<div class='dx-tiles'>"
+    + (liveIsStudent() ? tile("🎥","Live Class","linear-gradient(135deg,#0277bd,#29b6f6)","openLiveStudent") : "")
     + tile("📚","My Classes","linear-gradient(135deg,#3949ab,#5c6bc0)","openTimetable")
     + tile("📝","Homework","linear-gradient(135deg,#00897b,#26a69a)","openHwPage")
     + tile("📊","Grades","linear-gradient(135deg,#f57c00,#ffa726)","openReportPage")
@@ -22309,6 +22344,7 @@ async function sdEnhance(d){
     + "<div class='dx-two'><div class='dx-card'><h3>✅ Attendance this month <button onclick='sdGo(openAttendPage)'>Details ›</button></h3>"+attCalendarHTML(d.attMap||{}, (function(){ var h = {}; try { (items||[]).forEach(function(e){ if(e && e.type==="holiday" && e.date) h[e.date] = e.title||"Holiday"; }); } catch(x){} return h; })())+"</div>"
     + "<div class='dx-card'><h3>💬 Messages <button onclick='sdGo(openMsgPage)'>Open ›</button></h3><div class='dx-muted'>Chat with your teachers and the school office.</div><button class='sd-btn' style='margin-top:10px' onclick='sdGo(openMsgPage)'>💬 Open messages</button></div></div>");
   ntInject(box, false);
+  try{ liveHomeCard(box); }catch(e){}
   dxHomeArrange(box, ["#dx-cover", ".dx-hello", ".dx-tiles"]);
   dxCoverLoad();
   dxAnnTicker(box, "sdGo");
@@ -22358,6 +22394,7 @@ async function tdEnhance(run){
     + tile("✏️","Quiz","linear-gradient(135deg,#3949ab,#5c6bc0)","openQuizPage")
     + tile("📊","Grades","linear-gradient(135deg,#f57c00,#ffa726)","openReportPage")
     + tile("🗓️","Timetable","linear-gradient(135deg,#6a1b9a,#8e24aa)","openTimetable")
+    + ((isAdm || (typeof ttCanEdit === "function" && ttCanEdit())) ? tile("🎥","Live Class","linear-gradient(135deg,#0277bd,#29b6f6)","openLiveAdmin") : "")
     + tile("📅","Calendar","linear-gradient(135deg,#1565c0,#42a5f5)","openCalendar")
     + tile("🗂️","Classwork","linear-gradient(135deg,#0b1a3b,#1b3570)","openClassworkPage")
     + tile("📔","Daily Record","linear-gradient(135deg,#8a5a00,#c9a227)","openDailyRecordPage")
@@ -23510,7 +23547,7 @@ async function c2OnlineSignIn(){
     if(!signed2.ok) return fail(signed2.message);
     var d = { id: signed2.docId }, s = signed2.data;
     if(!s.online) return fail('🏫 This is a <b>classroom</b> Student ID. Please close this window and choose <b>Parent</b> or <b>Student</b>. · នេះជា ID សិស្សរៀនផ្ទាល់');
-    studentSession = { studentId: raw, docId: d.id, name: s.nameEn || s.nameKm || 'Student', cls: baseLevel(s.cls || ''), online: true, onlineCourse: s.onlineCourse || '', onlineUntil: s.onlineUntil || '',
+    studentSession = { studentId: raw, docId: d.id, name: s.nameEn || s.nameKm || 'Student', cls: baseLevel(s.cls || ''), online: true, onlineCourse: s.onlineCourse || '', onlineType: s.onlineType || '', onlineUntil: s.onlineUntil || '',
       classroom: s.classroom !== false, paidUntil: s.paidUntil || '', allowReview: !!s.allowReview, nameKm: s.nameKm || '' };
     localStorage.setItem('c2epe_student_session', JSON.stringify(studentSession));
     document.getElementById('c2-on-pin').value = '';
@@ -27629,6 +27666,117 @@ async function wipeRun(){
     msg.style.color = "#2e7d32"; msg.textContent = log + "\nDone. Reload the page.";
     if(typeof loadStudents === "function") try{ loadStudents(); }catch(e){}
   }catch(e){ msg.style.color = "#c62828"; msg.textContent = log + "Error: " + (e.message || e); }
+}
+
+</script>
+<script>
+// ══════════════ LIVE CLASS SCHEDULE — stored in timetables/LIVE__{group} = {live:true, group, slots:[{day,start,end,subject,teacher,link}]} ══════════════
+var liveSlots = [];
+function liveKey(g){ return "LIVE__" + String(g||"ALL").replace(/[\/]/g,"_"); }
+function liveCanEdit(){ return typeof ttCanEdit === "function" && ttCanEdit(); }
+function liveIsStudent(){ return !!(studentSession && !(typeof isTeacher !== "undefined" && isTeacher) && studentSession.online && studentSession.onlineType === "live"); }
+function liveGroups(){
+  var out = [{v:"ALL", t:"🎥 All Live students · ទាំងអស់"}], sel = document.getElementById("stu-acc-online-course");
+  if(sel) Array.prototype.forEach.call(sel.options, function(o){ if(o.value) out.push({v:o.value, t:o.value}); });
+  return out;
+}
+async function liveGet(group){
+  if(xLocal()) return (JSON.parse(localStorage.getItem("c2epe_timetables")||"{}")[liveKey(group)]||{}).slots || [];
+  var m = await xFb(); var snap = await m.getDoc(m.doc(window._fb.db, "timetables", liveKey(group)));
+  return snap.exists() ? (snap.data().slots||[]) : [];
+}
+// what a Live student sees: lessons for ALL + their own group
+async function liveMine(){
+  if(!liveIsStudent()) return [];
+  var a = [], b = [];
+  try{ a = await liveGet("ALL"); }catch(e){}
+  try{ if(studentSession.onlineCourse) b = await liveGet(studentSession.onlineCourse); }catch(e){}
+  return a.concat(b).sort(function(x,y){ return (x.day-y.day) || String(x.start).localeCompare(String(y.start)); });
+}
+function openLiveAdmin(){
+  if(!liveCanEdit()){ alert("Only the Owner or Admin can edit the Live Class schedule."); return; }
+  var sel = document.getElementById("lv-group");
+  sel.innerHTML = liveGroups().map(function(g){ return "<option value='"+escapeHtml(g.v)+"'>"+escapeHtml(g.t)+"</option>"; }).join("");
+  sel.style.display = ""; document.getElementById("lv-own").style.display = "none";
+  ["lv-add","lv-save"].forEach(function(i){ document.getElementById(i).style.display = ""; });
+  document.getElementById("live-page").style.display = "block";
+  liveLoad();
+}
+function openLiveStudent(){
+  if(!liveIsStudent()){ alert("This page is for Live Class students."); return; }
+  document.getElementById("lv-group").style.display = "none";
+  var own = document.getElementById("lv-own"); own.style.display = ""; own.textContent = "🎥 " + (studentSession.onlineCourse || "Live Class");
+  ["lv-add","lv-save"].forEach(function(i){ document.getElementById(i).style.display = "none"; });
+  document.getElementById("live-page").style.display = "block";
+  liveLoad();
+}
+function closeLivePage(){ document.getElementById("live-page").style.display = "none"; }
+async function liveLoad(){
+  var box = document.getElementById("lv-week"), msg = document.getElementById("lv-msg"); msg.textContent = "";
+  box.innerHTML = "<div class='x-card' style='text-align:center;color:#999'>Loading…</div>";
+  try{
+    if(liveIsStudent() && document.getElementById("lv-add").style.display === "none") liveSlots = await liveMine();
+    else liveSlots = (await liveGet(document.getElementById("lv-group").value || "ALL")).slice();
+  }catch(e){ liveSlots = []; msg.style.color="#c62828"; msg.textContent = "Could not load the schedule."; }
+  liveRender();
+}
+function liveRender(){
+  var box = document.getElementById("lv-week"), edit = document.getElementById("lv-add").style.display !== "none";
+  if(!liveSlots.length){ box.innerHTML = "<div class='x-card' style='text-align:center;color:#999'>" + (edit ? "No Live lessons yet. Add them above, then press Save." : "Your Live Class schedule will appear here when the school adds it. · កាលវិភាគ Live នឹងបង្ហាញនៅទីនេះ") + "</div>"; return; }
+  var today = todayDayNo(), now = nowHM(), h = "";
+  for(var d=1; d<=7; d++){
+    var ds = []; liveSlots.forEach(function(s,i){ if(+s.day === d) ds.push({s:s,i:i}); });
+    if(!ds.length) continue;
+    ds.sort(function(a,b){ return String(a.s.start).localeCompare(String(b.s.start)); });
+    h += "<div class='lv-day'>" + TT_DAYS[d] + (d===today ? " · Today" : "") + "</div>";
+    ds.forEach(function(o){
+      var s = o.s, nowOn = d===today && s.start <= now && now <= s.end;
+      var link = /^https:\/\//i.test(s.link||"") ? "<a class='lv-join' href='"+escapeHtml(s.link)+"' target='_blank' rel='noopener'>Join Live ›</a>" : "";
+      h += "<div class='lv-row"+(nowOn?" now":"")+"'><span class='lv-time'>"+escapeHtml(s.start)+" – "+escapeHtml(s.end)+"</span><span style='flex:1;min-width:120px'><b>"+escapeHtml(s.subject||"Live lesson")+"</b>"+(s.teacher?"<br><small style='color:#666'>👩‍🏫 "+escapeHtml(s.teacher)+"</small>":"")+"</span>"+(nowOn?"<span style='color:#0277bd;font-weight:800;font-size:.74rem'>● LIVE NOW</span>":"")+link+(edit?"<button class='lv-del' onclick='liveRemove("+o.i+")'>Remove</button>":"")+"</div>";
+    });
+  }
+  box.innerHTML = h;
+}
+function liveAdd(){
+  var msg = document.getElementById("lv-msg");
+  var s = { day: +document.getElementById("lv-day").value, start: document.getElementById("lv-start").value, end: document.getElementById("lv-end").value, subject: document.getElementById("lv-subject").value.trim(), teacher: document.getElementById("lv-teacher").value.trim(), link: document.getElementById("lv-link").value.trim() };
+  if(!s.start || !s.end || s.end <= s.start){ msg.style.color="#c62828"; msg.textContent = "Please set a start time earlier than the end time."; return; }
+  if(!s.subject){ msg.style.color="#c62828"; msg.textContent = "Please enter the subject."; return; }
+  if(s.link && !/^https:\/\//i.test(s.link)){ msg.style.color="#c62828"; msg.textContent = "The join link must start with https://"; return; }
+  liveSlots.push(s); liveRender(); document.getElementById("lv-subject").value = ""; document.getElementById("lv-link").value = "";
+  msg.style.color = "#c65a00"; msg.textContent = "Added — press 💾 Save schedule to keep it.";
+}
+function liveRemove(i){ liveSlots.splice(i,1); liveRender(); var m = document.getElementById("lv-msg"); m.style.color="#c65a00"; m.textContent = "Removed — press 💾 Save schedule to keep the change."; }
+async function liveSave(){
+  var msg = document.getElementById("lv-msg"), g = document.getElementById("lv-group").value || "ALL";
+  if(!liveCanEdit()) return;
+  try{
+    if(xLocal()){ var o = JSON.parse(localStorage.getItem("c2epe_timetables")||"{}"); o[liveKey(g)] = {cls:"LIVE|"+g, live:true, group:g, slots:liveSlots}; localStorage.setItem("c2epe_timetables", JSON.stringify(o)); }
+    else { var f = await xFb(); await f.setDoc(f.doc(window._fb.db, "timetables", liveKey(g)), {cls:"LIVE|"+g, live:true, group:g, slots:liveSlots, updatedBy:currentTeacherName||"", updatedAt:new Date().toISOString()}); }
+    msg.style.color = "#2e7d32"; msg.textContent = "✅ Live schedule saved for " + g + ".";
+  }catch(e){ msg.style.color="#c62828"; msg.textContent = "Could not save: " + (e && e.code === "permission-denied" ? "permission denied by the database rules." : (e.message||e)); }
+}
+// "Next Live Class" card on the student home
+async function liveHomeCard(box){
+  if(!liveIsStudent() || !box) return;
+  var slots = await liveMine(); if(document.getElementById("lv-home-card")) return;
+  var now = new Date(), best = null, bestT = 1e15;
+  slots.forEach(function(s){
+    var dn = now.getDay() === 0 ? 7 : now.getDay(), add = (+s.day - dn + 7) % 7, p = String(s.start).split(":");
+    var t = new Date(now.getFullYear(), now.getMonth(), now.getDate() + add, +p[0], +p[1]);
+    var pe = String(s.end).split(":"), te = new Date(now.getFullYear(), now.getMonth(), now.getDate() + add, +pe[0], +pe[1]);
+    if(te < now) t = new Date(t.getTime() + 7*86400000);
+    if(t.getTime() < bestT){ bestT = t.getTime(); best = {s:s, t:t}; }
+  });
+  var inner;
+  if(!best) inner = "<div class='dx-muted'>Your Live Class schedule will appear here when the school adds it.</div>";
+  else {
+    var s = best.s, link = /^https:\/\//i.test(s.link||"") ? "<a class='lv-join' style='display:inline-block;margin-top:8px' href='"+escapeHtml(s.link)+"' target='_blank' rel='noopener'>Join Live ›</a>" : "";
+    inner = "<div style='font-weight:800;font-size:1rem;color:#01579b'>"+escapeHtml(s.subject||"Live lesson")+"</div><div style='font-size:.82rem;color:#555;margin-top:2px'>"+TT_DAYS[+s.day]+" · "+escapeHtml(s.start)+" – "+escapeHtml(s.end)+(s.teacher?" · 👩‍🏫 "+escapeHtml(s.teacher):"")+"</div>"+link;
+  }
+  var card = "<div id='lv-home-card' class='dx-card' style='margin-bottom:14px;border:2px solid #0277bd'><h3>🎥 Next Live Class <button onclick='sdGo(openLiveStudent)'>Full schedule ›</button></h3>"+inner+"</div>";
+  var hub = box.querySelector(".dx-hubbtn");
+  if(hub) hub.insertAdjacentHTML("afterend", card); else box.insertAdjacentHTML("afterbegin", card);
 }
 
 </script>

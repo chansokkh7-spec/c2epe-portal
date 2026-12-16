@@ -22392,8 +22392,7 @@ async function sdEnhance(d){
   var tile = function(ic, label, bg, fn){ return "<button class='dx-tile' style='background:"+bg+"' onclick='sdGo("+fn+")'><span>"+ic+"</span>"+label+"</button>"; };
   box.insertAdjacentHTML("afterbegin", dxCoverHTML() + readyBannerHTML(studentSession.name) +
     "<div class='dx-hello'>"+myAvatarHTML(me.photo, "<div class='av'>"+escapeHtml(initials)+"</div>")
-    + "<div style='flex:1;min-width:0'><span>"+greetWord()+",</span><b>"+escapeHtml(studentSession.name)+"</b><span>"+escapeHtml(classDisplayLabel(studentSession.cls)||studentSession.cls)+" · ID "+escapeHtml(studentSession.studentId)+"</span></div></div>"
-    + "<div style='text-align:center;font-size:.74rem;color:#5b6784;margin:-6px 0 12px'>ពីថ្នាក់រៀន ដល់អាជីព យើងនៅជាមួយអ្នក · <i>From classroom to career, we are with you</i></div>"
+    + "<div style='flex:1;min-width:0'><span>"+greetWord()+",</span><b>"+escapeHtml(studentSession.name)+"</b><span>"+escapeHtml(classDisplayLabel(studentSession.cls)||studentSession.cls)+" · ID "+escapeHtml(studentSession.studentId)+"</span><div style='margin-top:6px;padding-top:6px;border-top:1px solid #ffffff2a;font-size:.78rem;color:#FFD700;font-weight:700'>ពីថ្នាក់រៀន ដល់អាជីព យើងនៅជាមួយអ្នក</div><div style='font-size:.7rem;color:#cfd6ea;font-style:italic'>From classroom to career, we are with you</div></div></div>"
     + "<button class='dx-hubbtn' onclick='sdGo(openDigitalHubPage)'><span style='font-size:1.7rem'>🧭</span><span style='flex:1;text-align:left'><b>SEG Digital Hub</b><small>Grammar · Exam courses · Videos · Games · Practice</small></span><span style='font-size:1.3rem'>›</span></button>"
     + "<div class='dx-tiles'>"
     + tile("🔔","Reminders","linear-gradient(135deg,#e65100,#ff9800)","openReminders")
@@ -25745,6 +25744,7 @@ async function dxCoverLoad(){
     var m = await xFb(), snap = await m.getDoc(m.doc(window._fb.db, "settings", "cover"));
     dxCoverImgs = (snap.exists() && Array.isArray(snap.data().images)) ? snap.data().images : [];
   } catch(e){ dxCoverImgs = []; }
+  dxCoverImgs = [{ builtin: 'slogan' }].concat(dxCoverImgs);
   dxCoverIdx = 0; dxCoverRender();
 }
 function dxCoverRender(){
@@ -25756,6 +25756,7 @@ function dxCoverRender(){
   if(!n){ h = "<div class='dx-cover-empty'>Cover images will appear here.</div>"; }
   else {
     h += "<div class='dx-cover-track' id='dx-cover-track'>" + dxCoverImgs.map(function(im){
+      if(im.builtin) return dxSloganSlide();
       return "<div class='dx-cover-slide'><img src='" + escapeAttr(im.url) + "' alt=''>" + (im.caption ? "<div class='dx-cover-cap'>" + escapeHtml(im.caption) + "</div>" : "") + "</div>";
     }).join("") + "</div>";
     if(n > 1){
@@ -25770,6 +25771,15 @@ function dxCoverRender(){
   }
   box.innerHTML = h;
   dxCoverShow(); dxCoverPlay();
+}
+function dxSloganSlide(){
+  return "<div class='dx-cover-slide' style='background:linear-gradient(135deg,#0b1a3b,#1b3570);display:flex;align-items:center;justify-content:center;gap:clamp(10px,3vw,34px);padding:0 clamp(14px,5vw,60px);box-sizing:border-box'>"
+    + "<img src='logo.png' alt='C2-EPE' style='width:auto;height:72%;max-width:34%;object-fit:contain' onerror=\"this.style.display='none'\">"
+    + "<div style='color:#fff;text-align:left;min-width:0'>"
+    + "<div style='color:#FFD700;font-weight:800;letter-spacing:2px;font-size:clamp(.6rem,1.6vw,.85rem)'>C2-EPE DIGITAL ACADEMY</div>"
+    + "<div style='font-weight:800;font-size:clamp(.95rem,3vw,1.7rem);line-height:1.3;margin-top:4px'>ពីថ្នាក់រៀន ដល់អាជីព យើងនៅជាមួយអ្នក</div>"
+    + "<div style='color:#dfe5f7;font-size:clamp(.7rem,2vw,1.05rem);margin-top:2px'>From classroom to career, <span style='color:#FFD700'>we are with you.</span></div>"
+    + "</div></div>";
 }
 function dxCoverShow(){
   var t = document.getElementById("dx-cover-track"); if(t) t.style.transform = "translateX(-" + (dxCoverIdx * 100) + "%)";
@@ -25801,6 +25811,7 @@ async function dxCoverAdd(input){
 }
 async function dxCoverRemove(){
   if(!dxCoverImgs.length) return;
+  if(dxCoverImgs[dxCoverIdx] && dxCoverImgs[dxCoverIdx].builtin){ alert("This is the school slogan slide. It stays on the cover. Choose one of your own images to remove."); return; }
   if(!confirm("Remove this cover image?")) return;
   dxCoverImgs.splice(dxCoverIdx, 1); dxCoverIdx = 0;
   await dxCoverSave();
@@ -25808,7 +25819,7 @@ async function dxCoverRemove(){
 async function dxCoverSave(){
   try {
     var m = await xFb();
-    await m.setDoc(m.doc(window._fb.db, "settings", "cover"), { images: dxCoverImgs, updatedAt: new Date().toISOString(), updatedBy: (currentUser && currentUser.email || "").toLowerCase() });
+    await m.setDoc(m.doc(window._fb.db, "settings", "cover"), { images: dxCoverImgs.filter(function(x){ return !x.builtin; }), updatedAt: new Date().toISOString(), updatedBy: (currentUser && currentUser.email || "").toLowerCase() });
     dxCoverRender();
   } catch(e){ alert("❌ " + (e.message || e)); }
 }

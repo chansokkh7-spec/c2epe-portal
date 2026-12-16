@@ -820,7 +820,7 @@ window.vidSrc=function(u){
     <div style="background:#000080;padding:20px 24px;color:#FFD700;text-align:center;">
       <img src="logo.png" alt="C2-EPE Logo" onerror="logoImgError(this)" style="width:48px;height:48px;object-fit:contain;margin-bottom:8px;display:block;margin:0 auto 8px;">
       <div style="font-size:1rem;font-weight:800;">C2-EPE School</div>
-      <div id="auth-modal-subtitle" style="font-size:.72rem;color:#9fa8da;margin-top:2px;">Teacher Portal Login</div>
+      <div id="auth-modal-subtitle" style="font-size:.72rem;color:#9fa8da;margin-top:2px;">Teacher Portal Login</div><div class="c2-slogan" style="margin-top:8px;line-height:1.35"><div style="font-size:.82rem;font-weight:700;color:#FFD700">ពីថ្នាក់រៀន ដល់អាជីព យើងនៅជាមួយអ្នក</div><div style="font-size:.7rem;color:#c5cae9">From classroom to career, we are with you</div></div>
     </div>
 
     <!-- Login Form -->
@@ -1134,6 +1134,7 @@ window.vidSrc=function(u){
         <a href="#" onclick="logoutStudentSession();closeParentModal();" style="color:#e53935;font-size:.75rem;">Log out</a>
       </div>
       <div id="parent-select-view">
+        <div style="text-align:center;background:#0b1a3b;border-radius:10px;padding:10px;margin-bottom:12px"><div style="font-size:.85rem;font-weight:700;color:#FFD700">ពីថ្នាក់រៀន ដល់អាជីព យើងនៅជាមួយអ្នក</div><div style="font-size:.72rem;color:#c5cae9">From classroom to career, we are with you</div></div>
         <p style="font-size:.8rem;color:#666;margin-bottom:10px;">Your child's teacher gave you a unique Student ID. Enter it below to securely view only your own child's posts, homework, report card, and to message the teacher directly.</p>
         <label style="font-size:.75rem;font-weight:600;color:#555;display:block;margin-bottom:3px;">Student ID</label>
         <input type="text" id="parent-student-id" placeholder="e.g. 482916" inputmode="numeric" maxlength="12"
@@ -22392,6 +22393,7 @@ async function sdEnhance(d){
   box.insertAdjacentHTML("afterbegin", dxCoverHTML() + readyBannerHTML(studentSession.name) +
     "<div class='dx-hello'>"+myAvatarHTML(me.photo, "<div class='av'>"+escapeHtml(initials)+"</div>")
     + "<div style='flex:1;min-width:0'><span>"+greetWord()+",</span><b>"+escapeHtml(studentSession.name)+"</b><span>"+escapeHtml(classDisplayLabel(studentSession.cls)||studentSession.cls)+" · ID "+escapeHtml(studentSession.studentId)+"</span></div></div>"
+    + "<div style='text-align:center;font-size:.74rem;color:#5b6784;margin:-6px 0 12px'>ពីថ្នាក់រៀន ដល់អាជីព យើងនៅជាមួយអ្នក · <i>From classroom to career, we are with you</i></div>"
     + "<button class='dx-hubbtn' onclick='sdGo(openDigitalHubPage)'><span style='font-size:1.7rem'>🧭</span><span style='flex:1;text-align:left'><b>SEG Digital Hub</b><small>Grammar · Exam courses · Videos · Games · Practice</small></span><span style='font-size:1.3rem'>›</span></button>"
     + "<div class='dx-tiles'>"
     + tile("🔔","Reminders","linear-gradient(135deg,#e65100,#ff9800)","openReminders")

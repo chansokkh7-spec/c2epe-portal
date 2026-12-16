@@ -20408,6 +20408,8 @@ body.dash-open #ai-chat-bubble,body.dash-open #ai-chat-panel{display:none !impor
 // Uses the student's REAL records: latest report card (Core, Grammar, Writing,
 // Language skills), attendance, homework, fees and open exams.
 function sdEsc(s){ return String(s==null?"":s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];}); }
+function openLiveQuizHost(){ window.open('live-host.html','_blank'); }
+function openLiveQuizPlay(){ window.location.href = 'live-play.html'; }
 function openSchoolGames(){ openAppFrame('School-Games.html','School Games'); }
 function openTropicGold(){ window.open('https://chansokkh7-spec.github.io/tropicgold/', '_blank', 'noopener'); }
 function openShop(){ window.location.href = 'shop.html'; }
@@ -22419,6 +22421,7 @@ async function sdEnhance(d){
     + tile("🥤","Shop","linear-gradient(135deg,#e65100,#ff9800)","openShop")
     + tile("🍍","TropicGold","linear-gradient(135deg,#0C4A1F,#2e7d32)","openTropicGold")
     + tile("🕹️","School Games","linear-gradient(135deg,#6a1b9a,#ab47bc)","openSchoolGames")
+    + tile("🎮","Join Live Quiz","linear-gradient(135deg,#c62828,#ef5350)","openLiveQuizPlay")
     + tile("🗂️","Classwork","linear-gradient(135deg,#0b1a3b,#1b3570)","openClassworkPage")
     + tile("📔","Daily Record","linear-gradient(135deg,#8a5a00,#c9a227)","openDailyRecordPage")
     + tile("📝","Leave Request","linear-gradient(135deg,#5d4037,#8d6e63)","openLeavePage")
@@ -22490,6 +22493,7 @@ async function tdEnhance(run){
     + tile("🥤","Shop","linear-gradient(135deg,#e65100,#ff9800)","openShop")
     + tile("🍍","TropicGold","linear-gradient(135deg,#0C4A1F,#2e7d32)","openTropicGold")
     + tile("🕹️","School Games","linear-gradient(135deg,#6a1b9a,#ab47bc)","openSchoolGames")
+    + tile("🎮","Live Quiz","linear-gradient(135deg,#c62828,#ef5350)","openLiveQuizHost")
     + tile("🗂️","Classwork","linear-gradient(135deg,#0b1a3b,#1b3570)","openClassworkPage")
     + tile("📔","Daily Record","linear-gradient(135deg,#8a5a00,#c9a227)","openDailyRecordPage")
     + tile("📝","Leave"+(wait.leave?" ("+wait.leave+")":""),"linear-gradient(135deg,#5d4037,#8d6e63)","openLeavePage")

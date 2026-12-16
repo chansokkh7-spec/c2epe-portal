@@ -1,0 +1,158 @@
+<!DOCTYPE html><html lang="km"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>Live Quiz · Teacher · C2-EPE</title>
+<style>
+body{margin:0;font-family:Inter,"Noto Sans Khmer",system-ui,Arial,sans-serif;background:#0b1a3b;color:#fff}
+header{padding:10px 16px;display:flex;align-items:center;gap:10px;background:#081330}header b{color:#FFD700}header a{margin-left:auto;color:#FFD700;font-size:.85rem}
+main{max-width:980px;margin:auto;padding:14px}
+.card{background:#fff;color:#1b2540;border-radius:14px;padding:16px;margin-bottom:12px}
+label{display:block;font-weight:700;font-size:.85rem;margin:10px 0 4px}
+input,select,textarea{padding:9px 11px;border:1.5px solid #d5dbea;border-radius:9px;font-size:.95rem;font-family:inherit;max-width:100%}
+.row{display:flex;gap:10px;flex-wrap:wrap}.row>div{flex:1;min-width:130px}.row input,.row select{width:100%;box-sizing:border-box}
+button{font:inherit;font-weight:700;border:0;border-radius:10px;padding:10px 18px;cursor:pointer;background:#FFD700;color:#0b1a3b}
+button.s{background:#e8ecf7;color:#1b2540}button.big{font-size:1.2rem;padding:14px 30px}button:disabled{opacity:.5}
+.q{background:#f4f6fc;border-radius:10px;padding:10px;margin:8px 0}.q input[type=text]{width:100%;box-sizing:border-box;margin:2px 0}
+.q .o{display:flex;gap:6px;align-items:center}.q .o input[type=text]{flex:1}
+.pin{font-size:5rem;font-weight:900;letter-spacing:.15em;color:#FFD700;text-align:center;line-height:1.1}
+.center{text-align:center}.chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:12px 0}
+.chip{background:#1b2f66;border-radius:20px;padding:6px 8px 6px 14px;font-weight:700}.chip i{cursor:pointer;opacity:.6;margin-left:6px;font-style:normal}
+#qr{background:#fff;display:inline-block;padding:10px;border-radius:12px}
+.big-q{font-size:clamp(1.4rem,4vw,2.4rem);font-weight:800;text-align:center;margin:10px 0 18px}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:10px}.opt{border-radius:12px;padding:18px;font-size:1.2rem;font-weight:800;position:relative;overflow:hidden}
+.opt.dim{opacity:.35}.opt .n{float:right;background:#0006;border-radius:10px;padding:0 10px}
+.timer{font-size:2.6rem;font-weight:900;color:#FFD700;text-align:center}
+.lb div{display:flex;justify-content:space-between;background:#1b2f66;border-radius:10px;padding:8px 14px;margin:5px 0;font-weight:700}
+.msg{background:#fff3cd;color:#664d03;padding:10px;border-radius:10px;margin:8px 0}
+@media(max-width:560px){.opts{grid-template-columns:1fr}.pin{font-size:3.4rem}}
+</style></head><body>
+<header><img src="logo.png" alt="" height="30" onerror="this.remove()"><b>🎮 Live Quiz</b> · ហ្គេមសំណួរផ្ទាល់ <a href="index.html">← Portal</a></header>
+<main id="app"><div class="card">Loading… សូមរង់ចាំ</div></main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import { getFirestore, doc, collection, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+import { getFunctions, httpsCallable } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-functions.js";
+const app = initializeApp({
+  apiKey: "AIzaSyAmATKmyTWQqqyNDqxbzN4CdTKAyzG1Dq4",
+  authDomain: "c2epe-school-share-and-post.firebaseapp.com",
+  projectId: "c2epe-school-share-and-post",
+  storageBucket: "c2epe-school-share-and-post.firebasestorage.app",
+  messagingSenderId: "109849107156",
+  appId: "1:109849107156:web:0b67b05f3511d2f0893941"
+});
+const db = getFirestore(app), auth = getAuth(app), fns = getFunctions(app);
+const call = (n, d) => httpsCallable(fns, n)(d || {}).then(r => r.data);
+const $ = s => document.querySelector(s);
+const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const COLORS = ["#e53935", "#1e88e5", "#f9a825", "#43a047"], SHAPES = ["▲", "◆", "●", "■"];
+
+let G = null, players = [], pin = null, unsubG, unsubP, tick, revealedFor = -1, qs = [];
+const LEVELS = ["K0","K1","K2","K3","Beginner","Starters","Movers","Pre-Intermediate","Intermediate","Upper-Intermediate","Advanced","Proficiency (C2)"];
+const ERR = { "teacher-sign-in-required": "សូមចូល Portal ជាគ្រូ/បុគ្គលិកជាមុន (Sign in to the Portal as a teacher first).", "not-school-staff": "គណនីនេះមិនមែនគ្រូ/បុគ្គលិកទេ។" };
+const em = e => ERR[e.message] || ("Error: " + (e.message || e));
+const app_ = $("#app");
+
+onAuthStateChanged(auth, u => {
+  if (!u || (u.isAnonymous)) { app_.innerHTML = `<div class="card"><h2>🎮 Live Quiz</h2><p>សូមចូល Portal ជាគ្រូ/បុគ្គលិកជាមុន រួចបើកទំព័រនេះម្តងទៀត។<br>Please sign in to the Portal as a teacher first, then open this page again.</p><p><a href="index.html"><button>Open Portal</button></a></p></div>`; return; }
+  const saved = sessionStorage.getItem("liveHostPin");
+  if (saved) watch(saved); else setup();
+});
+
+function setup() {
+  app_.innerHTML = `<div class="card"><h2>Create a game · បង្កើតហ្គេម</h2>
+  <div class="row"><div><label>Level · កម្រិត</label><select id="lv">${LEVELS.map(l => `<option>${l}</option>`).join("")}</select></div>
+  <div><label>Questions · ចំនួនសំណួរ</label><select id="cnt"><option>5</option><option selected>10</option><option>15</option></select></div>
+  <div><label>Seconds per question · វិនាទី</label><select id="sec"><option>10</option><option selected>20</option><option>30</option></select></div></div>
+  <label>Topic · ប្រធានបទ (e.g. animals, past simple, school things)</label><input id="tp" style="width:100%;box-sizing:border-box" maxlength="120" placeholder="animals">
+  <div class="row"><div><label>Mode · របៀប</label><select id="md"><option value="solo">Solo · ម្នាក់ឯង</option><option value="team">Teams · ជាក្រុម</option></select></div>
+  <div id="tmw" style="display:none"><label>Number of teams · ចំនួនក្រុម</label><select id="tn"><option>2</option><option selected>3</option><option>4</option><option>5</option><option>6</option></select></div></div>
+  <p><button id="gen" class="big">✨ AI make questions · ឱ្យ AI បង្កើតសំណួរ</button></p><div id="st"></div></div><div id="ed"></div>`;
+  $("#md").onchange = () => $("#tmw").style.display = $("#md").value === "team" ? "" : "none";
+  $("#gen").onclick = async () => {
+    $("#gen").disabled = true; $("#st").textContent = "⏳ AI is writing… (10–30s)";
+    try {
+      const r = await call("gameGenerate", { level: $("#lv").value, topic: $("#tp").value, count: +$("#cnt").value });
+      qs = r.questions.map(x => ({ ...x, sec: +$("#sec").value })); $("#st").textContent = ""; editor();
+    } catch (e) { $("#st").innerHTML = `<div class="msg">${esc(em(e))}</div>`; }
+    $("#gen").disabled = false;
+  };
+}
+function editor() {
+  $("#ed").innerHTML = `<div class="card"><h3>Check the questions · ពិនិត្យសំណួរ</h3><p style="font-size:.85rem">Tick the correct answer. You can edit any text. · ចុចជ្រើសចម្លើយត្រឹមត្រូវ អាចកែអត្ថបទបាន។</p>
+  ${qs.map((q, i) => `<div class="q"><b>${i + 1}.</b> <input type="text" data-q="${i}" value="${esc(q.q)}">
+  ${q.opts.map((o, j) => `<div class="o"><input type="radio" name="a${i}" ${q.a === j ? "checked" : ""} data-a="${i}" value="${j}"><span style="color:${COLORS[j]}">${SHAPES[j]}</span><input type="text" data-o="${i}.${j}" value="${esc(o)}"></div>`).join("")}</div>`).join("")}
+  <p><button id="mk" class="big">🚀 Create game · បង្កើតហ្គេម</button> <span id="st2"></span></p></div>`;
+  document.querySelectorAll("[data-q]").forEach(e => e.oninput = () => qs[+e.dataset.q].q = e.value);
+  document.querySelectorAll("[data-o]").forEach(e => e.oninput = () => { const [i, j] = e.dataset.o.split("."); qs[+i].opts[+j] = e.value; });
+  document.querySelectorAll("[data-a]").forEach(e => e.onchange = () => qs[+e.dataset.a].a = +e.value);
+  $("#mk").onclick = async () => {
+    $("#mk").disabled = true;
+    const team = $("#md").value === "team", n = +$("#tn").value;
+    const names = ["Red 🔴", "Blue 🔵", "Yellow 🟡", "Green 🟢", "Purple 🟣", "Orange 🟠"].slice(0, n);
+    try {
+      const r = await call("gameCreate", { title: ($("#tp").value || "Quiz") + " · " + $("#lv").value, level: $("#lv").value, mode: team ? "team" : "solo", teams: team ? names : [], questions: qs });
+      sessionStorage.setItem("liveHostPin", r.pin); watch(r.pin);
+    } catch (e) { $("#st2").innerHTML = `<span class="msg">${esc(em(e))}</span>`; $("#mk").disabled = false; }
+  };
+  $("#ed").scrollIntoView({ behavior: "smooth" });
+}
+
+function watch(p) {
+  pin = p; revealedFor = -1;
+  unsubG && unsubG(); unsubP && unsubP();
+  unsubG = onSnapshot(doc(db, "liveGames", pin), s => {
+    if (!s.exists()) { sessionStorage.removeItem("liveHostPin"); setup(); return; }
+    G = s.data(); render();
+  }, () => { sessionStorage.removeItem("liveHostPin"); setup(); });
+  unsubP = onSnapshot(collection(db, "liveGames", pin, "players"), s => { players = s.docs.map(d => ({ id: d.id, ...d.data() })); if (G) render(true); });
+}
+const host = (action, extra) => call("gameHost", { pin, action, ...extra }).catch(e => alert(em(e)));
+function scores() {
+  if (G.mode === "team") return G.teams.map(t => { const m = players.filter(p => p.team === t); return { name: t, score: m.reduce((a, p) => a + p.score, 0), n: m.length }; }).sort((a, b) => b.score - a.score);
+  return players.map(p => ({ name: p.name, score: p.score })).sort((a, b) => b.score - a.score);
+}
+const lb = (n) => `<div class="lb">${scores().slice(0, n).map((s, i) => `<div><span>${i + 1}. ${esc(s.name)}${s.n != null ? ` <small>(${s.n})</small>` : ""}</span><span>${s.score}</span></div>`).join("")}</div>`;
+
+function render(playersOnly) {
+  clearInterval(tick);
+  const playUrl = location.href.replace(/live-host\.html.*$/, "live-play.html") + "?pin=" + pin;
+  if (G.status === "lobby") {
+    app_.innerHTML = `<div class="card center" style="background:#0f2554;color:#fff"><div>Join at · ចូលលេងនៅ <b>${esc(playUrl.replace(/^https?:\/\//, "").replace(/\?.*/, ""))}</b></div>
+    <div style="margin:6px 0">Game PIN</div><div class="pin">${pin}</div><div id="qr" style="margin:10px"></div>
+    <div>📱 Scan or type the PIN · ស្កេន ឬវាយលេខ PIN</div>
+    <h3>${esc(G.title)} · ${G.total} questions${G.mode === "team" ? " · Teams: " + esc(G.teams.join(", ")) : ""}</h3>
+    <div class="chips">${players.map(p => `<span class="chip">${esc(p.name)}${p.team ? " · " + esc(p.team) : ""}<i data-k="${p.id}">✕</i></span>`).join("") || "<i>Waiting for players… · កំពុងរង់ចាំសិស្ស</i>"}</div>
+    <p>${players.length} joined · <button class="big" id="go" ${players.length ? "" : "disabled"}>▶ Start · ចាប់ផ្តើម</button> <button class="s" id="cl">🗑 Delete game</button></p></div>`;
+    try { new QRCode($("#qr"), { text: playUrl, width: 200, height: 200 }); } catch (e) { $("#qr").remove(); }
+    $("#go").onclick = () => host("start"); $("#cl").onclick = closeGame;
+    document.querySelectorAll("[data-k]").forEach(e => e.onclick = () => host("kick", { pid: e.dataset.k }));
+  } else if (G.status === "question") {
+    const c = G.cur, ans = players.filter(p => p.lastQ === c.i).length;
+    app_.innerHTML = `<div class="timer" id="tm"></div><div class="center">Question ${c.i + 1}/${G.total} · Answered ${ans}/${players.length}</div>
+    <div class="big-q">${esc(c.q)}</div><div class="opts">${c.opts.map((o, j) => `<div class="opt" style="background:${COLORS[j]}">${SHAPES[j]} ${esc(o)}</div>`).join("")}</div>
+    <p class="center"><button class="s" id="rv">Show answer now · បង្ហាញចម្លើយ</button></p>`;
+    $("#rv").onclick = () => host("reveal");
+    const upd = () => {
+      const left = Math.max(0, Math.ceil((c.startMs + c.sec * 1000 - Date.now()) / 1000));
+      const t = $("#tm"); if (t) t.textContent = left;
+      const done = players.length && players.filter(p => p.lastQ === c.i).length >= players.length;
+      if ((left <= 0 || done) && revealedFor !== c.i) { revealedFor = c.i; host("reveal"); }
+    };
+    upd(); tick = setInterval(upd, 500);
+  } else if (G.status === "reveal") {
+    const c = G.cur, r = G.reveal, cnt = [0, 0, 0, 0];
+    players.forEach(p => { if (p.lastQ === c.i && p.lastChoice >= 0) cnt[p.lastChoice]++; });
+    const last = c.i + 1 >= G.total;
+    app_.innerHTML = `<div class="big-q">${esc(c.q)}</div><div class="opts">${c.opts.map((o, j) => `<div class="opt ${j === r.a ? "" : "dim"}" style="background:${COLORS[j]}">${j === r.a ? "✔ " : ""}${SHAPES[j]} ${esc(o)}<span class="n">${cnt[j]}</span></div>`).join("")}</div>
+    ${r.ex ? `<p class="center">💡 ${esc(r.ex)}</p>` : ""}<h3 class="center">🏆 ${G.mode === "team" ? "Team scores" : "Top 5"}</h3>${lb(G.mode === "team" ? 6 : 5)}
+    <p class="center"><button class="big" id="nx">${last ? "🏁 Finish · បញ្ចប់" : "Next ▶ · បន្ទាប់"}</button></p>`;
+    $("#nx").onclick = () => host("next");
+  } else {
+    app_.innerHTML = `<div class="center"><h1>🏆 Final results · លទ្ធផលចុងក្រោយ</h1>${lb(10)}
+    <p><button class="big" id="nw">New game · ហ្គេមថ្មី</button> <button class="s" id="cl">🗑 Delete game</button></p></div>`;
+    $("#nw").onclick = () => { unsubG && unsubG(); unsubP && unsubP(); sessionStorage.removeItem("liveHostPin"); setup(); };
+    $("#cl").onclick = closeGame;
+  }
+}
+async function closeGame() { if (!confirm("Delete this game and all players? · លុបហ្គេមនេះ?")) return; await host("close"); sessionStorage.removeItem("liveHostPin"); }
+</script></body></html>

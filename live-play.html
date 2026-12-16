@@ -1,0 +1,116 @@
+<!DOCTYPE html><html lang="km"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1"><meta name="robots" content="noindex">
+<title>Live Quiz · Play · C2-EPE</title>
+<style>
+body{margin:0;font-family:Inter,"Noto Sans Khmer",system-ui,Arial,sans-serif;background:#0b1a3b;color:#fff;min-height:100vh}
+header{padding:10px 16px;background:#081330;font-weight:800;color:#FFD700}
+main{max-width:520px;margin:auto;padding:16px;text-align:center}
+input,select{width:100%;box-sizing:border-box;padding:14px;border:0;border-radius:12px;font-size:1.2rem;text-align:center;margin:6px 0;font-family:inherit}
+button{font:inherit;font-weight:800;border:0;border-radius:12px;padding:14px 22px;font-size:1.1rem;background:#FFD700;color:#0b1a3b;cursor:pointer;width:100%;margin-top:8px}
+.opts{display:grid;gap:10px;margin-top:14px}.opt{border-radius:14px;padding:22px 12px;font-size:1.25rem;font-weight:800;color:#fff;border:0;text-align:left;margin:0}
+.opt.dim{opacity:.35}.opt.sel{outline:4px solid #fff}
+.q{font-size:1.4rem;font-weight:800;margin:10px 0}.big{font-size:2.6rem;font-weight:900;color:#FFD700}
+.msg{background:#fff3cd;color:#664d03;padding:10px;border-radius:10px;margin:8px 0}
+.card{background:#1b2f66;border-radius:14px;padding:16px;margin:10px 0}
+</style></head><body>
+<header>🎮 Live Quiz · C2-EPE</header><main id="app"></main>
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import { getFirestore, doc, collection, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+import { getFunctions, httpsCallable } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-functions.js";
+const app = initializeApp({
+  apiKey: "AIzaSyAmATKmyTWQqqyNDqxbzN4CdTKAyzG1Dq4",
+  authDomain: "c2epe-school-share-and-post.firebaseapp.com",
+  projectId: "c2epe-school-share-and-post",
+  storageBucket: "c2epe-school-share-and-post.firebasestorage.app",
+  messagingSenderId: "109849107156",
+  appId: "1:109849107156:web:0b67b05f3511d2f0893941"
+});
+const db = getFirestore(app), auth = getAuth(app), fns = getFunctions(app);
+const call = (n, d) => httpsCallable(fns, n)(d || {}).then(r => r.data);
+const $ = s => document.querySelector(s);
+const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const COLORS = ["#e53935", "#1e88e5", "#f9a825", "#43a047"], SHAPES = ["▲", "◆", "●", "■"];
+
+let G = null, me = null, unsubG, unsubP, myP = null, picked = -1, tick;
+try { me = JSON.parse(sessionStorage.getItem("livePlayer") || "null"); } catch (e) {}
+const app_ = $("#app");
+const ERR = { "no-game": "រកមិនឃើញហ្គេម · Game not found — check the PIN", "game-ended": "ហ្គេមបានបញ្ចប់ · Game has ended", "game-full": "ហ្គេមពេញ · Game is full", "pick-team": "សូមជ្រើសក្រុម · Pick a team" };
+const em = e => ERR[e.message] || "Error: " + (e.message || e);
+
+function joinForm(pin, game) {
+  app_.innerHTML = `<h2>Join a game · ចូលលេង</h2>
+  <input id="pin" inputmode="numeric" maxlength="6" placeholder="Game PIN · លេខ PIN" value="${esc(pin || "")}">
+  <input id="nm" maxlength="20" placeholder="Your name · ឈ្មោះរបស់អ្នក" autocomplete="off">
+  <div id="tw"></div><input id="website" style="display:none" tabindex="-1" autocomplete="off">
+  <button id="jn">Join · ចូល</button><div id="er"></div>`;
+  $("#pin").oninput = async () => {
+    const p = $("#pin").value.replace(/\D/g, "").slice(0, 6); $("#pin").value = p; $("#tw").innerHTML = "";
+    if (p.length === 6) { const g = await peek(p); if (g && g.mode === "team") $("#tw").innerHTML = `<select id="tm"><option value="">Choose your team · ជ្រើសក្រុម</option>${g.teams.map(t => `<option>${esc(t)}</option>`).join("")}</select>`; }
+  };
+  if (pin && pin.length === 6) $("#pin").oninput();
+  $("#jn").onclick = async () => {
+    $("#jn").disabled = true; $("#er").innerHTML = "";
+    try {
+      const r = await call("gameJoin", { pin: $("#pin").value, name: $("#nm").value, team: $("#tm") ? $("#tm").value : "", website: $("#website").value });
+      me = { pin: $("#pin").value, pid: r.pid, token: r.token, name: r.name }; sessionStorage.setItem("livePlayer", JSON.stringify(me)); watch();
+    } catch (e) { $("#er").innerHTML = `<div class="msg">${esc(em(e))}</div>`; $("#jn").disabled = false; }
+  };
+}
+import { getDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+async function peek(p) { try { const s = await getDoc(doc(db, "liveGames", p)); return s.exists() ? s.data() : null; } catch (e) { return null; } }
+
+function watch() {
+  unsubG && unsubG(); unsubP && unsubP();
+  unsubG = onSnapshot(doc(db, "liveGames", me.pin), s => {
+    if (!s.exists()) { leave(); return; } const prev = G; G = s.data();
+    if (!prev || (prev.cur && G.cur && prev.cur.i !== G.cur.i) || (prev && !prev.cur && G.cur)) picked = -1;
+    render();
+  }, () => leave());
+  unsubP = onSnapshot(collection(db, "liveGames", me.pin, "players"), s => {
+    const all = s.docs.map(d => ({ id: d.id, ...d.data() })); myP = all.find(p => p.id === me.pid) || null;
+    if (!myP && G && s.size >= 0 && G.status !== "lobby") { /* removed by teacher */ }
+    window._all = all; if (G) render();
+  });
+}
+function leave() { sessionStorage.removeItem("livePlayer"); me = null; G = null; clearInterval(tick); joinForm(""); }
+function rank() {
+  const all = (window._all || []).slice().sort((a, b) => b.score - a.score);
+  return { r: all.findIndex(p => p.id === me.pid) + 1, n: all.length };
+}
+function render() {
+  clearInterval(tick);
+  if (!myP && window._all && !window._all.find(p => p.id === me.pid)) { app_.innerHTML = `<div class="card">You were removed from the game. · អ្នកត្រូវបានដកចេញ</div><button onclick="sessionStorage.removeItem('livePlayer');location.reload()">OK</button>`; return; }
+  const nm = `<div style="opacity:.8">${esc(me.name)}${myP && myP.team ? " · " + esc(myP.team) : ""} · ${myP ? myP.score : 0} pts</div>`;
+  if (G.status === "lobby") {
+    app_.innerHTML = `${nm}<div class="card"><div class="big">You're in! 🎉</div><p>Look at the big screen. Waiting for the teacher to start…<br>មើលអេក្រង់ធំ ហើយរង់ចាំគ្រូចាប់ផ្តើម</p></div>`;
+  } else if (G.status === "question") {
+    const c = G.cur;
+    const answered = myP && myP.lastQ === c.i;
+    app_.innerHTML = `${nm}<div class="big" id="tm"></div><div class="q">${esc(c.q)}</div>
+    ${answered || picked >= 0 ? `<div class="card">✅ Answer sent! Waiting… · បានផ្ញើចម្លើយ</div>` : ""}
+    <div class="opts">${c.opts.map((o, j) => `<button class="opt ${picked === j || (answered && myP.lastChoice === j) ? "sel" : ""}" data-c="${j}" style="background:${COLORS[j]}" ${answered || picked >= 0 ? "disabled" : ""}>${SHAPES[j]} ${esc(o)}</button>`).join("")}</div>`;
+    document.querySelectorAll("[data-c]").forEach(b => b.onclick = async () => {
+      picked = +b.dataset.c; render();
+      try { await call("gameAnswer", { pin: me.pin, pid: me.pid, token: me.token, choice: picked }); } catch (e) { picked = -1; render(); }
+    });
+    const upd = () => { const l = Math.max(0, Math.ceil((c.startMs + c.sec * 1000 - Date.now()) / 1000)); const t = $("#tm"); if (t) t.textContent = l; };
+    upd(); tick = setInterval(upd, 500);
+  } else if (G.status === "reveal") {
+    const c = G.cur, r = G.reveal, ok = myP && myP.lastQ === c.i && myP.lastChoice === r.a, none = !myP || myP.lastQ !== c.i, k = rank();
+    app_.innerHTML = `${nm}<div class="card"><div class="big">${none ? "⏰ Time's up" : ok ? "✅ Correct! +" + myP.lastPts : "❌ Wrong"}</div>
+    <p>Correct answer · ចម្លើយត្រឹមត្រូវ:<br><b style="color:${COLORS[r.a]}">${SHAPES[r.a]} ${esc(c.opts[r.a])}</b></p>${r.ex ? `<p>💡 ${esc(r.ex)}</p>` : ""}
+    ${ok && myP.streak > 1 ? `<p>🔥 Streak ×${myP.streak}</p>` : ""}</div><div>Rank · ចំណាត់ថ្នាក់ <b>${k.r}</b> / ${k.n}</div>`;
+  } else {
+    const k = rank(), medal = ["", "🥇", "🥈", "🥉"][k.r] || "🎖️";
+    let teamLine = "";
+    if (G.mode === "team") {
+      const all = window._all || [], ts = G.teams.map(t => ({ t, s: all.filter(p => p.team === t).reduce((a, p) => a + p.score, 0) })).sort((a, b) => b.s - a.s);
+      teamLine = `<div class="card"><b>Teams</b>${ts.map((x, i) => `<div>${i + 1}. ${esc(x.t)} — ${x.s}</div>`).join("")}</div>`;
+    }
+    app_.innerHTML = `${nm}<div class="card"><div class="big">${medal} #${k.r}</div><p>Game over! You scored ${myP ? myP.score : 0} points. · ហ្គេមចប់!</p></div>${teamLine}<button onclick="sessionStorage.removeItem('livePlayer');location.href='live-play.html'">Play again · លេងម្តងទៀត</button>`;
+  }
+}
+const urlPin = new URLSearchParams(location.search).get("pin") || "";
+if (me && (!urlPin || urlPin === me.pin)) watch(); else joinForm(urlPin);
+</script></body></html>

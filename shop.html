@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>C2-EPE Shop</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Inter,"Noto Sans Khmer",system-ui,Arial,sans-serif;background:#f1f3f8;color:#1b2540}
+header{background:#0b1a3b;color:#fff;padding:10px 14px;display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:20}
+header img{height:34px}
+header b{color:#FFD700;font-size:1.05rem}
+header .sp{flex:1}
+header a,header button{background:#ffffff1f;color:#fff;border:0;border-radius:8px;padding:7px 11px;font-size:.78rem;cursor:pointer;text-decoration:none}
+#who{font-size:.72rem;color:#cfd6ea;max-width:34vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+main{max-width:980px;margin:0 auto;padding:14px 12px 120px}
+.hero{background:linear-gradient(135deg,#e65100,#ff9800);color:#fff;border-radius:14px;padding:14px 16px;margin-bottom:12px}
+.hero h2{margin:0;font-size:1.15rem}.hero small{opacity:.92}
+.tabs{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap}
+.tabs button{border:0;border-radius:20px;padding:8px 16px;background:#fff;font-weight:700;color:#0b1a3b;cursor:pointer;font-size:.85rem}
+.tabs button.on{background:#0b1a3b;color:#FFD700}
+.chips{display:flex;gap:6px;overflow:auto;margin-bottom:10px}
+.chips button{border:0;border-radius:20px;padding:6px 14px;background:#fff;cursor:pointer;font-size:.8rem;white-space:nowrap}
+.chips button.on{background:#0b1a3b;color:#fff}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
+.item{background:#fff;border-radius:14px;padding:10px;display:flex;align-items:center;gap:10px;box-shadow:0 1px 4px #0001}
+.item.off{opacity:.45}
+.item .em{font-size:2rem;width:46px;text-align:center}
+.item .nm{font-weight:700;font-size:.92rem}
+.item .pr{color:#e65100;font-weight:800;font-size:.88rem}
+.item .qty{display:flex;align-items:center;gap:6px;margin-left:auto}
+.qty button{width:30px;height:30px;border-radius:50%;border:0;background:#0b1a3b;color:#FFD700;font-weight:800;font-size:1rem;cursor:pointer}
+.qty span{min-width:18px;text-align:center;font-weight:800}
+.bar{position:fixed;left:0;right:0;bottom:0;background:#0b1a3b;color:#fff;padding:12px 16px;display:flex;align-items:center;gap:12px;z-index:30}
+.bar .tot{flex:1;font-size:.9rem}.bar .tot b{color:#FFD700;font-size:1.05rem}
+.btn{border:0;border-radius:10px;padding:10px 18px;background:#FFD700;color:#0b1a3b;font-weight:800;cursor:pointer;font-size:.9rem}
+.btn.sec{background:#e3e7f3;color:#0b1a3b}.btn.red{background:#c62828;color:#fff}.btn.grn{background:#2e7d32;color:#fff}.btn.sm{padding:6px 12px;font-size:.78rem}
+.card{background:#fff;border-radius:14px;padding:14px;margin-bottom:10px;box-shadow:0 1px 4px #0001}
+.card h3{margin:0 0 8px;font-size:1rem}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+input,select{padding:9px 11px;border:1.5px solid #d5dbea;border-radius:9px;font-size:.9rem;font-family:inherit;max-width:100%}
+label{font-size:.75rem;font-weight:700;color:#556;display:block;margin:8px 0 3px}
+.st{display:inline-block;border-radius:6px;padding:3px 10px;font-size:.75rem;font-weight:800;color:#fff}
+.st.new{background:#1565c0}.st.preparing{background:#f9a825;color:#000}.st.ready{background:#2e7d32}.st.done{background:#607d8b}.st.cancelled{background:#c62828}
+.muted{color:#778;font-size:.82rem}
+.err{background:#ffebee;color:#c62828;padding:8px 10px;border-radius:8px;font-size:.82rem;margin:8px 0}
+.ok{background:#e8f5e9;color:#2e7d32;padding:12px;border-radius:12px;margin-bottom:10px}
+table{width:100%;border-collapse:collapse;font-size:.85rem}th,td{text-align:left;padding:7px;border-bottom:1px solid #e5e8f2}
+.login{max-width:380px;margin:30px auto}
+.login input{width:100%}
+.ordc{border-left:6px solid #1565c0}.ordc.preparing{border-color:#f9a825}.ordc.ready{border-color:#2e7d32}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-bottom:10px}
+.kpi{background:#fff;border-radius:12px;padding:12px}.kpi b{display:block;font-size:1.3rem;color:#0b1a3b}
+</style>
+</head>
+<body>
+<header>
+  <img src="logo.png" alt="" onerror="this.style.display='none'">
+  <b>C2-EPE Shop</b><span class="sp"></span>
+  <span id="who"></span>
+  <a href="./" id="back">← Portal</a>
+  <button id="out" style="display:none" onclick="shopSignOut()">Sign out</button>
+</header>
+<main id="app"><div class="muted">Loading…</div></main>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import { getFirestore, collection, doc, getDoc, getDocs, setDoc, addDoc, updateDoc, deleteDoc, onSnapshot, query, where, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signInWithCustomToken, signOut } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+import { getFunctions, httpsCallable } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-functions.js";
+
+const app = initializeApp({
+  apiKey: "AIzaSyAmATKmyTWQqqyNDqxbzN4CdTKAyzG1Dq4",
+  authDomain: "c2epe-school-share-and-post.firebaseapp.com",
+  projectId: "c2epe-school-share-and-post",
+  storageBucket: "c2epe-school-share-and-post.firebasestorage.app",
+  messagingSenderId: "109849107156",
+  appId: "1:109849107156:web:0b67b05f3511d2f0893941"
+});
+const db = getFirestore(app), auth = getAuth(app), fns = getFunctions(app);
+const OWNER = "chansok.kh7@gmail.com";
+const S = { user:null, role:null, owner:false, tab:"menu", menu:[], cart:{}, cat:"All", cur:"$", orders:[], myOrders:[], note:"", unsub:[], lastNew:-1, msg:"" };
+const $ = (s) => document.querySelector(s);
+const esc = (v) => String(v == null ? "" : v).replace(/[&<>"']/g, (c) => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+const money = (n) => S.cur === "៛" ? Math.round(n).toLocaleString("en-US") + " ៛" : S.cur + (Math.round(n * 100) / 100).toFixed(2);
+const tsd = (v) => v && v.toDate ? v.toDate() : (v ? new Date(v) : new Date());
+const hhmm = (d) => d.toLocaleTimeString([], { hour:"2-digit", minute:"2-digit" });
+const ST = { new:"New · ថ្មី", preparing:"Preparing · កំពុងរៀបចំ", ready:"Ready · រួចរាល់", done:"Done · ចប់", cancelled:"Cancelled · បោះបង់" };
+const stu = () => S.user && String(S.user.uid).indexOf("stu_") === 0;
+
+function clearSubs(){ S.unsub.forEach((f) => { try{ f(); }catch(e){} }); S.unsub = []; }
+window.shopSignOut = async () => { clearSubs(); S.cart = {}; try{ await signOut(auth); }catch(e){} };
+
+/* ---------- sign in ---------- */
+function renderLogin(){
+  $("#who").textContent = ""; $("#out").style.display = "none";
+  $("#app").innerHTML = `<div class="card login"><h3>🥤 C2-EPE Shop</h3>
+   <div class="tabs"><button id="lt1" class="on">Student / Parent</button><button id="lt2">Teacher / Staff</button></div>
+   <div id="lf"></div><div id="le"></div></div>`;
+  const f = (k) => {
+    $("#lt1").className = k === 1 ? "on" : ""; $("#lt2").className = k === 2 ? "on" : "";
+    $("#lf").innerHTML = k === 1
+      ? `<label>Student ID · លេខសិស្ស</label><input id="sid" inputmode="numeric" autocomplete="username"><label>PIN (4 digits) · លេខ PIN</label><input id="pin" type="password" inputmode="numeric" maxlength="4" autocomplete="current-password"><div style="margin-top:12px"><button class="btn" id="go">Sign in</button></div>`
+      : `<label>Email</label><input id="em" type="email" autocomplete="username"><label>Password · ពាក្យសម្ងាត់</label><input id="pw" type="password" autocomplete="current-password"><div style="margin-top:12px"><button class="btn" id="go">Sign in</button></div><p class="muted">Teachers, school staff and shop staff use the same sign-in.</p>`;
+    $("#go").onclick = k === 1 ? loginStudent : loginStaff;
+  };
+  $("#lt1").onclick = () => f(1); $("#lt2").onclick = () => f(2); f(1);
+}
+const lerr = (m) => { $("#le").innerHTML = m ? `<div class="err">${esc(m)}</div>` : ""; };
+async function loginStudent(){
+  const sid = $("#sid").value.trim(), pin = $("#pin").value.trim();
+  if(!sid){ lerr("Please type the Student ID."); return; }
+  try{
+    if(auth.currentUser && String(auth.currentUser.uid).indexOf("stu_") !== 0){ lerr("A teacher is signed in on this browser. Please sign out first."); return; }
+    const r = await httpsCallable(fns, "studentLogin")({ studentId: sid, pin });
+    await signInWithCustomToken(auth, r.data.token);
+  }catch(e){
+    const c = String(e && e.code || "");
+    lerr(c.indexOf("resource-exhausted") >= 0 ? "Too many attempts. Please wait 15 minutes." : "Student ID or PIN is incorrect.");
+  }
+}
+async function loginStaff(){
+  try{ await signInWithEmailAndPassword(auth, $("#em").value.trim(), $("#pw").value); }
+  catch(e){ lerr("Email or password is incorrect."); }
+}
+
+/* ---------- start after sign in ---------- */
+onAuthStateChanged(auth, async (u) => {
+  clearSubs(); S.user = u; S.role = null; S.owner = false;
+  if(!u){ renderLogin(); return; }
+  S.owner = String(u.email || "").toLowerCase() === OWNER && u.emailVerified === true;
+  if(!stu()){
+    try{ const r = await getDoc(doc(db, "shopStaff", u.uid)); if(r.exists()) S.role = (r.data().role === "admin") ? "admin" : "staff"; }catch(e){}
+  }
+  try{ const c = await getDoc(doc(db, "shopSettings", "main")); if(c.exists() && c.data().currency) S.cur = c.data().currency; }catch(e){}
+  $("#who").textContent = (stu() ? "Student " : "") + (u.email || u.uid.replace("stu_", "").slice(0, 8)) + (S.role ? " · shop " + S.role : "");
+  $("#out").style.display = "";
+  S.tab = S.role ? "orders" : (S.owner ? "reports" : "menu");
+  S.unsub.push(onSnapshot(collection(db, "shopMenu"), (sn) => {
+    S.menu = sn.docs.map((d) => Object.assign({ id: d.id }, d.data()));
+    S.menu.sort((a, b) => String(a.category || "").localeCompare(String(b.category || "")) || String(a.name || "").localeCompare(String(b.name || "")));
+    if(S.tab === "menu" || S.tab === "manage") render();
+  }, () => {}));
+  if(S.role){
+    S.unsub.push(onSnapshot(query(collection(db, "shopOrders"), where("status", "in", ["new", "preparing", "ready"])), (sn) => {
+      S.orders = sn.docs.map((d) => Object.assign({ id: d.id }, d.data())).sort((a, b) => tsd(a.createdAt) - tsd(b.createdAt));
+      const n = S.orders.filter((o) => o.status === "new").length;
+      if(S.lastNew >= 0 && n > S.lastNew) beep();
+      S.lastNew = n;
+      if(S.tab === "orders") render();
+    }, () => { S.msg = "Cannot read orders. Ask the owner to publish the shop rules."; }));
+  } else {
+    S.unsub.push(onSnapshot(query(collection(db, "shopOrders"), where("customerUid", "==", u.uid)), (sn) => {
+      S.myOrders = sn.docs.map((d) => Object.assign({ id: d.id }, d.data())).sort((a, b) => tsd(b.createdAt) - tsd(a.createdAt));
+      if(S.tab === "mine") render();
+    }, () => {}));
+  }
+  render();
+});
+function beep(){ try{ const c = new (window.AudioContext || window.webkitAudioContext)(), o = c.createOscillator(); o.frequency.value = 880; o.connect(c.destination); o.start(); setTimeout(() => { o.stop(); c.close(); }, 250); }catch(e){} }
+
+/* ---------- layout ---------- */
+function tabsHTML(){
+  const t = S.role === "admin" ? [["orders","📋 Orders"],["manage","🍰 Menu items"],["reports","📈 Reports"],["settings","⚙️ Settings"]]
+    : S.role === "staff" ? [["orders","📋 Orders"]]
+    : S.owner ? [["reports","📈 Reports"],["menu","🥤 Shop"],["mine","🧾 My orders"]]
+    : [["menu","🥤 Menu · មឺនុយ"],["mine","🧾 My orders · កម្មង់របស់ខ្ញុំ"]];
+  return `<div class="tabs">${t.map((x) => `<button class="${S.tab === x[0] ? "on" : ""}" onclick="shopTab('${x[0]}')">${x[1]}</button>`).join("")}</div>`;
+}
+window.shopTab = (t) => { S.tab = t; S.msg = ""; render(); };
+function render(){
+  if(!S.user) return;
+  const v = { menu: vMenu, mine: vMine, orders: vOrders, manage: vManage, reports: vReports, settings: vSettings }[S.tab] || vMenu;
+  $("#app").innerHTML = tabsHTML() + (S.msg || "") + v();
+  if(S.tab === "reports") window.shopReport && window.shopReport();
+  const bar = $("#cartbar"); if(bar) bar.remove();
+  if(S.tab === "menu" && !S.role) cartBar();
+}
+
+/* ---------- customer: menu + cart ---------- */
+function vMenu(){
+  const cats = ["All"].concat([...new Set(S.menu.map((m) => m.category || "Other"))]);
+  const items = S.menu.filter((m) => S.cat === "All" || (m.category || "Other") === S.cat);
+  return `<div class="hero"><h2>🥤 C2-EPE Shop</h2><small>Order now, pick up and pay cash at the counter · កម្មង់ឥឡូវនេះ ទទួលនិងបង់សាច់ប្រាក់នៅបញ្ជរ</small></div>
+  <div class="chips">${cats.map((c) => `<button class="${S.cat === c ? "on" : ""}" onclick="shopCat(this.dataset.c)" data-c="${esc(c)}">${esc(c)}</button>`).join("")}</div>
+  ${items.length ? `<div class="grid">${items.map(itemHTML).join("")}</div>` : `<div class="card muted">No items yet.</div>`}`;
+}
+function itemHTML(m){
+  const q = S.cart[m.id] || 0, off = m.available === false;
+  return `<div class="item ${off ? "off" : ""}"><div class="em">${esc(m.emoji || "🍽️")}</div><div><div class="nm">${esc(m.name)}</div><div class="pr">${money(Number(m.price) || 0)}${off ? " · Sold out" : ""}</div></div>
+  ${off ? "" : `<div class="qty"><button onclick="shopQty('${esc(m.id)}',-1)">−</button><span>${q}</span><button onclick="shopQty('${esc(m.id)}',1)">+</button></div>`}</div>`;
+}
+window.shopCat = (c) => { S.cat = c; render(); };
+window.shopQty = (id, d) => { const q = Math.max(0, Math.min(20, (S.cart[id] || 0) + d)); if(q) S.cart[id] = q; else delete S.cart[id]; render(); };
+function cartTotals(){
+  let n = 0, t = 0;
+  Object.keys(S.cart).forEach((id) => { const m = S.menu.find((x) => x.id === id); if(m){ n += S.cart[id]; t += S.cart[id] * (Number(m.price) || 0); } });
+  return { n, t };
+}
+function cartBar(){
+  const c = cartTotals(); if(!c.n) return;
+  const d = document.createElement("div"); d.className = "bar"; d.id = "cartbar";
+  d.innerHTML = `<div class="tot">🛒 ${c.n} item${c.n > 1 ? "s" : ""} · <b>${money(c.t)}</b><br><input id="note" placeholder="Note (optional) · កំណត់សម្គាល់" maxlength="100" value="${esc(S.note)}" oninput="shopNote(this.value)" style="margin-top:4px;width:100%"></div><button class="btn" id="po" onclick="shopPlace()">Place order · កម្មង់</button>`;
+  document.body.appendChild(d);
+}
+window.shopNote = (v) => { S.note = v; };
+window.shopPlace = async () => {
+  const items = Object.keys(S.cart).map((id) => ({ id, qty: S.cart[id] }));
+  if(!items.length) return;
+  const b = $("#po"); b.disabled = true; b.textContent = "Sending…";
+  try{
+    const r = await httpsCallable(fns, "shopPlaceOrder")({ items, note: S.note });
+    S.cart = {}; S.note = "";
+    S.msg = `<div class="ok"><b>✅ Order #${esc(r.data.orderNo)} received · ទទួលបានកម្មង់</b><br>Total ${money(r.data.total)}. Please pick up and pay cash at the counter.</div>`;
+    S.tab = "mine";
+  }catch(e){
+    const m = String(e && e.message || "");
+    S.msg = `<div class="err">${m.indexOf("sold-out") >= 0 ? "An item is sold out. Please check the menu." : m.indexOf("too-many-open") >= 0 ? "You already have several open orders. Please collect them first." : "Could not send the order. Please try again."}</div>`;
+  }
+  render();
+};
+function vMine(){
+  if(!S.myOrders.length) return `<div class="card muted">You have no orders yet.</div>`;
+  return S.myOrders.map((o) => `<div class="card"><div class="row"><b>#${esc(o.orderNo)}</b><span class="st ${esc(o.status)}">${ST[o.status] || esc(o.status)}</span><span class="muted">${tsd(o.createdAt).toLocaleDateString()} ${hhmm(tsd(o.createdAt))}</span><b style="margin-left:auto">${money(o.total)}</b></div>
+  <div class="muted" style="margin-top:6px">${(o.items || []).map((i) => esc(i.qty) + "× " + esc(i.name)).join(", ")}</div></div>`).join("");
+}
+
+/* ---------- shop staff: orders board ---------- */
+function vOrders(){
+  if(!S.orders.length) return `<div class="card muted">No open orders. New orders appear here with a beep. · មិនមានកម្មង់ថ្មីទេ</div>`;
+  const NEXT = { new:["preparing","Start preparing"], preparing:["ready","Mark ready"], ready:["done","Handed over &amp; paid"] };
+  return S.orders.map((o) => `<div class="card ordc ${esc(o.status)}"><div class="row"><b style="font-size:1.1rem">#${esc(o.orderNo)}</b><span class="st ${esc(o.status)}">${ST[o.status]}</span><span class="muted">${hhmm(tsd(o.createdAt))}</span><b style="margin-left:auto">${money(o.total)}</b></div>
+  <div style="margin:6px 0"><b>${esc(o.customerName)}</b> <span class="muted">(${esc(o.customerType === "student" ? "Student " + (o.cls || "") : "Teacher / Staff")})</span></div>
+  <div>${(o.items || []).map((i) => `<div>${esc(i.qty)}× ${esc(i.name)}</div>`).join("")}</div>
+  ${o.note ? `<div class="muted" style="margin-top:4px">📝 ${esc(o.note)}</div>` : ""}
+  <div class="row" style="margin-top:8px"><button class="btn grn sm" onclick="shopSet('${esc(o.id)}','${NEXT[o.status][0]}')">${NEXT[o.status][1]}</button><button class="btn red sm" onclick="shopSet('${esc(o.id)}','cancelled')">Cancel</button></div></div>`).join("");
+}
+window.shopSet = async (id, st) => {
+  if(st === "cancelled" && !confirm("Cancel this order?")) return;
+  try{ await updateDoc(doc(db, "shopOrders", id), st === "done" ? { status: st, paid: true, updatedAt: serverTimestamp() } : { status: st, updatedAt: serverTimestamp() }); }
+  catch(e){ alert("Could not update. Check the shop rules."); }
+};
+
+/* ---------- shop admin: menu items ---------- */
+let editId = null;
+function vManage(){
+  const cats = [...new Set(["Drinks", "Snacks", "Cakes"].concat(S.menu.map((m) => m.category).filter(Boolean)))];
+  const e = S.menu.find((m) => m.id === editId) || {};
+  return `<div class="card"><h3>${editId ? "✏️ Edit item" : "➕ Add item · បន្ថែមទំនិញ"}</h3>
+  <div class="row"><div><label>Name · ឈ្មោះ</label><input id="mn" maxlength="60" value="${esc(e.name || "")}"></div>
+  <div><label>Price · តម្លៃ (${esc(S.cur)})</label><input id="mp" type="number" min="0" step="any" style="width:110px" value="${esc(e.price == null ? "" : e.price)}"></div>
+  <div><label>Category · ប្រភេទ</label><input id="mc" list="cl" maxlength="30" style="width:130px" value="${esc(e.category || "Drinks")}"><datalist id="cl">${cats.map((c) => `<option value="${esc(c)}">`).join("")}</datalist></div>
+  <div><label>Emoji</label><input id="me" maxlength="4" style="width:70px" value="${esc(e.emoji || "")}" placeholder="🧋"></div></div>
+  <label><input type="checkbox" id="ma" ${e.available === false ? "" : "checked"}> Available today · មានលក់</label>
+  <div class="row" style="margin-top:10px"><button class="btn" onclick="shopSaveItem()">Save</button>${editId ? `<button class="btn sec" onclick="shopEdit(null)">Cancel</button>` : ""}</div></div>
+  <div class="card"><h3>Items (${S.menu.length})</h3>${S.menu.length ? `<table><tr><th></th><th>Name</th><th>Category</th><th>Price</th><th>Status</th><th></th></tr>${S.menu.map((m) => `<tr><td style="font-size:1.4rem">${esc(m.emoji || "🍽️")}</td><td>${esc(m.name)}</td><td>${esc(m.category || "")}</td><td>${money(Number(m.price) || 0)}</td><td><button class="btn sec sm" onclick="shopToggle('${esc(m.id)}')">${m.available === false ? "Sold out" : "Available"}</button></td><td><button class="btn sec sm" onclick="shopEdit('${esc(m.id)}')">Edit</button> <button class="btn red sm" onclick="shopDel('${esc(m.id)}')">Delete</button></td></tr>`).join("")}</table>` : `<div class="muted">No items yet. Add your first item above.</div>`}</div>`;
+}
+window.shopEdit = (id) => { editId = id; render(); };
+window.shopSaveItem = async () => {
+  const name = $("#mn").value.trim(), price = Number($("#mp").value);
+  if(!name){ alert("Please type the item name."); return; }
+  if(!isFinite(price) || price < 0 || $("#mp").value === ""){ alert("Please type a valid price."); return; }
+  const data = { name, price, category: $("#mc").value.trim() || "Other", emoji: $("#me").value.trim(), available: $("#ma").checked, updatedAt: serverTimestamp() };
+  try{
+    if(editId) await setDoc(doc(db, "shopMenu", editId), data, { merge: true });
+    else await addDoc(collection(db, "shopMenu"), Object.assign({ createdAt: serverTimestamp() }, data));
+    editId = null;
+  }catch(e){ alert("Could not save. Check the shop rules."); }
+};
+window.shopToggle = async (id) => { const m = S.menu.find((x) => x.id === id); if(m) try{ await setDoc(doc(db, "shopMenu", id), { available: m.available === false }, { merge: true }); }catch(e){ alert("Could not save."); } };
+window.shopDel = async (id) => { if(confirm("Delete this item?")) try{ await deleteDoc(doc(db, "shopMenu", id)); }catch(e){ alert("Could not delete."); } };
+
+/* ---------- reports ---------- */
+let repDays = 1;
+function vReports(){
+  return `<div class="card"><div class="row"><b>Sales report · របាយការណ៍លក់</b>
+  <select id="rd" onchange="shopRange(this.value)"><option value="1" ${repDays === 1 ? "selected" : ""}>Today</option><option value="7" ${repDays === 7 ? "selected" : ""}>Last 7 days</option><option value="30" ${repDays === 30 ? "selected" : ""}>Last 30 days</option></select></div></div><div id="rep"><div class="muted">Loading…</div></div>`;
+}
+window.shopRange = (v) => { repDays = Number(v); render(); };
+window.shopReport = async () => {
+  const from = new Date(); from.setHours(0, 0, 0, 0); from.setDate(from.getDate() - (repDays - 1));
+  let rows = [];
+  try{ rows = (await getDocs(query(collection(db, "shopOrders"), where("createdAt", ">=", from)))).docs.map((d) => d.data()); }
+  catch(e){ $("#rep").innerHTML = `<div class="err">Cannot read orders. Ask the owner to publish the shop rules.</div>`; return; }
+  const done = rows.filter((o) => o.status === "done"), canc = rows.filter((o) => o.status === "cancelled");
+  const rev = done.reduce((s, o) => s + (Number(o.total) || 0), 0);
+  const top = {}, by = { student: 0, staff: 0 }, day = {};
+  done.forEach((o) => {
+    (o.items || []).forEach((i) => { top[i.name] = (top[i.name] || 0) + i.qty; });
+    by[o.customerType === "student" ? "student" : "staff"] += Number(o.total) || 0;
+    const k = tsd(o.createdAt).toLocaleDateString(); day[k] = (day[k] || 0) + (Number(o.total) || 0);
+  });
+  const tl = Object.entries(top).sort((a, b) => b[1] - a[1]).slice(0, 8);
+  $("#rep").innerHTML = `<div class="kpis"><div class="kpi">Sales<b>${money(rev)}</b></div><div class="kpi">Completed orders<b>${done.length}</b></div><div class="kpi">Cancelled<b>${canc.length}</b></div><div class="kpi">Open now<b>${rows.length - done.length - canc.length}</b></div></div>
+  <div class="card"><h3>Top items</h3>${tl.length ? `<table>${tl.map((x) => `<tr><td>${esc(x[0])}</td><td><b>${x[1]}</b></td></tr>`).join("")}</table>` : `<div class="muted">No completed sales yet.</div>`}</div>
+  <div class="card"><h3>By customer</h3><table><tr><td>Students</td><td><b>${money(by.student)}</b></td></tr><tr><td>Teachers / staff</td><td><b>${money(by.staff)}</b></td></tr></table></div>
+  <div class="card"><h3>By day</h3>${Object.keys(day).length ? `<table>${Object.entries(day).map((x) => `<tr><td>${esc(x[0])}</td><td><b>${money(x[1])}</b></td></tr>`).join("")}</table>` : `<div class="muted">No data.</div>`}</div>`;
+};
+
+/* ---------- settings ---------- */
+function vSettings(){
+  return `<div class="card"><h3>⚙️ Currency · រូបិយប័ណ្ណ</h3><div class="row"><select id="cu"><option value="$" ${S.cur === "$" ? "selected" : ""}>Dollar ($)</option><option value="៛" ${S.cur === "៛" ? "selected" : ""}>Riel (៛)</option></select><button class="btn" onclick="shopSaveCur()">Save</button></div><p class="muted">Prices are shown in this currency. Change your item prices after switching.</p></div>`;
+}
+window.shopSaveCur = async () => { try{ await setDoc(doc(db, "shopSettings", "main"), { currency: $("#cu").value }, { merge: true }); S.cur = $("#cu").value; S.msg = `<div class="ok">Saved.</div>`; render(); }catch(e){ alert("Could not save."); } };
+</script>
+</body>
+</html>

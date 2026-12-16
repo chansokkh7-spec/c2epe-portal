@@ -15675,7 +15675,7 @@ function computeOverallStatus(a){
   var wPct = (a.writingScore||0)*10;
   var sPct = (a.speakingScore||0)*10;
   var overall = (lrPct + wPct + sPct) / 3;
-  return { pct: Math.round(overall), pass: overall >= 60 };
+  return { pct: Math.round(overall), pass: overall >= passMark() };
 }
 
 function openExamGradeDetailModal(id){
@@ -18282,6 +18282,10 @@ var GRADE_SCALE = [
   {min:60,label:"D-",gpa:0.70,color:"#d84315",en:"Minimum Passing",km:"ខ្សោយបំផុតដែលអាចជាប់"},
   {min:0, label:"F", gpa:0.00,color:"#c62828",en:"Fail",km:"ធ្លាក់ / មិនជាប់"}
 ];
+// Pass mark: 60% for results dated before PASS_MARK_FROM, 80% from then on (change the date or the numbers here only)
+var PASS_MARK_OLD = 60, PASS_MARK_NEW = 80, PASS_MARK_FROM = "2027-01-01";
+function passMark(d){ var x = String(d || new Date().toISOString()).slice(0,10); return x >= PASS_MARK_FROM ? PASS_MARK_NEW : PASS_MARK_OLD; }
+function passMarkText(d){ var m = passMark(d); return m + "% (" + (m>=80 ? "B-" : "D-") + ")"; }
 // Grade key table (same scale the report card uses, so the two can never disagree)
 function gradeLegendTable(){
   return "<table class='tr-table'><tr><th>Score</th><th>Grade</th><th>GPA</th><th>Level</th></tr>"
@@ -18310,8 +18314,15 @@ function scoreToCEFR(avg){
   if(avg>=50) return "A2";
   return "A1";
 }
-function scoreToClassification(avg){
+function scoreToClassification(avg, d){
   if(!avg) return "—";
+  if(passMark(d) >= 80){
+    if(avg>=90) return "Distinction";
+    if(avg>=85) return "Merit";
+    if(avg>=80) return "Pass";
+    if(avg>=70) return "Not yet passed";
+    return "Needs Improvement";
+  }
   if(avg>=90) return "Distinction";
   if(avg>=75) return "Merit";
   if(avg>=60) return "Pass";
@@ -19037,7 +19048,7 @@ async function renderTermReport(r){
     + "<table style='margin-top:12px'><tr style='background:#0b1a3b;color:#FFD700;font-size:.72rem;letter-spacing:.5px'><td style='border:0'>SUBJECT / SKILL</td><td style='text-align:center;border:0'>SCORE</td><td style='text-align:center;border:0'>GRADE</td></tr>"
     + groupRows("Core", CORE_FIELDS, r.core) + line("Grammar", r.grammar) + line("Writing", r.writing) + groupRows("Language skills", LANG_FIELDS, r.language) + groupRows("Life education", LIFE_FIELDS, r.life) + "</table>"
     + "<div style='display:flex;flex-wrap:wrap;gap:18px;justify-content:space-around;text-align:center;background:linear-gradient(120deg,#0b1a3b,#0b2373);border-radius:10px;padding:14px;margin-top:14px'>"
-    + [["Average", avg?Math.round(avg)+"%":"—"],["Grade", g?g.label:"—"],["GPA", avg?calcGPA(avg)+" / 4.0":"—"],["CEFR", avg?scoreToCEFR(Math.round(avg)):"—"],["Result", avg?scoreToClassification(Math.round(avg)):"—"]].map(function(x){ return "<div><div style='font-size:1.2rem;font-weight:800;color:#FFD700'>"+x[1]+"</div><div style='font-size:.62rem;color:#c9d3ee;letter-spacing:.5px'>"+x[0].toUpperCase()+"</div></div>"; }).join("") + "</div>"
+    + [["Average", avg?Math.round(avg)+"%":"—"],["Grade", g?g.label:"—"],["GPA", avg?calcGPA(avg)+" / 4.0":"—"],["CEFR", avg?scoreToCEFR(Math.round(avg)):"—"],["Result", avg?scoreToClassification(Math.round(avg), r.createdAt||r.updatedAt):"—"]].map(function(x){ return "<div><div style='font-size:1.2rem;font-weight:800;color:#FFD700'>"+x[1]+"</div><div style='font-size:.62rem;color:#c9d3ee;letter-spacing:.5px'>"+x[0].toUpperCase()+"</div></div>"; }).join("") + "</div>"
     + (r.remarks ? "<div style='background:#fffaf0;border-left:4px solid #FFD700;padding:10px 14px;margin-top:14px;border-radius:0 8px 8px 0'><b style='font-size:.7rem;letter-spacing:1px;color:#8a6a10'>TEACHER'S COMMENT</b><div style='font-style:italic;margin-top:4px'>“"+E(r.remarks)+"”</div></div>" : "")
     + "<div style='margin-top:26px;font-size:.78rem;color:#1a1f36'>Date: <span style='display:inline-block;width:220px;border-bottom:1px solid #0b1a3b'>&nbsp;</span></div><div style='display:grid;grid-template-columns:1fr auto;gap:16px;align-items:end;margin-top:14px'><div style='display:grid;grid-template-columns:1fr 1fr 1fr;gap:24px;font-size:.7rem;color:#5b6478;text-align:center'>"
     + "<div><div style='height:56px;display:flex;align-items:flex-end;justify-content:center'>" + (sigs.teacherSig ? "<img src='" + sigs.teacherSig + "' alt='' style='max-height:56px;max-width:100%'>" : "") + "</div><div style='border-top:1px solid #0b1a3b;padding-top:5px'>Homeroom Teacher</div></div>"
@@ -19157,7 +19168,7 @@ function renderPassportHTML(r, sg){
   var overallGrade = hasData ? scoreToGrade(avgScore,100) : {label:"—",color:"#1d3a8a"};
   var gpaVal = hasData ? calcGPA(avgScore) : null;
   var cefr = scoreToCEFR(avgScore);
-  var classification = scoreToClassification(avgScore);
+  var classification = scoreToClassification(avgScore, r.createdAt||r.updatedAt);
   var docNo = reportDocNo(r);
   var issued = new Date(r.updatedAt||r.createdAt||Date.now()).toLocaleDateString("en-GB",{day:"numeric",month:"long",year:"numeric"});
   var PAL = ["#0b1a3b","#b8892b","#1f7a5c","#2557a7","#6b3fa0","#a8432f","#3a6b2a","#8a5a17"];
@@ -19253,7 +19264,7 @@ function renderPortfolioHTML(r, sg){
   var overallGrade = hasData ? scoreToGrade(avgScore,100) : {label:"—",color:"#1d3a8a"};
   var gpaVal = hasData ? calcGPA(avgScore) : null;
   var cefr = scoreToCEFR(avgScore);
-  var classification = scoreToClassification(avgScore);
+  var classification = scoreToClassification(avgScore, r.createdAt||r.updatedAt);
   var cats = [
     ["Core", CORE_FIELDS.map(function(f){return (r.core||{})[f[0]]||0;})],
     ["Gram", [r.grammar||0]],
@@ -20456,7 +20467,7 @@ async function sdLoadData(){
   return out;
 }
 function sdSkill(icon, bg, name, sub, pct, color){
-  var st = !pct ? ['⏳ Not graded yet','#9aa3b8'] : pct>=60 ? ['✅ Passed','#2e7d32'] : ['⚠️ Needs practice','#c65a00'];
+  var st = !pct ? ['⏳ Not graded yet','#9aa3b8'] : pct>=passMark() ? ['✅ Passed','#2e7d32'] : ['⚠️ Needs practice','#c65a00'];
   return "<div class='sd-row'><div class='sd-badge' style='background:"+bg+";color:#fff'>"+icon+"</div>"
     + "<div><b>"+name+"</b><div class='sd-muted'>"+sub+"</div></div>"
     + "<div class='sd-barwrap'><div class='sd-pct' style='color:"+color+"'>"+(pct?Math.round(pct)+"%":"—")+"</div><div class='sd-bar'><i style='width:"+Math.min(100,pct||0)+"%;background:"+color+"'></i></div></div>"
@@ -20509,7 +20520,7 @@ async function sdShowDashboard(){
   var parts = [core, grammar, writing, lang].filter(function(v){ return v>0; });
   var overall = parts.length ? parts.reduce(function(a,b){return a+b;},0)/parts.length : 0;
   var items = [['Core lessons (homework, quizzes, tests, project)', core], ['Grammar', grammar], ['Writing', writing], ['Language skills (reading, listening, speaking, vocabulary)', lang]];
-  var allPassed = items.every(function(it){ return it[1]>=60; });
+  var allPassed = items.every(function(it){ return it[1]>=passMark(); });
   var cls = scoreToClassification(overall);
   var today = new Date().toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'});
   document.getElementById('sd-ring').innerHTML = sdRing(overall);
@@ -20530,7 +20541,7 @@ async function sdShowDashboard(){
     + (r ? "" : "<p class='sd-muted' style='margin:10px 0 0'>Your teacher hasn't published a report card yet. Your scores will appear here automatically.</p>")
     + "</div>"
     + "<div class='sd-two'><div class='sd-card'><div class='sd-h'>COMPLETION CHECKLIST</div><ul class='sd-check'>"
-    + items.map(function(it){ return "<li>"+(it[1]>=60?'✅':it[1]>0?'⚠️':'⬜')+" "+it[0]+"</li>"; }).join('')
+    + items.map(function(it){ return "<li>"+(it[1]>=passMark()?'✅':it[1]>0?'⚠️':'⬜')+" "+it[0]+"</li>"; }).join('')
     + "</ul><div class='sd-muted'>✅ = 60% or more</div></div>"
     + "<div class='sd-card'><div class='sd-h' style='text-align:center'>OVERALL RANK</div><div class='sd-rank'><div class='tr'>"+(overall>=90?'🏆':overall>=75?'🥇':overall>=60?'🥈':overall?'🌱':'⏳')+"</div>"
     + "<div><b>"+(overall?cls:'Not ranked yet')+"</b><div>Average: <strong>"+(overall?overall.toFixed(2)+'%':'—')+"</strong></div>"
@@ -20562,7 +20573,7 @@ function sdTermResultsHTML(d){
   var names = {monthly:'Monthly Test', midterm:'Mid-Term Exam', final:'Final Exam'};
   var exRows = (d.exams||[]).slice(0,8).map(function(a){
     var res;
-    if(a.gradingStatus==='graded' && a.overallPct!=null) res = "<b style='color:"+(a.overallPct>=60?"#1f7a5c":"#c62828")+"'>"+a.overallPct+"%</b> "+(a.overallPass?"✅ Pass":"⚠️ Not yet");
+    if(a.gradingStatus==='graded' && a.overallPct!=null) res = "<b style='color:"+(a.overallPct>=passMark(a.submittedAt)?"#1f7a5c":"#c62828")+"'>"+a.overallPct+"%</b> "+(a.overallPass?"✅ Pass":"⚠️ Not yet");
     else res = (a.totalQuestions ? "Listening + Reading "+a.totalScore+"/"+a.totalQuestions : "") + " <span style='color:#c65a00'>· writing &amp; speaking being marked</span>";
     return "<div style='display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:9px 0;border-bottom:1px solid #eef1f6;font-size:.84rem'><span><b>"+(names[a.term]||sdEsc(a.term||'Exam'))+"</b> <span class='sd-muted'>"+(a.submittedAt?new Date(a.submittedAt).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}):'')+"</span></span><span>"+res+"</span></div>";
   }).join('');
@@ -21462,7 +21473,7 @@ async function ciPreview(){
   var avg = avgOf(subjects.map(function(x){ return x[1]; }));
   ciData = { subjects: subjects.map(function(x){ return {name:x[0], score:Math.round(x[1])}; }), terms: reps.map(function(r){ return r.term; }).filter(Boolean), average: Math.round(avg) };
   var months = certMonths(from, to);
-  box.innerHTML = "<b>Duration:</b> "+certDuration(months)+(months<12?" <span style='color:#c65a00'>(less than one year)</span>":"")
+  box.innerHTML = "<b>Duration:</b> "+certDuration(months)+(months<12?" <span style='color:#c65a00'>(less than one year)</span>":"")+(avg>0 && avg<passMark(to)?" <span style='color:#c62828'>· average is below the "+passMark(to)+"% needed for the certificate</span>":"")
     + "<br><b>Report cards found:</b> "+reps.length+(ciData.terms.length?" ("+escapeHtml(ciData.terms.join(", "))+")":"")
     + (subjects.length ? "<br><b>Subjects:</b> "+subjects.map(function(x){ return escapeHtml(x[0].split(" (")[0])+" "+Math.round(x[1])+"%"; }).join(" · ")+"<br><b>Average:</b> "+Math.round(avg)+"% · "+scoreToGrade(avg,100).label+" · CEFR "+scoreToCEFR(avg)
        : "<br><span style='color:#c65a00'>No scores in this period — the certificate will list the level and dates only.</span>");
@@ -21481,10 +21492,11 @@ async function saveCertificate(){
     localStorage.setItem("c2epe_cert_signers", JSON.stringify({director:director, principal:principal}));
     var lvlSel = document.getElementById("ci-level"), lvlLabel = lvlSel.options[lvlSel.selectedIndex] ? lvlSel.options[lvlSel.selectedIndex].textContent : lvlSel.value;
     var avg = (ciData && ciData.average) || 0;
+    if(avg > 0 && avg < passMark(to) && !confirm("The average is "+avg+"%, below the "+passMark(to)+"% needed for a completion certificate.\n\nIssue the certificate anyway? (Cancel = do not issue)")){ btn.disabled = false; return; }
     var c = { certId:id, studentId:st.studentId||"", studentName:st.nameEn||st.nameKm||"", studentNameKm:st.nameKm||"",
       level:lvlSel.value, levelLabel:lvlLabel, achievement:document.getElementById("ci-what").value.trim()||"One Year of English Study",
       from:from, to:to, months:certMonths(from,to), terms:(ciData&&ciData.terms)||[], subjects:(ciData&&ciData.subjects)||[],
-      average:avg, grade: avg ? scoreToGrade(avg,100).label : "", cefr: avg ? scoreToCEFR(avg) : "", classification: avg ? scoreToClassification(avg) : "",
+      average:avg, grade: avg ? scoreToGrade(avg,100).label : "", cefr: avg ? scoreToCEFR(avg) : "", classification: avg ? scoreToClassification(avg, to) : "",
       director:director, principal:principal, issueDate:new Date().toISOString().split("T")[0], issuedBy:currentTeacherName||"", status:"valid", createdAt:new Date().toISOString() };
     await certPut(c);
     certIssued.unshift(c);
@@ -22383,6 +22395,7 @@ async function sdEnhance(d){
     + readyBannerHTML(studentSession.name)
     + "<button class='dx-hubbtn' onclick='sdGo(openDigitalHubPage)'><span style='font-size:1.7rem'>🧭</span><span style='flex:1;text-align:left'><b>SEG Digital Hub</b><small>Grammar · Exam courses · Videos · Games · Practice</small></span><span style='font-size:1.3rem'>›</span></button>"
     + "<div class='dx-tiles'>"
+    + tile("🔔","Reminders","linear-gradient(135deg,#e65100,#ff9800)","openReminders")
     + (liveIsStudent() ? tile("🎥","Live Class","linear-gradient(135deg,#0277bd,#29b6f6)","openLiveStudent") : "")
     + tile("📚","My Classes","linear-gradient(135deg,#3949ab,#5c6bc0)","openTimetable")
     + tile("📎","Materials","linear-gradient(135deg,#00796b,#26a69a)","openMaterials")
@@ -22454,6 +22467,7 @@ async function tdEnhance(run){
     + tile("✏️","Quiz","linear-gradient(135deg,#3949ab,#5c6bc0)","openQuizPage")
     + tile("📊","Grades","linear-gradient(135deg,#f57c00,#ffa726)","openReportPage")
     + tile("🗓️","Timetable","linear-gradient(135deg,#6a1b9a,#8e24aa)","openTimetable")
+    + tile("🔔","Reminders","linear-gradient(135deg,#e65100,#ff9800)","openReminders")
     + ((isAdm || (typeof ttCanEdit === "function" && ttCanEdit())) ? tile("🎥","Live Class","linear-gradient(135deg,#0277bd,#29b6f6)","openLiveAdmin") : "")
     + (isAdm ? tile("📄","Sample documents","linear-gradient(135deg,#8a5a00,#c9a227)","openSampleHub") : "")
     + tile("📎","Materials","linear-gradient(135deg,#00796b,#26a69a)","openMaterials")
@@ -23119,12 +23133,12 @@ async function showTranscript(id, sample){
     + "<div class='tr-row'><span>Issued</span><b>"+(issued?new Date(issued).toLocaleDateString("en-GB",{day:"numeric",month:"long",year:"numeric"}):"—")+"</b></div>"
     + (r.status ? "<div class='tr-row'><span>Status</span><b style='color:"+(/promot|graduat/i.test(r.status)?"#2e7d32":"#1a1f36")+"'>"+E(r.status)+"</b></div>" : "") + "</div>"
     + "<div class='tr-card'><div class='tr-h'>RESULT</div><div style='display:flex;gap:18px;flex-wrap:wrap;justify-content:space-around;text-align:center'>"
-    + [["Grade", g?g.label:"—"],["Average", avg?Math.round(avg)+"%":"—"],["GPA", avg?calcGPA(avg)+" / 4.0":"—"],["CEFR", avg?scoreToCEFR(avg):"—"],["Classification", avg?scoreToClassification(avg):"—"]].map(function(x){ return "<div><div style='font-size:1.35rem;font-weight:800;color:#1d3a8a'>"+x[1]+"</div><div style='font-size:.68rem;color:#7a84a0;letter-spacing:.5px'>"+x[0].toUpperCase()+"</div></div>"; }).join("") + "</div></div>"
+    + [["Grade", g?g.label:"—"],["Average", avg?Math.round(avg)+"%":"—"],["GPA", avg?calcGPA(avg)+" / 4.0":"—"],["CEFR", avg?scoreToCEFR(avg):"—"],["Classification", avg?scoreToClassification(avg, r.createdAt||r.updatedAt):"—"]].map(function(x){ return "<div><div style='font-size:1.35rem;font-weight:800;color:#1d3a8a'>"+x[1]+"</div><div style='font-size:.68rem;color:#7a84a0;letter-spacing:.5px'>"+x[0].toUpperCase()+"</div></div>"; }).join("") + "</div></div>"
     + "<div class='tr-card'><div class='tr-h'>SUBJECTS AND SKILLS</div>"
     + group("Core (coursework and tests)", CORE_FIELDS, r.core) + row("<b>Grammar</b>", r.grammar) + row("<b>Writing</b>", r.writing)
     + group("Language skills", LANG_FIELDS, r.language) + group("Life education", LIFE_FIELDS, r.life)
     + (r.remarks ? "<div class='tr-h' style='margin-top:14px'>TEACHER'S COMMENT</div><p style='font-style:italic;font-size:.86rem;margin:0'>“"+E(r.remarks)+"”"+(r.teacherName?" — "+E(r.teacherName):"")+"</p>" : "") + "</div>"
-    + "<div class='tr-card'><div class='tr-h'>HOW TO READ THESE RESULTS</div>"+gradeLegendTable()+"<p style='font-size:.74rem;color:#7a84a0;margin:8px 0 0'>GPA follows the grade (A = 4.00 … F = 0.00). Pass mark: 60% (D-) or above. CEFR = Common European Framework of Reference for Languages (A1 beginner → C2 mastery).</p></div>"
+    + "<div class='tr-card'><div class='tr-h'>HOW TO READ THESE RESULTS</div>"+gradeLegendTable()+"<p style='font-size:.74rem;color:#7a84a0;margin:8px 0 0'>GPA follows the grade (A = 4.00 … F = 0.00). Pass mark: "+passMarkText(typeof r!=="undefined" && r ? (r.createdAt||r.updatedAt) : null)+" or above. CEFR = Common European Framework of Reference for Languages (A1 beginner → C2 mastery).</p></div>"
     + schoolCard
     + "<p style='text-align:center;font-size:.72rem;color:#8a93a8'>If a printed report card differs from this page, the information on this page is the school's official record.</p>";
 }
@@ -23142,7 +23156,7 @@ function trSchoolCardHTML(){
     + "<div class='tr-row'><span>Website</span><b><a href='"+TR_SCHOOL.website+"' target='_blank' rel='noopener' style='color:#1565c0'>Visit website</a></b></div></div>";
 }
 function trGradeTableHTML(){
-  return "<div class='tr-card'><div class='tr-h'>HOW TO READ THESE RESULTS</div>"+gradeLegendTable()+"<p style='font-size:.74rem;color:#7a84a0;margin:8px 0 0'>GPA follows the grade (A = 4.00 … F = 0.00). Pass mark: 60% (D-) or above. CEFR = Common European Framework of Reference for Languages (A1 beginner → C2 mastery).</p></div>";
+  return "<div class='tr-card'><div class='tr-h'>HOW TO READ THESE RESULTS</div>"+gradeLegendTable()+"<p style='font-size:.74rem;color:#7a84a0;margin:8px 0 0'>GPA follows the grade (A = 4.00 … F = 0.00). Pass mark: "+passMarkText(typeof r!=="undefined" && r ? (r.createdAt||r.updatedAt) : null)+" or above. CEFR = Common European Framework of Reference for Languages (A1 beginner → C2 mastery).</p></div>";
 }
 function pfUrl(id){ return certPortalBase() + "?portfolio=" + encodeURIComponent(id); }
 async function showPortfolio(id){
@@ -23186,7 +23200,7 @@ async function showPortfolio(id){
     + "<div class='tr-row'><span>Current level</span><b>"+E((classDisplayLabel(latest.cls)||latest.cls||"—")+(idcProgramFor(latest.cls)?" · "+idcProgramFor(latest.cls):""))+"</b></div>"
     + "<div class='tr-row'><span>Terms on record</span><b>"+terms.length+"</b></div>"
     + (since ? "<div class='tr-row'><span>First report</span><b>"+new Date(since).toLocaleDateString("en-GB",{month:"long",year:"numeric"})+"</b></div>" : "")
-    + (last ? "<div class='tr-row'><span>Latest result</span><b>"+scoreToGrade(Math.round(last.avg),100).label+" · "+Math.round(last.avg)+"% · CEFR "+scoreToCEFR(Math.round(last.avg))+" · "+scoreToClassification(Math.round(last.avg))+"</b></div>" : "")
+    + (last ? "<div class='tr-row'><span>Latest result</span><b>"+scoreToGrade(Math.round(last.avg),100).label+" · "+Math.round(last.avg)+"% · CEFR "+scoreToCEFR(Math.round(last.avg))+" · "+scoreToClassification(Math.round(last.avg), last.r && (last.r.createdAt||last.r.updatedAt))+"</b></div>" : "")
     + (growth !== null ? "<div class='tr-row'><span>Progress since the first term</span><b style='color:"+(growth>=0?"#2e7d32":"#c62828")+"'>"+(growth>=0?"▲ +":"▼ ")+growth+" points</b></div>" : "") + "</div>"
     // progress chart (overall average per term)
     + "<div class='tr-card'><div class='tr-h'>PROGRESS OVER TIME</div>"
@@ -28033,6 +28047,114 @@ async function smpOpen(kind){
     idcUpdate(); return;
   }
 }
+
+// ══════════════ 🔔 REMINDERS — one place for everything that is due or new (read-only; nothing is saved) ══════════════
+function remIsStudent(){ return !!(studentSession && !(typeof isTeacher !== "undefined" && isTeacher)); }
+function remDay(d){
+  if(!d) return "";
+  var t0 = new Date(); t0.setHours(0,0,0,0);
+  var p = String(d).slice(0,10).split("-"); var x = new Date(+p[0], +p[1]-1, +p[2]);
+  var n = Math.round((x - t0) / 86400000);
+  if(n < 0) return "⚠️ Overdue · ហួសកំណត់";
+  if(n === 0) return "🔥 Today · ថ្ងៃនេះ";
+  if(n === 1) return "Tomorrow · ស្អែក";
+  return "In " + n + " days · ក្នុង " + n + " ថ្ងៃ";
+}
+async function remQuery(name, cls){
+  if(window.location.protocol === "file:" || !window._fb){ try { return JSON.parse(localStorage.getItem("c2epe_" + name) || "[]").filter(function(x){ return !cls || x.cls === cls; }); } catch(e){ return []; } }
+  return (await sdQueryClass(name, cls)) || [];
+}
+function remNextLive(slots){
+  var now = new Date(), best = null, bestT = 1e15;
+  (slots||[]).forEach(function(s){
+    var dn = now.getDay() === 0 ? 7 : now.getDay(), add = (+s.day - dn + 7) % 7, p = String(s.start).split(":"), pe = String(s.end).split(":");
+    var t = new Date(now.getFullYear(), now.getMonth(), now.getDate() + add, +p[0], +p[1]), te = new Date(now.getFullYear(), now.getMonth(), now.getDate() + add, +pe[0], +pe[1]);
+    if(te < now) t = new Date(t.getTime() + 7*86400000);
+    if(t.getTime() < bestT){ bestT = t.getTime(); best = {s:s, t:t}; }
+  });
+  return best;
+}
+function remCard(icon, title, body, tone, btn){
+  var col = {red:"#c62828", amber:"#c65a00", green:"#2e7d32", blue:"#1565c0"}[tone] || "#1565c0";
+  return "<div class='rem-card' style='border-left:5px solid "+col+"'><div class='rem-h'><span>"+icon+" "+title+"</span>"+(btn ? "<button onclick=\""+btn[1]+"\">"+btn[0]+"</button>" : "")+"</div>"+body+"</div>";
+}
+function remRow(main, sub, tag, tone){
+  var col = {red:"#c62828", amber:"#c65a00", green:"#2e7d32"}[tone] || "#667";
+  return "<div class='rem-row'><div><b>"+escapeHtml(main)+"</b>"+(sub ? "<div class='rem-sub'>"+escapeHtml(sub)+"</div>" : "")+"</div>"+(tag ? "<span class='rem-tag' style='color:"+col+"'>"+tag+"</span>" : "")+"</div>";
+}
+function openReminders(){
+  if(!(studentSession || (typeof currentUser !== "undefined" && currentUser) || (typeof isTeacher !== "undefined" && isTeacher))){ alert("Please log in first."); return; }
+  document.getElementById("rem-page").style.display = "block";
+  remRender();
+}
+function closeReminders(){ document.getElementById("rem-page").style.display = "none"; }
+async function remRender(){
+  var box = document.getElementById("rem-body");
+  box.innerHTML = "<div style='text-align:center;padding:30px;color:#888'>Loading… កំពុងផ្ទុក</div>";
+  var today = new Date().toISOString().split("T")[0], parts = [], stu = remIsStudent(), cls = stu ? studentSession.cls : "";
+  var run = async function(fn){ try { var h = await fn(); if(h) parts.push(h); } catch(e){ console.warn("reminders:", e); } };
+  // pass mark (everyone)
+  var pm = passMark();
+  parts.push(remCard("🎯", "Pass mark · ពិន្ទុជាប់", "<div class='rem-note'>"+(pm >= 80
+      ? "The pass mark is now <b>80%</b>. A completion certificate needs an average of 80% or more.<br>ពិន្ទុជាប់គឺ <b>៨០%</b>។ វិញ្ញាបនបត្រចប់វគ្គត្រូវមានមធ្យមភាគ ៨០% ឡើងទៅ។"
+      : "From <b>1 January 2027</b> the pass mark will be <b>80%</b> (now "+PASS_MARK_OLD+"%). Start working towards 80% today!<br>ចាប់ពី <b>១ មករា ២០២៧</b> ពិន្ទុជាប់គឺ <b>៨០%</b>។ ចាប់ផ្តើមខិតខំឥឡូវនេះ!")+"</div>", "amber"));
+  if(stu){
+    await run(async function(){
+      if(!liveIsStudent()) return "";
+      var b = remNextLive(await liveMine());
+      if(!b) return remCard("🎥", "Next Live Class · Live Class បន្ទាប់", "<div class='rem-note'>No Live Class yet. The school will add it. · មិនទាន់មានកាលវិភាគ</div>", "blue", ["Open","sdGo(openLiveStudent)"]);
+      var s = b.s, when = b.t.toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"short"}), sameDay = b.t.toDateString() === new Date().toDateString();
+      return remCard("🎥", "Next Live Class · Live Class បន្ទាប់", remRow(s.subject || "Live lesson", when + " · " + s.start + " – " + s.end + (s.teacher ? " · " + s.teacher : ""), sameDay ? "🔥 Today · ថ្ងៃនេះ" : "", sameDay ? "red" : ""), sameDay ? "red" : "blue", ["Open","sdGo(openLiveStudent)"]);
+    });
+    await run(async function(){
+      var hw = (await remQuery("homework", cls)).filter(function(h){ var d = String(h.dueDate||"").slice(0,10); return d && d >= new Date(Date.now()-7*86400000).toISOString().slice(0,10); }).sort(function(a,b){ return String(a.dueDate).localeCompare(String(b.dueDate)); }).slice(0,6);
+      if(!hw.length) return remCard("📝", "Homework · កិច្ចការផ្ទះ", "<div class='rem-note'>✅ Nothing due. · គ្មានកិច្ចការត្រូវធ្វើ</div>", "green", ["Open","sdGo(openHwPage)"]);
+      var anyLate = hw.some(function(h){ return String(h.dueDate).slice(0,10) < today; });
+      return remCard("📝", "Homework · កិច្ចការផ្ទះ", hw.map(function(h){ var d = String(h.dueDate).slice(0,10); return remRow(h.title || "Homework", d, remDay(d), d < today ? "red" : d === today ? "amber" : ""); }).join(""), anyLate ? "red" : "amber", ["Open","sdGo(openHwPage)"]);
+    });
+    await run(async function(){
+      await loadExamSchedule(true);
+      var rows = [];
+      EXAM_TERMS.forEach(function(t){ var st = examTermStatus(t.id, cls); if(st.open) rows.push(remRow(t.label, "Open · " + st.text, "🔥 Open now · បើកឥឡូវ", "red")); else if(/^opens/.test(st.text)) rows.push(remRow(t.label, st.text, "Coming · ជិតមកដល់", "amber")); });
+      if(!rows.length) return remCard("✏️", "Exams · ការប្រឡង", "<div class='rem-note'>No exam is open or coming up. · មិនទាន់មានការប្រឡង</div>", "green");
+      return remCard("✏️", "Exams · ការប្រឡង", rows.join(""), "red");
+    });
+    await run(async function(){
+      var fees = (await remQuery("fees", cls)).filter(ownsReportOrFee).filter(function(f){ return getFeeStatus(f, today) !== "paid"; });
+      if(!fees.length) return remCard("💵", "School fees · ថ្លៃសិក្សា", "<div class='rem-note'>✅ No unpaid fee. · គ្មានថ្លៃជំពាក់</div>", "green");
+      var late = false;
+      var html = fees.sort(function(a,b){ return String(a.dueDate||"").localeCompare(String(b.dueDate||"")); }).slice(0,5).map(function(f){
+        var left = Math.max(0, (parseFloat(f.amount)||0) - (parseFloat(f.paidAmount)||0)), st = getFeeStatus(f, today), d = String(f.dueDate||"").slice(0,10); if(st === "overdue") late = true;
+        return remRow((f.type || "Fee") + (f.term ? " · " + f.term : ""), "$" + left.toFixed(2) + (d ? " · due " + d : ""), d ? remDay(d) : "", st === "overdue" ? "red" : "amber"); }).join("");
+      return remCard("💵", "School fees · ថ្លៃសិក្សា", html, late ? "red" : "amber", ["Open","sdGo(openFeePage)"]);
+    });
+  } else {
+    await run(async function(){
+      var rows = [], dn = new Date().getDay() === 0 ? 7 : new Date().getDay();
+      var gs = liveGroups();
+      for(var i = 0; i < gs.length; i++){ var sl = []; try { sl = await liveGet(gs[i].v); } catch(e){} sl.filter(function(s){ return +s.day === dn; }).forEach(function(s){ rows.push(remRow(s.subject || "Live lesson", s.start + " – " + s.end + (s.teacher ? " · " + s.teacher : "") + " · " + gs[i].v, "🔥 Today · ថ្ងៃនេះ", "amber")); }); }
+      return rows.length ? remCard("🎥", "Live Classes today · Live ថ្ងៃនេះ", rows.join(""), "amber", ["Open","tdGo(openLiveAdmin)"]) : "";
+    });
+    await run(async function(){
+      await loadExamSchedule(true);
+      var rows = [];
+      EXAM_TERMS.forEach(function(t){ var st = examTermStatus(t.id, ""); if(st.open) rows.push(remRow(t.label, "Open · " + st.text, "🔥 Open now · បើកឥឡូវ", "red")); else if(/^opens/.test(st.text)) rows.push(remRow(t.label, st.text, "Coming · ជិតមកដល់", "amber")); });
+      return rows.length ? remCard("✏️", "Exams · ការប្រឡង", rows.join(""), "red") : "";
+    });
+  }
+  await run(async function(){
+    var items = [];
+    if(window.location.protocol === "file:" || !window._fb) items = JSON.parse(localStorage.getItem("c2epe_announcements")||"[]");
+    else { var m = await import("https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js"); var sn = await m.getDocs(m.collection(window._fb.db, "announcements")); items = sn.docs.map(function(d){ return Object.assign({id:d.id}, d.data()); }); }
+    items = filterAnnouncementsForViewer(items).filter(function(a){ return annIsLive(a); }).sort(function(a,b){ return (!!b.pinned - !!a.pinned) || String(b.createdAt||"").localeCompare(String(a.createdAt||"")); }).slice(0,4);
+    return remCard("📢", "New announcements · សេចក្តីជូនដំណឹងថ្មី", items.length ? items.map(function(a){ return remRow((a.pinned ? "📌 " : "") + (a.title || "Announcement"), String(a.createdAt||"").slice(0,10), "", ""); }).join("") : "<div class='rem-note'>No new announcements. · គ្មានសេចក្តីជូនដំណឹងថ្មី</div>", items.length ? "blue" : "green", ["Open", (stu ? "sdGo" : "tdGo") + "(openAnnouncePage)"]);
+  });
+  await run(async function(){
+    var n = 0; try { (allConversations||[]).forEach(function(c){ n += (c.unread||0) > 0 ? 1 : 0; }); } catch(e){}
+    return remCard("💬", "Messages · សារ", "<div class='rem-note'>"+(n ? "<b>"+n+"</b> conversation"+(n>1?"s":"")+" with new messages · មាន "+n+" សារថ្មី" : "Open to read messages from your teacher or school. · បើកដើម្បីអានសារពីគ្រូ ឬសាលា")+"</div>", n ? "red" : "blue", ["Open", (stu ? "sdGo" : "tdGo") + "(openMsgPage)"]);
+  });
+  box.innerHTML = parts.join("") + "<div class='rem-foot'>Updated · " + new Date().toLocaleTimeString([], {hour:"2-digit", minute:"2-digit"}) + "</div>";
+}
 </script>
 
 <style>
@@ -28060,6 +28182,23 @@ async function smpOpen(kind){
   <div style="background:linear-gradient(120deg,#0b1a3b,#14307f);color:#fff;padding:12px 16px;display:flex;justify-content:space-between;align-items:center;gap:10px">
     <b id="smp-title">Sample</b><span><button onclick="window.print()" style="background:#FFD700;color:#0b1a3b;border:none;padding:6px 14px;border-radius:20px;cursor:pointer;font-weight:700">🖨 Print / PDF</button> <button onclick="closeSampleView()" style="background:rgba(255,255,255,.15);color:#fff;border:none;padding:6px 14px;border-radius:20px;cursor:pointer">✕ Back</button></span></div>
   <div style="max-width:820px;margin:14px auto;background:#fff;padding:18px"><div id="smp-body"></div></div>
+</div>
+
+<style>
+#rem-page .rem-card{background:#fff;border-radius:14px;box-shadow:0 2px 10px rgba(0,0,0,.08);padding:12px 14px;margin:10px 0}
+#rem-page .rem-h{display:flex;justify-content:space-between;align-items:center;gap:8px;font-weight:800;color:#0b1a3b;margin-bottom:6px}
+#rem-page .rem-h button{background:#0b1a3b;color:#FFD700;border:none;border-radius:16px;padding:4px 12px;font-size:.76rem;cursor:pointer}
+#rem-page .rem-row{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-top:1px solid #eef0f5;font-size:.9rem}
+#rem-page .rem-row:first-of-type{border-top:0}
+#rem-page .rem-sub{font-size:.76rem;color:#778}
+#rem-page .rem-tag{font-weight:800;font-size:.78rem;white-space:nowrap;text-align:right}
+#rem-page .rem-note{font-size:.88rem;color:#3a4256;line-height:1.6}
+#rem-page .rem-foot{text-align:center;font-size:.72rem;color:#99a;margin:12px 0 30px}
+</style>
+<div id="rem-page" style="display:none;position:fixed;inset:0;background:#f0f2f5;z-index:9992;overflow-y:auto">
+  <div style="background:linear-gradient(120deg,#0b1a3b,#14307f);color:#fff;padding:12px 16px;display:flex;justify-content:space-between;align-items:center;gap:10px;position:sticky;top:0;z-index:2">
+    <b>🔔 Reminders · រំលឹក</b><span><button onclick="remRender()" style="background:rgba(255,255,255,.15);color:#fff;border:none;padding:6px 12px;border-radius:20px;cursor:pointer">↻</button> <button onclick="closeReminders()" style="background:rgba(255,255,255,.15);color:#fff;border:none;padding:6px 14px;border-radius:20px;cursor:pointer">✕ Close</button></span></div>
+  <div id="rem-body" style="max-width:720px;margin:0 auto;padding:6px 14px"></div>
 </div>
 </body>
 </html>

@@ -25886,12 +25886,13 @@ async function dashOnlinePanel(target){
     var m = await xFb(), db = window._fb.db;
     var snap = await m.getDocs(m.query(m.collection(db, "students"), m.where("online", "==", true)));
     var today = new Date().toISOString().slice(0, 10);
-    var total = 0, active = 0, expiring = [], ended = [], byCourse = {};
+    var total = 0, active = 0, liveN = 0, selfN = 0, expiring = [], ended = [], byCourse = {};
     snap.forEach(function(d){
       var s = d.data(); total++;
       var name = s.nameEn || s.nameKm || s.studentId || "—";
       var course = s.onlineCourse || "—";
-      byCourse[course] = byCourse[course] || { n:0, active:0 }; byCourse[course].n++;
+      byCourse[course] = byCourse[course] || { n:0, active:0, live:0 }; byCourse[course].n++;
+      if(s.onlineType === 'live'){ liveN++; byCourse[course].live++; } else selfN++;
       var until = s.onlineUntil || "";
       var isActive = !until || until >= today;
       if(isActive){
@@ -25919,14 +25920,27 @@ async function dashOnlinePanel(target){
     expiring.sort(function(a,b){ return a.days - b.days; });
     ended.sort(function(a,b){ return String(b.until).localeCompare(String(a.until)); });
     var kpi = function(label, val, color){ return "<div style='flex:1;min-width:120px;text-align:center;padding:8px'><div style='font-size:1.5rem;font-weight:800;color:" + color + "'>" + val + "</div><div style='font-size:.72rem;color:#666'>" + label + "</div></div>"; };
-    var h = "<div style='" + card + "'><div style='font-weight:800;color:#000080;margin-bottom:8px'>💻 Online Classes</div>"
+    // In-class count = all students minus those with classroom:false (server-side counts, cheap)
+    var inClass = null;
+    try {
+      var cAll = await m.getCountFromServer(m.collection(db, "students"));
+      var cNo = await m.getCountFromServer(m.query(m.collection(db, "students"), m.where("classroom", "==", false)));
+      inClass = cAll.data().count - cNo.data().count;
+    } catch(errc){ inClass = null; }
+    var kpi0 = function(label, val, color){ return "<div style='flex:1;min-width:110px;text-align:center;padding:8px'><div style='font-size:1.5rem;font-weight:800;color:" + color + "'>" + val + "</div><div style='font-size:.72rem;color:#666'>" + label + "</div></div>"; };
+    var typeCard = "<div style='" + card + "'><div style='font-weight:800;color:#000080;margin-bottom:8px'>🎓 Study types · របៀបសិក្សា</div><div style='display:flex;flex-wrap:wrap;gap:6px'>"
+      + kpi0("🏫 In-class (រៀននៅថ្នាក់)", inClass === null ? "—" : inClass, "#1a237e")
+      + kpi0("💻 100% Online (អនឡាញ)", selfN, "#8a5a00")
+      + kpi0("🎥 Live Class", liveN, "#01579b")
+      + "</div><div style='font-size:.7rem;color:#999;margin-top:4px'>A student with both classroom and online access is counted in each box. Online students with no type set count as 100% Online.</div></div>";
+    var h = typeCard + "<div style='" + card + "'><div style='font-weight:800;color:#000080;margin-bottom:8px'>💻 Online Classes</div>"
       + "<div style='display:flex;flex-wrap:wrap;gap:6px'>"
       + kpi("Online students", total, "#000080") + kpi("Active now", active, "#388e3c") + kpi("Expiring in 7 days", expiring.length, "#f57c00") + kpi("Ended", ended.length, "#e53935") + kpi("Free trials active", trialActive.length, "#8e24aa")
       + "</div></div>";
     var courses = Object.keys(byCourse);
     h += "<div style='" + card + "'><div style='font-weight:800;margin-bottom:6px'>By course</div>";
     if(!courses.length) h += "<div style='font-size:.82rem;color:#777'>No online students yet. Enrol them from the Admin Dashboard.</div>";
-    courses.forEach(function(c){ h += "<div style='font-size:.84rem;padding:4px 0;border-bottom:1px solid #f0f0f0'><b>" + escapeHtml(c) + "</b> · " + byCourse[c].active + " active / " + byCourse[c].n + " total</div>"; });
+    courses.forEach(function(c){ h += "<div style='font-size:.84rem;padding:4px 0;border-bottom:1px solid #f0f0f0'><b>" + escapeHtml(c) + "</b> · " + byCourse[c].active + " active / " + byCourse[c].n + " total" + (byCourse[c].live ? " · 🎥 " + byCourse[c].live + " live" : "") + "</div>"; });
     h += "</div>";
     if(expiring.length){
       h += "<div style='" + card + ";border:1.5px solid #f57c00'><div style='font-weight:800;color:#e65100;margin-bottom:6px'>⚠️ Expiring within 7 days</div>";

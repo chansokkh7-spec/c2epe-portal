@@ -22228,7 +22228,7 @@ function readyBannerHTML(name){
   var b = READY_BANNER, today = new Date(); var ymd = today.getFullYear() + "-" + String(today.getMonth() + 1).padStart(2, "0") + "-" + String(today.getDate()).padStart(2, "0");
   if(ymd > b.endsOn) return "";
   var n = String(name || "").trim(); if(n.indexOf("@") >= 0 || /^(owner|admin|teacher)$/i.test(n)) n = "";
-  return "<div style='background:linear-gradient(135deg,#0b1a3b,#1b3570);border-radius:14px;padding:14px 16px;margin-bottom:14px;color:#fff;border-left:5px solid #d6aa4c;'>"
+  return "<div id='ready-banner' style='background:linear-gradient(135deg,#0b1a3b,#1b3570);border-radius:14px;padding:14px 16px;margin-bottom:14px;color:#fff;border-left:5px solid #d6aa4c;'>"
     + "<div style='font-weight:800;font-size:1rem;color:#FFD700;'>🎓 " + b.titleEn + " <span style='font-weight:600;font-size:.82rem;color:#d9e1f5;'>· " + b.titleKm + "</span></div>"
     + "<div style='font-size:.86rem;line-height:1.6;margin-top:6px;'>" + (n ? "<b>" + escapeHtml(n) + "</b>, " : "") + escapeHtml(b.textEn) + "</div>"
     + "<div style='font-size:.8rem;line-height:1.6;margin-top:4px;color:#c9d4f0;'>" + escapeHtml(b.textKm) + "</div></div>";
@@ -22389,10 +22389,9 @@ async function sdEnhance(d){
        : "<div class='dx-muted'>No announcements right now.</div>") + "</div>";
   var initials = String(studentSession.name||"S").split(/\s+/).map(function(w){ return w.charAt(0); }).join("").slice(0,2).toUpperCase();
   var tile = function(ic, label, bg, fn){ return "<button class='dx-tile' style='background:"+bg+"' onclick='sdGo("+fn+")'><span>"+ic+"</span>"+label+"</button>"; };
-  box.insertAdjacentHTML("afterbegin", dxCoverHTML() +
+  box.insertAdjacentHTML("afterbegin", dxCoverHTML() + readyBannerHTML(studentSession.name) +
     "<div class='dx-hello'>"+myAvatarHTML(me.photo, "<div class='av'>"+escapeHtml(initials)+"</div>")
     + "<div style='flex:1;min-width:0'><span>"+greetWord()+",</span><b>"+escapeHtml(studentSession.name)+"</b><span>"+escapeHtml(classDisplayLabel(studentSession.cls)||studentSession.cls)+" · ID "+escapeHtml(studentSession.studentId)+"</span></div></div>"
-    + readyBannerHTML(studentSession.name)
     + "<button class='dx-hubbtn' onclick='sdGo(openDigitalHubPage)'><span style='font-size:1.7rem'>🧭</span><span style='flex:1;text-align:left'><b>SEG Digital Hub</b><small>Grammar · Exam courses · Videos · Games · Practice</small></span><span style='font-size:1.3rem'>›</span></button>"
     + "<div class='dx-tiles'>"
     + tile("🔔","Reminders","linear-gradient(135deg,#e65100,#ff9800)","openReminders")
@@ -22418,7 +22417,7 @@ async function sdEnhance(d){
     + "<div class='dx-card'><h3>💬 Messages <button onclick='sdGo(openMsgPage)'>Open ›</button></h3><div class='dx-muted'>Chat with your teachers and the school office.</div><button class='sd-btn' style='margin-top:10px' onclick='sdGo(openMsgPage)'>💬 Open messages</button></div></div>");
   ntInject(box, false);
   try{ liveHomeCard(box); }catch(e){}
-  dxHomeArrange(box, ["#dx-cover", ".dx-hello", ".dx-tiles"]);
+  dxHomeArrange(box, ["#dx-cover", "#ready-banner", ".dx-hello", ".dx-tiles"]);
   dxCoverLoad();
   dxAnnTicker(box, "sdGo");
   // bottom navigation (phones)
@@ -22458,9 +22457,8 @@ async function tdEnhance(run){
   if(run && run !== window.__tdRun) return;            // a newer refresh is running — don't add the sections twice
   setTimeout(hrRenderClockCard, 0);
   var annCard = document.getElementById("td-ann-card");
-  (annCard ? function(h){ annCard.insertAdjacentHTML("afterend", h); } : function(h){ box.insertAdjacentHTML("afterbegin", h); })("<div id='hr-clock-card'></div>" +
+  (annCard ? function(h){ annCard.insertAdjacentHTML("afterend", h); } : function(h){ box.insertAdjacentHTML("afterbegin", h); })("<div id='hr-clock-card'></div>" + readyBannerHTML((currentTeacherName && currentTeacherName.indexOf("@") < 0) ? currentTeacherName : displayName) +
     "<div class='dx-hello'>"+myAvatarHTML(window.__myStaffPhoto, "<div class='av'>👩‍🏫</div>")+"<div style='flex:1'><span>"+greetWord()+",</span><b>"+escapeHtml(displayName)+"</b><span>"+new Date().toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"long"})+"</span></div></div>"
-    + readyBannerHTML((currentTeacherName && currentTeacherName.indexOf("@") < 0) ? currentTeacherName : displayName)
     + "<div class='dx-tiles'>"
     + tile("✅","Attendance","linear-gradient(135deg,#2e7d32,#43a047)","openAttendPage")
     + tile("📝","Homework","linear-gradient(135deg,#00897b,#26a69a)","openHwPage")
@@ -22486,7 +22484,7 @@ async function tdEnhance(run){
   var ann = document.getElementById("td-ann-card"); if(ann) ann.remove();   // big card removed; the sticky ticker shows announcements at the top
   ntInject(box, isAdm);
   box.insertAdjacentHTML("afterbegin", dxCoverHTML());
-  dxHomeArrange(box, ["#dx-cover", ".dx-hello", ".dx-tiles", "#hr-clock-card"]);
+  dxHomeArrange(box, ["#dx-cover", "#ready-banner", ".dx-hello", ".dx-tiles", "#hr-clock-card"]);
   dxCoverLoad();
   if(isAdm){ box.insertAdjacentHTML("beforeend", "<div id='dash-online-home'></div>"); dashOnlinePanel(document.getElementById("dash-online-home")); }
   dxAnnTicker(box, "tdGo");

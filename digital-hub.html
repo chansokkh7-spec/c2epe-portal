@@ -5217,5 +5217,72 @@
         }
 
 </script>
+<style>
+.hub-live-tag{position:absolute;top:-7px;right:-9px;background:#d32f2f;color:#fff;font:800 9px/1 system-ui,sans-serif;padding:3px 6px;border-radius:9px;font-style:normal;animation:hubpulse 1s infinite;pointer-events:none}
+.hub-live-tag.soon{background:#f57c00;animation:none}
+@keyframes hubpulse{0%,100%{opacity:1}50%{opacity:.35}}
+#hubLiveToast{position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:99999;background:#7a2d3a;color:#fff;border:2px solid #d4a017;border-radius:14px;padding:10px 14px;box-shadow:0 6px 20px #0008;display:none;align-items:center;gap:10px;max-width:92vw;font:600 .9rem system-ui,sans-serif}
+#hubLiveToast button{border:0;border-radius:10px;padding:6px 12px;font-weight:800;cursor:pointer;background:#d4a017;color:#0a1f44}
+</style>
+<div id="hubLiveToast"></div>
+<script>
+// ===== LIVE NOW badge + "starts in 10 minutes" reminder + room link (added) =====
+(function(){
+  var today = [], lastFetch = 0;
+  function phn(){ var d = new Date(Date.now() + 7*3600*1000); return { dow: d.getUTCDay(), min: d.getUTCHours()*60 + d.getUTCMinutes(), key: d.toISOString().slice(0,10) }; }
+  function mins(t){ var p = String(t||'').split(':'); return (+p[0])*60 + (+p[1]); }
+  async function load(){
+    if(Date.now() - lastFetch < 4*60000) return; lastFetch = Date.now();
+    try { var snap = await schedulesCollectionRef.where('dayOfWeek','==',phn().dow).get(); today = snap.docs.map(function(d){ return d.data(); }); } catch(e){ today = []; }
+  }
+  function statusOf(id){
+    var n = phn(), best = null;
+    today.forEach(function(s){
+      if(+s.systemId !== +id) return;
+      var a = mins(s.startTime), b = mins(s.endTime);
+      if(n.min >= a && n.min <= b) best = { live:true, s:s };
+      else if(a - n.min > 0 && a - n.min <= 10 && !(best && best.live)) best = { soon:a - n.min, s:s };
+    });
+    return best;
+  }
+  function toast(html, id, title, key){
+    try{ if(sessionStorage.getItem('hubLT_'+key)) return; sessionStorage.setItem('hubLT_'+key, '1'); }catch(e){}
+    var t = document.getElementById('hubLiveToast');
+    t.innerHTML = '<span>'+html+'</span><button id="hubLTjoin">📹 Join</button><button id="hubLTx" style="background:#ffffff33;color:#fff">✕</button>';
+    t.style.display = 'flex';
+    document.getElementById('hubLTx').onclick = function(){ t.style.display = 'none'; };
+    document.getElementById('hubLTjoin').onclick = function(){ t.style.display = 'none'; openLiveClass(id, title); };
+    setTimeout(function(){ t.style.display = 'none'; }, 45000);
+  }
+  function apply(){
+    document.querySelectorAll('.system-card button[title="Join live video class"]').forEach(function(btn){
+      var m = /openLiveClass\((\d+)\s*,\s*(.*)\);/.exec(btn.getAttribute('onclick')||''); if(!m) return;
+      var id = +m[1], old = btn.querySelector('.hub-live-tag'); if(old) old.remove();
+      var st = statusOf(id); if(!st) return;
+      var title = (st.s.systemTitle || 'Live class'), key = phn().key + '_' + id + '_' + st.s.startTime;
+      btn.insertAdjacentHTML('beforeend', st.live ? '<i class="hub-live-tag">LIVE</i>' : '<i class="hub-live-tag soon">'+st.soon+'m</i>');
+      if(st.live) toast('🔴 <b>LIVE NOW</b> · '+String(title).replace(/</g,'&lt;'), id, title, key+'_live');
+      else toast('⏰ <b>'+String(title).replace(/</g,'&lt;')+'</b> Live Class starts in '+st.soon+' min', id, title, key+'_soon');
+    });
+  }
+  async function tick(){ await load(); apply(); }
+  // re-apply after every grid render
+  var _rg = window.renderGridNow;
+  if(typeof _rg === 'function') window.renderGridNow = function(){ var r = _rg.apply(this, arguments); setTimeout(tick, 0); return r; };
+  setInterval(tick, 60000); setTimeout(tick, 2500);
+  // staff: show the room link, so it can be pasted in the Portal "Join link" (same room for both)
+  function roomLink(){
+    var sel = document.getElementById('scheduleSystemSelect'), list = document.getElementById('scheduleAdminList'); if(!sel || !list) return;
+    var el = document.getElementById('hubRoomLink');
+    if(!el){ el = document.createElement('div'); el.id = 'hubRoomLink'; el.style.cssText = 'margin-top:10px;padding:10px;border-radius:8px;background:rgba(255,255,255,0.06);font-size:.8rem;word-break:break-all'; list.parentNode.insertBefore(el, list.nextSibling); }
+    var url = 'https://meet.jit.si/SEGC2EPE-Course-' + sel.value;
+    el.innerHTML = '🔗 Live room link for this course:<br><span style="color:#d4a017">'+url+'</span><br><button id="hubRoomCopy" class="btn-back" style="margin-top:6px;font-size:.75rem;padding:5px 10px">📋 Copy link</button> <span style="color:#9db4de">Paste it in the School Portal → Live Class Schedule → “Join link” to use the same room.</span>';
+    document.getElementById('hubRoomCopy').onclick = function(){ try{ navigator.clipboard.writeText(url); this.textContent = '✅ Copied'; }catch(e){ prompt('Copy this link:', url); } };
+  }
+  var _oa = window.openScheduleAdmin;
+  if(typeof _oa === 'function') window.openScheduleAdmin = function(){ var r = _oa.apply(this, arguments); setTimeout(roomLink, 50); return r; };
+  document.addEventListener('change', function(e){ if(e.target && e.target.id === 'scheduleSystemSelect') setTimeout(roomLink, 50); });
+})();
+</script>
 </body>
 </html>

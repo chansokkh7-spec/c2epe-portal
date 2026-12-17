@@ -1866,6 +1866,11 @@ window.vidSrc=function(u){
         <input type="checkbox" id="announce-tg" style="width:16px;height:16px;">
         <span>📨 ផ្ញើទៅ Telegram Channel ផង (Owner only)</span>
       </label>
+      <label id="announce-fb-row" style="display:none;align-items:center;gap:8px;font-size:.82rem;color:#1565c0;font-weight:700;margin-bottom:14px;cursor:pointer;">
+        <input type="checkbox" id="announce-fb" style="width:16px;height:16px;">
+        <span>📘 ផ្ញើទៅ Facebook Page ផង (Owner only)</span>
+      </label>
+
 
       <div id="announce-modal-msg" style="display:none;font-size:.76rem;margin-bottom:10px;padding:6px 10px;border-radius:6px;"></div>
       <button onclick="saveAnnouncement()" id="announce-post-btn" style="width:100%;padding:11px;background:#000080;color:#FFD700;border:none;border-radius:8px;font-weight:700;cursor:pointer;font-size:.9rem;margin-bottom:8px;">📢 Post Announcement</button>
@@ -18146,6 +18151,9 @@ function showNewAnnouncementModal(){
   var tgRow = document.getElementById("announce-tg-row"), tgChk = document.getElementById("announce-tg");
   if(tgChk) tgChk.checked = false;
   if(tgRow) tgRow.style.display = isSchoolOwner() ? "flex" : "none";
+  var fbRow = document.getElementById("announce-fb-row"), fbChk = document.getElementById("announce-fb");
+  if(fbChk) fbChk.checked = false;
+  if(fbRow) fbRow.style.display = isSchoolOwner() ? "flex" : "none";
   document.getElementById("announce-category").value = "general";
   document.getElementById("announce-cls").value = "";
   document.getElementById("announce-modal-msg").style.display = "none";
@@ -18158,16 +18166,24 @@ function closeAnnounceModal(){
   document.getElementById("announce-modal").style.display = "none";
 }
 
-// Owner only: send an announcement (text + photo/video link) to the school Telegram Channel through the server.
-async function tgSendAnnouncement(d){
+// Owner only: send an announcement (text + photo/video link) to the school Telegram Channel and/or Facebook Page through the server.
+async function socialSendAnnouncement(d, toTg, toFb){
+  var out = [];
   try{
     var fm = await import("https://www.gstatic.com/firebasejs/10.12.0/firebase-functions.js");
-    var txt = String(d.title||"") + "\n\n" + String(d.message||"");
-    var r = await fm.httpsCallable(fm.getFunctions(), "tgPostToChannel")({ text: txt, photoUrl: d.imageUrl||"", videoUrl: d.videoUrl||"" });
-    alert("✅ បានផ្ញើទៅ Telegram Channel ហើយ");
-  }catch(e){
-    alert("❌ ផ្ញើទៅ Telegram មិនបាន: " + (e && e.message ? e.message : e));
-  }
+    var fns = fm.getFunctions();
+    var txt = (String(d.title||"") + "\n\n" + String(d.message||"")).replace(/\*\*/g, "");
+    var payload = { text: txt, photoUrl: d.imageUrl||"", videoUrl: d.videoUrl||"" };
+    if(toTg){
+      try{ await fm.httpsCallable(fns, "tgPostToChannel")(payload); out.push("✅ Telegram"); }
+      catch(e){ out.push("❌ Telegram: " + (e && e.message ? e.message : e)); }
+    }
+    if(toFb){
+      try{ await fm.httpsCallable(fns, "fbPostToPage")(payload); out.push("✅ Facebook Page"); }
+      catch(e){ out.push("❌ Facebook: " + (e && e.message ? e.message : e)); }
+    }
+  }catch(e){ out.push("❌ " + (e && e.message ? e.message : e)); }
+  alert(out.join("\n"));
 }
 
 async function saveAnnouncement(){
@@ -18250,7 +18266,8 @@ async function saveAnnouncement(){
     var wantTg = !special && isSchoolOwner() && !!(document.getElementById("announce-tg") || {}).checked;
     closeAnnounceModal();
     loadAnnouncements();
-    if(wantTg){ tgSendAnnouncement(data); }
+    var wantFb = !special && isSchoolOwner() && !!(document.getElementById("announce-fb") || {}).checked;
+    if(wantTg || wantFb){ socialSendAnnouncement(data, wantTg, wantFb); }
   } catch(e){
     postBtn.disabled = false;
     msg.style.cssText = "display:block;background:#ffebee;color:#c62828;padding:6px 10px;border-radius:6px;";

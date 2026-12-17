@@ -5285,10 +5285,10 @@
 })();
 </script>
 <style>
-#hubBell{position:fixed;left:12px;bottom:12px;z-index:9998;display:none;background:#7a2d3a;color:#fff;border:2px solid #d4a017;border-radius:22px;padding:8px 14px;font:700 .8rem system-ui,sans-serif;cursor:pointer;box-shadow:0 4px 14px #0007}
+#hubBell{position:absolute;right:10px;top:8px;z-index:9998;display:none;width:36px;height:36px;padding:0;line-height:32px;text-align:center;background:#7a2d3a;color:#fff;border:2px solid #d4a017;border-radius:50%;font-size:1rem;cursor:pointer;box-shadow:0 2px 8px #0006}
 #hubBell.on{background:#115e59}
 </style>
-<button id="hubBell" type="button">🔔 Live class reminders</button>
+<button id="hubBell" type="button" title="Live class reminders">🔕</button>
 <script>
 // ===== Phone reminders for Live Classes (Firebase Cloud Messaging) =====
 (function(){
@@ -5318,7 +5318,7 @@
     var ok = ('Notification' in window) && ('serviceWorker' in navigator);
     bell.style.display = (ok && courses().length) ? 'block' : 'none';
     var on = ok && Notification.permission === 'granted' && localStorage.getItem('hubPushOn') === '1';
-    bell.className = on ? 'on' : ''; bell.textContent = on ? '🔔 Reminders ON' : '🔔 Live class reminders';
+    bell.className = on ? 'on' : ''; bell.textContent = on ? '🔔' : '🔕'; bell.title = on ? 'Live class reminders: ON' : 'Turn on Live class reminders';
   }
   bell.onclick = async function(){
     if(VAPID.indexOf('PASTE_') === 0){ alert('Reminders are not switched on yet. Please ask the school admin.'); return; }
@@ -5326,7 +5326,7 @@
     try{
       var p = await Notification.requestPermission();
       if(p !== 'granted'){ alert('Notifications are blocked. Please allow notifications for this site in your browser settings.'); return; }
-      bell.textContent = '⏳ …';
+      bell.textContent = '⏳';
       await save(await getTok());
       alert('✅ Done! You will get a notification 10 minutes before each Live class.');
     }catch(e){ console.error(e); alert('Could not turn on reminders: ' + (e && e.message ? e.message : e)); }

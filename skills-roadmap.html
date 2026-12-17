@@ -119,6 +119,7 @@ details.ls>summary::-webkit-details-marker{display:none}
 #sl .card h3{margin:0 0 10px;color:var(--navy);font-size:1.15rem;border-bottom:3px solid var(--gold);padding-bottom:4px}
 #sl .card .lsb p,#sl .card .lsb li,#sl .card .lsb td,#sl .card .lsb th{font-size:.98rem}
 #sl .card .lsb .en{font-size:.9rem}
+#sl .card{padding:26px 26px;line-height:1.55;min-height:62%}#sl .card h3{font-size:1.5rem;margin-bottom:16px;padding-bottom:8px}#sl .card .lsb p,#sl .card .lsb li,#sl .card .lsb td,#sl .card .lsb th{font-size:1.32rem;line-height:1.6}#sl .card .lsb li{margin-bottom:10px}#sl .card .lsb p{margin:12px 0}#sl .card .lsb .en{font-size:1.05rem;color:#4b5563;margin-top:2px}#sl .card .lsb .tp2{font-size:1.25rem}#sl .qo{font-size:1.2rem;padding:14px 16px}
 #sl .nv{display:flex;gap:10px;padding:10px 12px;background:#07122b;align-items:center}
 #sl .nv button{flex:1;border:none;border-radius:12px;padding:12px;font:inherit;font-weight:800;font-size:1rem;cursor:pointer;background:var(--gold);color:var(--navy)}
 #sl .nv button:disabled{opacity:.35;cursor:default}#sl .nv span{min-width:64px;text-align:center;font-size:.85rem}
@@ -398,24 +399,29 @@ function slHtml(d){
   function TB(t, cls){ return "<table"+(cls?" class='"+cls+"'":"")+"><tr>"+t.head.map(function(x){return "<th>"+esc(x)+"</th>";}).join("")+"</tr>"+t.rows.map(function(r){return "<tr>"+r.map(function(x){return "<td>"+esc(x)+"</td>";}).join("")+"</tr>";}).join("")+"</table>"; }
   function W(h, body){ return "<h3>"+h+"</h3><div class='lsb'>"+body+"</div>"; }
   S.push(W("🎞️ "+esc(d.t), (e?"<p style='font-weight:700'>"+esc(e.title)+"</p>":"")+(d.part?"<p style='color:#5b6478'>"+esc(d.part)+"</p>":"")+"<p>ចុច ▶ ដើម្បីបន្ត · Press ▶ to continue</p>"));
-  S.push(W("🎯 គោលបំណងសិក្សា"+(e?" · Learning Objectives":""), "<ul style='margin:2px 0 2px 18px;padding:0'>"+l.obj.map(function(x,i){return "<li>"+esc(x)+(e?E1(e.obj[i]):"")+"</li>";}).join("")+"</ul>"));
-  S.push(W("📌 ពាក្យគន្លឹះ"+(e?" · Key Terms":""), "<table><tr><th>ពាក្យ</th><th>និយមន័យ</th></tr>"+l.terms.map(function(t,i){return "<tr><td><b>"+esc(t[0])+"</b></td><td>"+esc(t[1])+(e?E1(e.terms[i][1]):"")+"</td></tr>";}).join("")+"</table>"));
+  function CH(arr,n){ var o=[]; for(var i=0;i<arr.length;i+=n) o.push(arr.slice(i,i+n)); return o; }
+  function PG(ttl, parts, build){ parts.forEach(function(pt,k){ S.push(W(ttl+(parts.length>1?" <small style='color:#6b7280;font-weight:600'>("+(k+1)+"/"+parts.length+")</small>":""), build(pt, k))); }); }
+  var oi = l.obj.map(function(x,i){return i;});
+  PG("🎯 គោលបំណងសិក្សា"+(e?" · Learning Objectives":""), CH(oi,3), function(ix){ return "<ul style='margin:2px 0 2px 18px;padding:0'>"+ix.map(function(i){return "<li>"+esc(l.obj[i])+(e?E1(e.obj[i]):"")+"</li>";}).join("")+"</ul>"; });
+  PG("📌 ពាក្យគន្លឹះ"+(e?" · Key Terms":""), CH(l.terms.map(function(t,i){return i;}),2), function(ix){ return "<table><tr><th>ពាក្យ</th><th>និយមន័យ</th></tr>"+ix.map(function(i){var t=l.terms[i];return "<tr><td><b>"+esc(t[0])+"</b></td><td>"+esc(t[1])+(e?E1(e.terms[i][1]):"")+"</td></tr>";}).join("")+"</table>"; });
   l.secs.forEach(function(s, si){
-    var es = e ? e.secs[si] : null, b = "";
-    b += s.p.map(function(p, i){return "<p>"+esc(p)+"</p>"+(es?E1(es.p[i]):"");}).join("");
-    if(s.ul && s.ul.length) b += "<ul style='margin:2px 0 4px 18px;padding:0'>"+s.ul.map(function(x){return "<li>"+esc(x)+"</li>";}).join("")+"</ul>";
-    if(s.table){ b += TB(s.table); if(es && es.table) b += TB(es.table, "en"); }
-    if(s.p2) b += s.p2.map(function(p, i){return "<p>"+esc(p)+"</p>"+(es?E1(es.p2[i]):"");}).join("");
-    if(s.tip) b += "<div class='tp2'>💡 <b>"+esc(s.tip)+"</b>"+(es&&es.tip?E1(es.tip):"")+"</div>";
-    S.push(W(esc(s.h)+(es?"<div class='en' style='border:0;font-size:.85rem;font-weight:600'>"+esc(es.h)+"</div>":""), b));
+    var es = e ? e.secs[si] : null, U = [];
+    function Hd(k,n){ return esc(s.h)+(n>1?" <small style='color:#6b7280;font-weight:600'>("+k+"/"+n+")</small>":"")+(es?"<div class='en' style='border:0;font-size:.95rem;font-weight:600'>"+esc(es.h)+"</div>":""); }
+    s.p.forEach(function(p, i){ U.push("<p>"+esc(p)+"</p>"+(es?E1(es.p[i]):"")); });
+    if(s.ul && s.ul.length) CH(s.ul,3).forEach(function(g){ U.push("<ul style='margin:2px 0 4px 18px;padding:0'>"+g.map(function(x){return "<li>"+esc(x)+"</li>";}).join("")+"</ul>"); });
+    if(s.table) U.push(TB(s.table)+((es && es.table) ? TB(es.table, "en") : ""));
+    if(s.p2) s.p2.forEach(function(p, i){ U.push("<p>"+esc(p)+"</p>"+(es?E1(es.p2[i]):"")); });
+    if(s.tip) U.push("<div class='tp2'>💡 <b>"+esc(s.tip)+"</b>"+(es&&es.tip?E1(es.tip):"")+"</div>");
+    U.forEach(function(u, k){ S.push(W(Hd(k+1,U.length), u)); });
   });
   if(l.cs) S.push(W("📚 "+esc(l.cs[0]), "<p>"+esc(l.cs[1])+"</p><p><b>"+esc(l.cs[2])+"</b></p>"+(e&&e.cs?E1(e.cs[0])+E1(e.cs[1])+E1(e.cs[2]):"")));
-  S.push(W("🧪 ជំហានអនុវត្ត"+(e?" · Practice Steps":""), "<ol style='margin:2px 0 2px 18px;padding:0'>"+l.ex.map(function(x,i){return "<li>"+esc(x.replace(/^[០-៩]+\.\s*/,""))+(e?E1(e.ex[i]):"")+"</li>";}).join("")+"</ol>"));
-  S.push(W("⚠️ កំហុសដែលត្រូវចៀសវាង"+(e?" · Common Mistakes":""), "<div class='mi'><ul style='margin:2px 0 0 18px;padding:0'>"+l.mist.map(function(x,i){return "<li>"+esc(x)+(e?E1(e.mist[i]):"")+"</li>";}).join("")+"</ul></div>"));
+  PG("🧪 ជំហានអនុវត្ត"+(e?" · Practice Steps":""), CH(l.ex.map(function(x,i){return i;}),2), function(ix){ return "<ol start='"+(ix[0]+1)+"' style='margin:2px 0 2px 18px;padding:0'>"+ix.map(function(i){return "<li>"+esc(l.ex[i].replace(/^[០-៩]+\.\s*/,""))+(e?E1(e.ex[i]):"")+"</li>";}).join("")+"</ol>"; });
+  PG("⚠️ កំហុសដែលត្រូវចៀសវាង"+(e?" · Common Mistakes":""), CH(l.mist.map(function(x,i){return i;}),2), function(ix){ return "<div class='mi'><ul style='margin:2px 0 0 18px;padding:0'>"+ix.map(function(i){return "<li>"+esc(l.mist[i])+(e?E1(e.mist[i]):"")+"</li>";}).join("")+"</ul></div>"; });
   (d.qs||[]).forEach(function(q, qi){
     S.push({q:qi});
   });
-  S.push(W("✅ សង្ខេបមេរៀន"+(e?" · Summary":""), "<div class='su'><ul style='margin:2px 0 0 18px;padding:0'>"+l.sum.map(function(x,i){return "<li>"+esc(x)+(e?E1(e.sum[i]):"")+"</li>";}).join("")+"</ul></div><p>🎉 ចប់មេរៀន! សូមបិទ ហើយធ្វើលំហាត់ ឬគូសថាបានរៀនចប់។</p>"));
+  var sm = CH(l.sum.map(function(x,i){return i;}),3);
+  sm.forEach(function(ix,k){ S.push(W("✅ សង្ខេបមេរៀន"+(e?" · Summary":"")+(sm.length>1?" <small style='color:#6b7280;font-weight:600'>("+(k+1)+"/"+sm.length+")</small>":""), "<div class='su'><ul style='margin:2px 0 0 18px;padding:0'>"+ix.map(function(i){return "<li>"+esc(l.sum[i])+(e?E1(e.sum[i]):"")+"</li>";}).join("")+"</ul></div>"+(k===sm.length-1?"<p>🎉 ចប់មេរៀន! សូមបិទ ហើយធ្វើលំហាត់ ឬគូសថាបានរៀនចប់។</p>":""))); });
   return S;
 }
 function slQ(d, qi){
@@ -474,7 +480,7 @@ function lessonBlocks(d){
     var L = [{t:q.q}]; if(q.qe) L.push({t:q.qe, en:1});
     q.o.forEach(function(o,oi){ L.push({t:String.fromCharCode(65+oi)+". "+o+(oi===q.a?"  ✔":"")}); });
     L.push({t:"✔ "+q.w, en:1});
-    B.push({h:"❓ សំណួរ "+(qi+1)+" / "+d.qs.length, L:L});
+    B.push({h:"❓ សំណួរ "+(qi+1)+" / "+d.qs.length, L:L, q:1});
   });
   B.push({h:"✅ សង្ខេបមេរៀន · Summary", L:[].concat.apply([], l.sum.map(function(x,i){ return two(x, e&&e.sum[i]); }))});
   return B;
@@ -493,16 +499,21 @@ async function slPptx(){
     t0.addText((c.title||"")+(c.enTitle?" · "+c.enTitle:""), {x:0.6,y:3.8,w:12.1,h:0.8,fontFace:F,fontSize:20,color:"FFFFFF",align:"center"});
     t0.addText("C2-EPE Digital Academy · The Bridge Executive Institute", {x:0.6,y:6.4,w:12.1,h:0.5,fontFace:F,fontSize:14,color:"BFC7E8",align:"center"});
     blocks.slice(1).forEach(function(b){
+      var units = [];
+      b.L.forEach(function(x){ if(x.en && units.length) units[units.length-1].push(x); else units.push([x]); });
       var chunks = [], cur = [], n = 0;
-      b.L.forEach(function(x){ var w = x.t.length + 40; if(cur.length && (n + w > 560 || cur.length >= 8)){ chunks.push(cur); cur = []; n = 0; } cur.push(x); n += w; });
+      units.forEach(function(u){ var w = u.reduce(function(a,x){return a+x.t.length;},0); if(cur.length && !b.q && (n + w > 210 || cur.length >= 2)){ chunks.push(cur); cur = []; n = 0; } cur.push(u); n += w; });
       if(cur.length) chunks.push(cur);
+      var notes = b.L.map(function(x){ return x.t; }).join("\n");
       chunks.forEach(function(ch, ci){
         var s = p.addSlide(); s.background = {color:"FFFFFF"};
-        s.addShape(p.ShapeType.rect, {x:0,y:0,w:13.33,h:1.1,fill:{color:"000080"}});
-        s.addText(b.h+(chunks.length>1?" ("+(ci+1)+"/"+chunks.length+")":""), {x:0.5,y:0.1,w:12.3,h:0.9,fontFace:F,fontSize:26,bold:true,color:"FFD700",valign:"middle",fit:"shrink"});
-        var runs = ch.map(function(x){ return {text:x.t, options:{breakLine:true, bullet:!x.en, fontFace:F, fontSize:x.en?15:19, italic:!!x.en, color:x.en?"5B6478":"1B1B2F", paraSpaceAfter:6}}; });
-        s.addText(runs, {x:0.6,y:1.3,w:12.1,h:5.7,valign:"top",fit:"shrink"});
-        s.addText(c.title+" · "+d.t, {x:0.5,y:7.0,w:12.3,h:0.35,fontFace:F,fontSize:10,color:"8A93A8"});
+        s.addShape(p.ShapeType.rect, {x:0,y:0,w:13.33,h:1.25,fill:{color:"000080"}});
+        s.addShape(p.ShapeType.rect, {x:0,y:1.25,w:13.33,h:0.07,fill:{color:"FFD700"}});
+        s.addText(b.h+(chunks.length>1?" ("+(ci+1)+"/"+chunks.length+")":""), {x:0.6,y:0.12,w:12.1,h:1.0,fontFace:F,fontSize:30,bold:true,color:"FFFFFF",valign:"middle",fit:"shrink"});
+        var runs = []; ch.forEach(function(u){ u.forEach(function(x){ runs.push({text:x.t, options:{breakLine:true, bullet:!x.en, fontFace:F, fontSize:x.en?22:(b.q?26:30), italic:!!x.en, color:x.en?"4B5563":"111827", paraSpaceAfter:x.en?16:6}}); }); });
+        s.addText(runs, {x:0.9,y:1.8,w:11.5,h:5.0,valign:"top",fit:"shrink"});
+        s.addText(c.title+" · "+d.t, {x:0.6,y:7.0,w:12.1,h:0.3,fontFace:F,fontSize:11,color:"6B7280"});
+        s.addNotes(notes);
       });
     });
     await p.writeFile({fileName:safeName(c.id+" "+(SL.ti+1)+" "+d.t)+".pptx"});

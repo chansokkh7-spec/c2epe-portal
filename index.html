@@ -10618,7 +10618,7 @@ function stopTakeTimer(){ if(ttTimer){ clearInterval(ttTimer); ttTimer = null; }
 // ---- students submit work ----
 var hwSubmitFor = null, hwSubmitFile = null;
 async function openHwSubmit(hwId){
-  var h = (window.__hwList||[]).find(function(x){ return x.id===hwId; });
+  var h = (window.__hwList||[]).concat(window.__rmHw||[]).find(function(x){ return x.id===hwId; });
   if(!h || !studentSession) return;
   hwSubmitFor = h; hwSubmitFile = null;
   var kind = h.submitKind || (h.type==="submit" ? "video" : "any");
@@ -10691,7 +10691,7 @@ async function sendHwSubmission(){
 }
 // ---- teachers review submissions ----
 async function openHwSubmissions(hwId){
-  var h = (window.__hwList||[]).find(function(x){ return x.id===hwId; }) || {id:hwId};
+  var h = (window.__hwList||[]).concat(window.__rmHw||[]).find(function(x){ return x.id===hwId; }) || {id:hwId};
   document.getElementById("hw-subs-title").textContent = "📥 " + (h.title||"Submissions") + " · " + (h.cls||"");
   document.getElementById("hw-subs-page").style.display = "block";
   var box = document.getElementById("hw-subs-list");
@@ -27843,6 +27843,36 @@ function openLiveStudent(){
 function liveNewRoom(){ var a = "abcdefghjkmnpqrstuvwxyz23456789", r = ""; try{ var b = new Uint8Array(12); crypto.getRandomValues(b); for(var i=0;i<12;i++) r += a[b[i] % a.length]; }catch(e){ for(var j=0;j<12;j++) r += a[Math.floor(Math.random()*a.length)]; } return r; }
 function liveRoomOf(s){ var sl = function(x){ return String(x||"").toLowerCase().replace(/[^a-z0-9]+/g,""); }; return "C2EPE-Live-" + (s.room || (sl(s._g) + "-" + sl(s.subject||"class") + "-" + s.day + "-" + String(s.start||"").replace(":",""))); }
 function openLiveRoom(i){ openLiveRoomSlot(liveSlots[i]); }
+
+// ── Skills Roadmap: student assignment submit + teacher review + Live (reuses Homework system) ──
+window.__rmHw = [];
+function rmHwObj(cid, title){
+  var id = "rm_" + String(cid).replace(/[^A-Za-z0-9_-]/g,"_");
+  var h = window.__rmHw.find(function(x){ return x.id===id; });
+  if(!h){ h = {id:id, title:"Roadmap: "+(title||cid), cls:"", submitKind:"any", type:"submit"}; window.__rmHw.push(h); }
+  return h;
+}
+async function rmSubmitOpen(cid, title){
+  if(!studentSession){ alert("សូមចូលជាសិស្សក្នុង Portal ជាមុនសិន (Student login) · Please log in as a student in the Portal first."); return; }
+  var h = rmHwObj(cid, title);
+  try{
+    if(window._fb && window.location.protocol!=="file:"){
+      var m = await import("https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js");
+      var id = h.id + "_" + studentSession.studentId.replace(/[^A-Za-z0-9-]/g,"_");
+      var d = await m.getDoc(m.doc(window._fb.db, "hwSubmissions", id));
+      if(d.exists()) hwMySubs[h.id] = Object.assign({id:id}, d.data());
+    }
+  }catch(e){}
+  openHwSubmit(h.id);
+}
+function rmReviewOpen(cid, title){
+  if(!isTeacher){ alert("សម្រាប់គ្រូប៉ុណ្ណោះ · Teachers only"); return; }
+  var h = rmHwObj(cid, title);
+  openHwSubmissions(h.id);
+}
+function rmOpenLive(key, name){
+  openLiveRoomSlot({subject:"Skills Roadmap · "+name, room:"Roadmap-"+String(key).replace(/[^A-Za-z0-9]/g,"")});
+}
 function openLiveRoomSlot(s){
   if(!s) return;
   var nm = ""; try{ nm = (studentSession && (studentSession.name||studentSession.nameEn)) || currentTeacherName || ""; }catch(e){}

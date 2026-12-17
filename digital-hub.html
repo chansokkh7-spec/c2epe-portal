@@ -2437,8 +2437,8 @@
                     const snap = await pdb.collection('students').where('studentId', '==', v).limit(1).get();
                     if (!snap.empty) {
                         const d = snap.docs[0].data();
-                        if (d.pinSet) { const pinIn = String(pin || '').replace(/\D/g, ''); if (!pinIn) return { id: v, pinProblem: 'missing' }; const k = await c2PinKey(v, pinIn); const ks = await getPortalDb().collection('studentKeys').doc(k).get(); if (!ks.exists || String((ks.data() || {}).studentId) !== String(v).toUpperCase()) return { id: v, pinProblem: 'wrong' }; }
-                        return { id: v, name: d.nameEn || d.nameKm || '', allowedSystems: [], active: d.active !== false && d.status !== 'inactive', cls: d.cls || '', paidUntil: d.paidUntil || '', classroom: d.classroom !== false, online: !!d.online, onlineCourse: d.onlineCourse || '', onlineUntil: d.onlineUntil || '', allowReview: !!d.allowReview, fromPortal: true };
+                        let pkVal = ''; if (d.pinSet) { const pinIn = String(pin || '').replace(/\D/g, ''); if (!pinIn) return { id: v, pinProblem: 'missing' }; const k = await c2PinKey(v, pinIn); const ks = await getPortalDb().collection('studentKeys').doc(k).get(); if (!ks.exists || String((ks.data() || {}).studentId) !== String(v).toUpperCase()) return { id: v, pinProblem: 'wrong' }; pkVal = k; }
+                        return { id: v, name: d.nameEn || d.nameKm || '', allowedSystems: [], active: d.active !== false && d.status !== 'inactive', cls: d.cls || '', paidUntil: d.paidUntil || '', classroom: d.classroom !== false, online: !!d.online, onlineCourse: d.onlineCourse || '', onlineUntil: d.onlineUntil || '', allowReview: !!d.allowReview, fromPortal: true, pk: pkVal };
                     }
                 }
             } catch (e) { console.error('Could not check the school Portal:', e); }
@@ -2846,7 +2846,7 @@
         function c2StudentFromFound(found) {
             return { id: found.id, name: found.name, allowedSystems: found.allowedSystems || [], fromPortal: !!found.fromPortal,
                      cls: found.cls || '', paidUntil: found.paidUntil || '', classroom: found.classroom !== false, online: !!found.online,
-                     onlineCourse: found.onlineCourse || '', onlineUntil: found.onlineUntil || '', allowReview: !!found.allowReview, freshAt: found.fromPortal ? Date.now() : 0 };
+                     onlineCourse: found.onlineCourse || '', onlineUntil: found.onlineUntil || '', allowReview: !!found.allowReview, pk: found.pk || '', freshAt: found.fromPortal ? Date.now() : 0 };
         }
         function c2AccessNote() {
             let el = document.getElementById('c2AccessNote');
@@ -5341,6 +5341,68 @@
     }catch(e){}
   }
   setInterval(paint, 3000); setTimeout(function(){ paint(); refresh(); }, 5000);
+})();
+</script>
+
+<script>
+/* ===== Daily screen-time limit for Kindergarten (K0-K3), counted on the server ===== */
+(function(){
+  var lastAct = Date.now(), locked = false, loading = null, badge = null, ov = null, lastLeft = null, timer = null;
+  ['click','touchstart','keydown','pointerdown','scroll'].forEach(function(e){ document.addEventListener(e, function(){ lastAct = Date.now(); }, { passive: true }); });
+  function kidClass(c){ c = String(c || '').replace(/^online\s+/i, '').replace(/-[A-C]$/i, '').trim().toUpperCase(); return /^K[0-3]$/.test(c); }
+  function me(){ try { return (typeof currentStudent !== 'undefined' && currentStudent && currentStudent.fromPortal) ? currentStudent : null; } catch(e){ return null; } }
+  function loadFns(){
+    if (window.firebase && firebase.functions) return Promise.resolve();
+    if (loading) return loading;
+    loading = new Promise(function(ok, no){ var s = document.createElement('script'); s.src = 'https://www.gstatic.com/firebasejs/10.12.2/firebase-functions-compat.js'; s.onload = ok; s.onerror = no; document.head.appendChild(s); });
+    return loading;
+  }
+  function portalApp(){ try { getPortalDb(); } catch(e){} return firebase.app('schoolPortal'); }
+  async function call(action){
+    var st = me(); if (!st) return null;
+    await loadFns();
+    var r = await portalApp().functions('us-central1').httpsCallable('hubScreenTime')({ studentId: st.id, pk: st.pk || '', action: action });
+    return r.data;
+  }
+  function fmt(sec){ var m = Math.ceil(sec / 60); return m + ' នាទី · ' + m + ' min'; }
+  function showBadge(left){
+    if (!badge){ badge = document.createElement('div'); badge.style.cssText = 'position:fixed;left:10px;bottom:10px;z-index:9998;background:rgba(0,0,60,.88);color:#FFD700;border:1px solid #FFD700;border-radius:999px;padding:6px 14px;font:700 .85rem system-ui,sans-serif;box-shadow:0 2px 8px rgba(0,0,0,.4)'; document.body.appendChild(badge); }
+    badge.style.display = 'block';
+    badge.textContent = '⏱ នៅសល់ ' + fmt(left);
+    badge.style.background = left <= 300 ? 'rgba(160,30,30,.92)' : 'rgba(0,0,60,.88)';
+  }
+  function hideBadge(){ if (badge) badge.style.display = 'none'; }
+  function lock(){
+    if (locked) return; locked = true; hideBadge();
+    ov = document.createElement('div');
+    ov.style.cssText = 'position:fixed;inset:0;z-index:99999;background:linear-gradient(160deg,#000050,#1a1a8c);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;font-family:system-ui,sans-serif';
+    ov.innerHTML = '<div style="font-size:5rem">🌙</div><h1 style="margin:10px 0;color:#FFD700">ថ្ងៃនេះរៀនគ្រប់គ្រាន់ហើយ!</h1><p style="font-size:1.2rem;max-width:520px">សូមសម្រាកភ្នែក លេង និងជួបគ្នាថ្ងៃស្អែក 🌟</p><p style="opacity:.85;max-width:520px">You have used today\'s learning time. Rest your eyes, play outside, and come back tomorrow!</p>';
+    document.body.appendChild(ov);
+  }
+  function unlock(){ if (ov){ ov.remove(); ov = null; } locked = false; }
+  async function run(action){
+    try {
+      var st = me();
+      if (!st || !kidClass(st.cls || st.onlineCourse)) { hideBadge(); unlock(); return; }
+      var r = await call(action);
+      if (!r || !r.kid) { hideBadge(); unlock(); return; }
+      lastLeft = r.leftSec;
+      if (r.leftSec <= 0) lock(); else { unlock(); showBadge(r.leftSec); }
+    } catch (e) { /* network problem: do not lock the child out */ }
+  }
+  function isActive(){ return document.visibilityState === 'visible' && (Date.now() - lastAct) < 90000; }
+  var ticks = 0;
+  function loop(){
+    var st = me();
+    if (!st) { hideBadge(); unlock(); return; }
+    if (locked) { run('status'); return; }
+    if (isActive()) run('tick'); else run('status');
+  }
+  function start(){ if (timer) return; run('status'); timer = setInterval(loop, 60000); }
+  document.addEventListener('visibilitychange', function(){ if (document.visibilityState === 'visible') run('status'); });
+  window.addEventListener('load', function(){ setTimeout(start, 1500); });
+  // pick up a new login quickly (the Hub keeps the student in memory)
+  setInterval(function(){ var st = me(); if (st && !timer) start(); if (!st || !kidClass(st.cls || st.onlineCourse)) { hideBadge(); unlock(); } }, 5000);
 })();
 </script>
 </body>

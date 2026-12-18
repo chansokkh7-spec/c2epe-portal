@@ -31,8 +31,16 @@ body{margin:0;font-family:"Segoe UI",Roboto,Arial,sans-serif;background:#f0f2f5;
 .vmc div{background:#E6E9FF;border-top:4px solid #FFD700;padding:10px 14px;font-size:.88rem;line-height:1.4;border-radius:0 0 6px 6px}
 .vmc b{display:block;letter-spacing:1px;font-size:.85rem;margin-bottom:3px}
 .vmc .cv{background:#000080;color:#fff}.vmc .cv b{color:#FFD700}
+.books{margin-top:14px;background:#fff;border-radius:10px;overflow:hidden;border:2px solid #000080}
+.books h2{margin:0;padding:8px 14px;background:#000080;color:#FFD700;font-size:.95rem;letter-spacing:1px}
+.bk{display:grid;grid-template-columns:200px 1fr;gap:1px;background:#c9cdf0}
+.bk>div{background:#fff;padding:8px 14px;font-size:.88rem;line-height:1.4}
+.bk>div:nth-child(odd){background:#E6E9FF;font-weight:700;color:#000080}
+.bk .tbc{color:#8a6d00;font-style:italic}
+.life{margin-top:10px;background:#FFF3B0;border-left:5px solid #FFD700;padding:9px 14px;font-size:.86rem;line-height:1.45;border-radius:0 8px 8px 0}
 .note{margin-top:12px;font-size:.8rem;color:#555;text-align:center}
 @media(max-width:700px){.grid .band{justify-content:flex-start;text-align:left;padding-left:14px}.grid .t,.grid .h:first-child{position:sticky;left:0;z-index:2}}
+@media(max-width:600px){.bk{grid-template-columns:1fr}}
 @media(max-width:520px){.top h1{font-size:1.1rem}.top img{width:52px;height:52px}}
 </style>
 </head>
@@ -46,12 +54,14 @@ body{margin:0;font-family:"Segoe UI",Roboto,Arial,sans-serif;background:#f0f2f5;
   <div class="tabs" id="sessions" role="group" aria-label="Session"></div>
   <div class="meta"><span class="pill" id="sessName"></span><span id="sessHours"></span></div>
   <div class="scroll"><div class="grid" id="grid"></div></div>
+  <div class="life" id="life"></div>
+  <div class="books"><h2>CORE BOOKS FOR THIS LEVEL</h2><div class="bk" id="bk"></div></div>
   <div class="vmc">
     <div><b>VISION</b>To be a trusted academy where every learner in Cambodia builds the English and digital skills for a bright future.</div>
     <div><b>MISSION</b>To provide quality English and digital education with caring teachers, modern tools and a safe, joyful place to learn.</div>
     <div class="cv"><b>CORE VALUES</b>Respect · Integrity · Excellence · Care · Growth</div>
   </div>
-  <div class="note">Monday to Friday · Swipe the table sideways on a phone</div>
+  <div class="note">Monday to Friday · Weekly Mini-Test every Friday · Swipe the table sideways on a phone</div>
 </div>
 <script>
 var DAYS=["Monday","Tuesday","Wednesday","Thursday","Friday"];
@@ -61,27 +71,40 @@ var SESS={
  afternoon:{name:"Afternoon Class",hours:"2:00 – 5:00",times:["2:00 – 2:15","2:15 – 3:00","3:00 – 3:15","3:15 – 4:00","4:00 – 4:45","4:45 – 5:00"],warm:"Afternoon"},
  evening:{name:"Evening Class",hours:"5:00 – 8:00",times:["5:00 – 5:15","5:15 – 6:00","6:00 – 6:15","6:15 – 7:00","7:00 – 7:45","7:45 – 8:00"],warm:"Evening"}
 };
+var APP="C2-EPE Student App";
+var LIFE="The topic rotates every week: AI & ICT · Financial Education · Leadership · Health · Life Skills";
+var LIFE2=" · Entrepreneurship · Psychology of Money";
+function eng(b,c){return b+c}
+var CO=" + C2-EPE Worksheet · Homework · Unit Test · Monthly Test · Mid-term · Final books";
 var LEVELS={
  k:{label:"Kindergarten",title:"Kindergarten Timetable",classes:"K0 · K1 · K2 · K3",book:"Phonics & Literacy Starter",sessions:["morning","afternoon"],
   circle:function(w){return w+" Circle · Greetings & Calendar"},wrap:"Wrap-up · Goodbye Song",
-  A:["Sounds & Tracing","Words & Reading","Sounds & Tracing","Words & Reading","Phonics Practice"],
-  B:["Listening & Sounds","Writing & Tracing","Listening & Sounds","Writing & Tracing","Tim and Tom Story"],
-  C:["Songs & Movement","Art & Craft","Phonics Games","Tricky Words","Review & Games"]},
+  A:["Sounds & Tracing","Words & Reading","Math: Numbers & Shapes","Tricky Words & Story","Writing & Tracing"],
+  B:["Listening & Sounds","Phonics Practice","Math: Numbers & Shapes","Songs & Movement","Computer Fun (short)"],
+  C:["Art & Craft","Life Education: Health & Good Habits","Phonics Games","Tim and Tom Story","Show & Tell · Weekly Mini-Test"],
+  life:LIFE.replace("AI & ICT · Financial Education · Leadership · Health · Life Skills","Health · Life Skills · Good Habits"),
+  books:[["English","Oxford Phonics & Literacy Starter"+CO],["Math","Singapore Math"],["Computer Fun",APP+" (Hub time limit: 60 minutes a day)"],["Life Education","tbc"]]},
  p:{label:"Primary",title:"Primary Timetable",classes:"Pre-A · A1 · A2",book:"Beehive",sessions:["morning","afternoon","evening"],
   circle:function(w){return w+" Warm-up · Greetings & Review"},wrap:"Wrap-up · Homework Check",
-  A:["Words","Grammar","Words & Grammar","Story","Skills & Culture"],
-  B:["Listening & Speaking","Reading & Writing","Listening & Speaking","Reading & Writing","Writing Focus"],
-  C:["Workbook Practice","Phonics & Spelling","Workbook Practice","Story Activities","Project & Review"]},
+  A:["Words","Grammar","Math","Story","Writing Skills"],
+  B:["Listening & Speaking","Reading & Writing","Math","Words & Grammar","Computer Lab · AI & ICT"],
+  C:["App Practice: Pronunciation & Speaking","Life Education","App Practice: Games & Practice","App Practice: Reading & Exercises","Roleplay · Public Speaking · Weekly Mini-Test"],
+  life:LIFE,
+  books:[["English","Beehive British (Starter to Level 6)"+CO],["Math","Singapore Math"],["Computer Lab · AI & ICT","C2-EPE Computer Class and AI Class (App)"],["Life Education","tbc"],["App Practice",APP]]},
  m:{label:"Master",title:"Master Class Timetable",classes:"Master C1 · C2",book:"Master Companion",sessions:["morning","afternoon","evening"],
   circle:function(w){return w+" Warm-up · Greetings & Review"},wrap:"Wrap-up · Homework Check",
-  A:["Reading & Vocabulary","Grammar & Usage","Listening","Speaking & Discussion","Unit Review"],
-  B:["Writing Skills","Vocabulary in Context","Writing Skills","Debate & Presentation","Writing Portfolio"],
-  C:["Companion Practice","Grammar Practice","Companion Practice","Reading Practice","Review & Games"]},
+  A:["Reading & Vocabulary","Grammar & Usage","Math","Speaking & Discussion","Writing Skills"],
+  B:["Writing Skills","Vocabulary in Context","Math","Debate & Presentation","Computer Lab · AI & ICT"],
+  C:["App Practice: Pronunciation & Speaking","Life Education","App Practice: Games & Practice","App Practice: Reading & Exercises","Roleplay · Public Speaking · Weekly Mini-Test"],
+  life:LIFE+LIFE2,
+  books:[["English","C2-EPE Master Companion (C1 Book 1 to 4 · C2 Book 1 to 3)"],["Math","Singapore Math"],["Computer Lab · AI & ICT","C2-EPE Computer Class and AI Class (App)"],["Life Education","tbc"],["App Practice",APP]]},
  s:{label:"Secondary",title:"Secondary Timetable",classes:"Levels A1 – C2",book:"Upstream",sessions:["morning","afternoon","evening"],
   circle:function(w){return w+" Warm-up · Greetings & Review"},wrap:"Wrap-up · Homework Check",
-  A:["Vocabulary","Grammar","Everyday English","Reading & Writing","Module Review"],
-  B:["Listening","Speaking","Listening","Speaking","Writing Portfolio"],
-  C:["Workbook Practice","Grammar Practice","Workbook Practice","Reading Practice","Review & Games"]}
+  A:["Vocabulary","Grammar","Math","Everyday English","Writing Skills"],
+  B:["Listening","Speaking","Math","Reading & Writing","Computer Lab · AI & ICT"],
+  C:["App Practice: Pronunciation & Speaking","Life Education","App Practice: Games & Practice","App Practice: Reading & Exercises","Roleplay · Public Speaking · Weekly Mini-Test"],
+  life:LIFE+LIFE2,
+  books:[["English","Upstream (A1+ to C2)"+CO],["Math","Singapore Math"],["Computer Lab · AI & ICT","C2-EPE Computer Class and AI Class (App)"],["Life Education","tbc"],["App Practice",APP]]}
 };
 var curL="k",curS="morning";
 function esc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;")}
@@ -107,6 +130,8 @@ function render(){
     else{h+=r.c.map(function(x){return '<div>'+esc(x)+'</div>'}).join("");}
   });
   document.getElementById("grid").innerHTML=h;
+  document.getElementById("life").innerHTML="<b>Life Education</b> · "+esc(L.life);
+  document.getElementById("bk").innerHTML=L.books.map(function(b){return "<div>"+esc(b[0])+"</div><div"+(b[1]==="tbc"?' class="tbc">Book name coming soon':">"+esc(b[1]))+"</div>"}).join("");
 }
 try{var q=new URLSearchParams(location.search).get("level");if(q&&LEVELS[q])curL=q;}catch(e){}
 render();

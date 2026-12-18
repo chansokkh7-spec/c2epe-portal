@@ -12740,7 +12740,8 @@ async function openTuitionPricingPage(){
   (function(){ var pr = tuitionPricing.promo || {}; document.getElementById("tp-promo-label").value = pr.label || ""; document.getElementById("tp-promo-pct").value = pr.percent || ""; document.getElementById("tp-promo-until").value = pr.until || "";
     document.querySelectorAll(".tp-promo-plan").forEach(function(c){ c.checked = !pr.plans || !pr.plans.length ? true : pr.plans.indexOf(Number(c.value)) >= 0; }); })();
   ["tp-prov","tp-prov-online","tp-prov-class","tp-prov-fees"].forEach(function(id){ document.getElementById(id).oninput = document.getElementById(id).onchange = tpProvEx; }); tpProvEx();
-  tpShowClass(); tpRenderTable();
+  try{ tpShowClass(); tpRenderTable(); }
+  catch(e){ var m=document.getElementById("tp-msg"); if(m){ m.style.cssText="display:block;background:#ffebee;color:#c62828;padding:8px 10px;border-radius:7px;font-size:.82rem;"; m.textContent="Could not show the prices: "+(e&&e.message?e.message:e)+" — please screenshot this and send it to support."; } console.error(e); }
 }
 function closeTuitionPricingPage(){ document.getElementById("tuition-pricing-page").style.display = "none"; }
 function tpShowClass(){
@@ -12829,6 +12830,7 @@ function tpRenderTable(){
 async function saveTuitionPricing(){
   if(!tuitionCanEdit()){ alert("Only the Finance & Accounting Head or the School Owner can change tuition prices."); return; }
   var msg = document.getElementById("tp-msg"), cls = document.getElementById("tp-class").value;
+  if(!document.getElementById("tp-p-1")){ msg.style.cssText="display:block;background:#ffebee;color:#c62828;padding:8px 10px;border-radius:7px;font-size:.82rem;"; msg.textContent="The price boxes did not load. Press Back, open Tuition Pricing again (or refresh the page with Ctrl+Shift+R), then try Save."; return; }
   var entry = {}, bad = false;
   TP_PLANS.forEach(function(pl){ var raw = document.getElementById("tp-p-"+pl.m).value; if(raw === "") return; var v = parseFloat(raw); if(!(v >= 0) || v > 100000) bad = true; else entry[pl.m] = Math.round(v*100)/100; });
   TP_EXTRAS.forEach(function(x){ var raw = document.getElementById("tp-x-"+x.key).value; if(raw === "") return; var v = parseFloat(raw); if(!(v >= 0) || v > 100000) bad = true; else entry[x.key] = Math.round(v*100)/100; });

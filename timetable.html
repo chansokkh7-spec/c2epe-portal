@@ -21,11 +21,11 @@ body{margin:0;font-family:"Segoe UI",Roboto,Arial,sans-serif;background:#f0f2f5;
 .meta{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;margin:6px 2px 10px;font-weight:600}
 .pill{background:#FFD700;color:#000080;border-radius:999px;padding:5px 14px;font-weight:800}
 .scroll{overflow-x:auto;border-radius:10px}
-.grid{display:grid;grid-template-columns:120px repeat(5,minmax(120px,1fr));gap:2px;min-width:760px}
+.grid{display:grid;grid-template-columns:120px repeat(var(--n,5),minmax(120px,1fr));gap:2px;min-width:760px}
 .grid>div{display:flex;align-items:center;justify-content:center;text-align:center;padding:10px 8px;min-height:56px;font-weight:500;font-size:.95rem;background:#fff}
 .grid .h{background:#FFD700;color:#000080;font-weight:800;min-height:46px}
 .grid .t{background:#000080;color:#FFD700;font-weight:800}
-.grid .band{grid-column:2 / span 5;background:#E6E9FF;color:#000080;font-weight:700}
+.grid .band{grid-column:2 / -1;background:#E6E9FF;color:#000080;font-weight:700}
 .grid .break{background:#FFF3B0}
 .vmc{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px;margin-top:14px}
 .vmc div{background:#E6E9FF;border-top:4px solid #FFD700;padding:10px 14px;font-size:.88rem;line-height:1.4;border-radius:0 0 6px 6px}
@@ -106,19 +106,64 @@ var LEVELS={
   life:LIFE+LIFE2,
   books:[["English","Upstream (A1+ to C2)"+CO],["Math","Singapore Math"],["Computer Lab · AI & ICT","C2-EPE Computer Class · AI Class · IT, Digital and Coding (Portal apps)"],["Life Education","Portal apps: Health Education · Leadership · Economics · Entrepreneurship · Psychology of Money · Financial Education (Portal app) · Life Skills (Portal app with QR book)"],["App Practice",APP]]}
 };
+
+var PT={
+ wd:{name:"Part-Time Weekday",days:["Monday","Tuesday","Wednesday","Thursday","Friday"],
+  slots:{w1:"5:00 – 6:00",w2:"6:00 – 7:00",w3:"7:00 – 8:00"},
+  rows:function(t){var p=t.split(" – ");var a=p[0];var h=parseInt(a);var m=function(x){return h+":"+x};
+   return [{t:m("00")+" – "+m("05"),band:"Greetings · Warm-up"},
+    {t:m("05")+" – "+m("50"),c:["Vocabulary & Grammar","Listening & Speaking","Reading & Writing","App Practice: Pronunciation & Games","Speaking Practice · Weekly Mini-Test"]},
+    {t:m("50")+" – "+(h+1)+":00",band:"Wrap-up · Homework Check"}];}},
+ we:{name:"Weekend Class",days:["Saturday","Sunday"],
+  slots:{e1:"8:00 – 11:00",e2:"2:00 – 5:00",e3:"5:00 – 8:00"},
+  rows:function(t){var p=t.split(" – ");var h=parseInt(p[0]);var m=function(a,b){return (h+a)+":"+b};
+   return [{t:m(0,"00")+" – "+m(0,"15"),band:"Greetings · Warm-up · Review"},
+    {t:m(0,"15")+" – "+m(1,"00"),c:["Vocabulary & Grammar","Listening & Speaking"]},
+    {t:m(1,"00")+" – "+m(1,"15"),band:"Snack & Break",brk:1},
+    {t:m(1,"15")+" – "+m(2,"00"),c:["Reading & Writing","Everyday English · Roleplay"]},
+    {t:m(2,"00")+" – "+m(2,"45"),c:["App Practice · Computer Lab · AI & ICT","Life Education · Weekly Mini-Test"]},
+    {t:m(2,"45")+" – "+m(3,"00"),band:"Wrap-up · Homework Check"}];}}
+};
+var PTSL=[["wd","w1"],["wd","w2"],["wd","w3"],["we","e1"],["we","e2"],["we","e3"]];
+var ptG="wd",ptK="w1";
 var curL="k",curS="morning";
 function esc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;")}
 function mk(id,items,cur,cls,fn){
   var el=document.getElementById(id);el.innerHTML="";
   items.forEach(function(it){var b=document.createElement("button");b.className="tab "+cls;b.type="button";b.textContent=it.label;b.setAttribute("aria-pressed",it.key===cur?"true":"false");b.onclick=function(){fn(it.key)};el.appendChild(b);});
 }
+function renderPT(){
+  var G=PT[ptG];if(!G.slots[ptK])ptK=Object.keys(G.slots)[0];
+  var tm=G.slots[ptK];
+  document.getElementById("title").textContent="Part-Time Timetable";
+  document.getElementById("sub").innerHTML="Part-Time Weekday &amp; Weekend Class · <b>Textbooks: Beehive (Primary) · Upstream (Secondary)</b>";
+  mk("levels",["k","p","s","m","t"].map(function(k){return{key:k,label:k==="t"?"Part-Time":LEVELS[k].label}}),"t","",function(k){curL=k;render()});
+  var its=[];PTSL.forEach(function(x){its.push({key:x[0]+"|"+x[1],label:(x[0]==="wd"?"Weekday ":"Weekend ")+PT[x[0]].slots[x[1]].replace(/:00/g,"").replace(" – ","–")})});
+  mk("sessions",its,ptG+"|"+ptK,"s",function(k){var a=k.split("|");ptG=a[0];ptK=a[1];render()});
+  document.getElementById("sessName").textContent=G.name;
+  document.getElementById("sessHours").textContent=tm+" · "+(ptG==="wd"?"Monday to Friday":"Saturday & Sunday");
+  var g=document.getElementById("grid");g.style.setProperty("--n",G.days.length);
+  var rows=G.rows(tm);
+  var h='<div class="h">Time</div>'+G.days.map(function(d){return '<div class="h">'+d+'</div>'}).join("");
+  rows.forEach(function(r){h+='<div class="t">'+r.t+'</div>';
+    if(r.band){h+='<div class="band'+(r.brk?' break':'')+'">'+esc(r.band)+'</div>';}
+    else{h+=r.c.map(function(x){return '<div>'+esc(x)+'</div>'}).join("");}});
+  g.innerHTML=h;
+  document.getElementById("life").innerHTML="<b>Part-Time classes</b> · Part-Time classes are for Primary children (Beehive A1 – B1) and for Secondary teens and adults (Upstream A1 – C2). Students use the same books and apps as the full-time classes.";
+  var bk=[["Primary (children)","Beehive British · Book A1 – B1"+CO],["Secondary (teens and adults)","Upstream · A1 – C2"+CO],["Apps",APP+" · Portal apps (Computer Class, AI Class, Life Skills, Financial Education)"],["Tests","Weekly Mini-Test every week; Unit, Monthly, Mid-term and Final tests follow the book"]];
+  document.getElementById("bk").innerHTML=bk.map(function(b){return "<div>"+esc(b[0])+"</div><div>"+esc(b[1])+"</div>"}).join("");
+  document.querySelector(".note").textContent=(ptG==="wd"?"Monday to Friday":"Saturday and Sunday")+" · Weekly Mini-Test · Swipe the table sideways on a phone";
+}
 function render(){
+  if(curL==="t"){renderPT();return}
+  document.getElementById("grid").style.removeProperty("--n");
+  document.querySelector(".note").textContent="Monday to Friday · Weekly Mini-Test every Friday · Swipe the table sideways on a phone";
   var L=LEVELS[curL];
   if(L.sessions.indexOf(curS)<0)curS=L.sessions[0];
   var S=SESS[curS];
   document.getElementById("title").textContent=L.title;
   document.getElementById("sub").innerHTML=esc(L.classes)+" · <b>Textbook: "+esc(L.book)+"</b>";
-  mk("levels",["k","p","s","m"].map(function(k){return{key:k,label:LEVELS[k].label}}),curL,"",function(k){curL=k;render()});
+  mk("levels",["k","p","s","m","t"].map(function(k){return{key:k,label:k==="t"?"Part-Time":LEVELS[k].label}}),curL,"",function(k){curL=k;render()});
   mk("sessions",L.sessions.map(function(k){return{key:k,label:SESS[k].name.replace(" Class","")}}),curS,"s",function(k){curS=k;render()});
   document.getElementById("sessName").textContent=S.name;
   document.getElementById("sessHours").textContent=S.hours+" · Monday to Friday";
@@ -133,7 +178,7 @@ function render(){
   document.getElementById("life").innerHTML="<b>Life Education</b> · "+esc(L.life);
   document.getElementById("bk").innerHTML=L.books.map(function(b){return "<div>"+esc(b[0])+"</div><div"+(b[1]==="tbc"?' class="tbc">Book name coming soon':">"+esc(b[1]))+"</div>"}).join("");
 }
-try{var q=new URLSearchParams(location.search).get("level");if(q&&LEVELS[q])curL=q;}catch(e){}
+try{var q=new URLSearchParams(location.search).get("level");if(q&&(LEVELS[q]||q==="t"))curL=q;}catch(e){}
 render();
 </script>
 </body>

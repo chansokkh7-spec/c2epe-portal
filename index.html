@@ -27803,6 +27803,15 @@ document.addEventListener('keydown',function(e){ if(e.key==='Escape'){ var o=doc
   t.style.transition="opacity .25s";
   var timer=null;
   function hide(){ t.style.opacity="0"; clearTimeout(timer); timer=setTimeout(function(){ t.style.opacity=".8"; },600); }
+  var af=document.getElementById("app-frame-page");
+  if(af){ var chk=function(){ t.style.display=(af.style.display&&af.style.display!=="none")?"none":""; };
+    new MutationObserver(chk).observe(af,{attributes:true,attributeFilter:["style"]}); chk(); }
+  setInterval(function(){ try{
+    var hid=false, fr=document.getElementsByTagName("iframe");
+    for(var i=0;i<fr.length;i++){ var r=fr[i].getBoundingClientRect(), cs=getComputedStyle(fr[i]);
+      if(cs.display!=="none"&&cs.visibility!=="hidden"&&r.width>window.innerWidth*0.5&&r.height>window.innerHeight*0.4&&r.bottom>0&&r.top<window.innerHeight){hid=true;break;} }
+    t.style.display=hid?"none":"";
+  }catch(e){} },500);
   ["scroll","touchmove","wheel"].forEach(function(ev){ window.addEventListener(ev,hide,{passive:true,capture:true}); document.addEventListener(ev,hide,{passive:true,capture:true}); });
 }catch(e){}})();
 </script>

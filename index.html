@@ -12737,7 +12737,7 @@ function c2ZonePrices(p, course, zone, cfg){
 function tpProvEx(){
   var d = parseFloat(document.getElementById("tp-prov").value) || 0, ex = document.getElementById("tp-prov-ex");
   if(d <= 0){ ex.textContent = "No province discount."; return; }
-  var cls = document.getElementById("tp-class").value, one = parseFloat(document.getElementById("tp-p-1").value) || 0;
+  var cls = document.getElementById("tp-class").value, one = parseFloat((document.getElementById("tp-p-1") || {}).value) || 0;
   ex.textContent = one > 0 ? ("Example — " + cls + ", 1 month: Phnom Penh $" + one.toFixed(2) + " → Province $" + (Math.round(one * (100 - d)) / 100).toFixed(2)) : ("Province students pay " + d + "% less.");
 }
 

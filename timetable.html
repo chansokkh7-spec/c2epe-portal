@@ -42,6 +42,9 @@ body{margin:0;font-family:"Segoe UI",Roboto,Arial,sans-serif;background:#f0f2f5;
 @media(max-width:700px){.grid .band{justify-content:flex-start;text-align:left;padding-left:14px}.grid .t,.grid .h:first-child{position:sticky;left:0;z-index:2}}
 @media(max-width:600px){.bk{grid-template-columns:1fr}}
 @media(max-width:520px){.top h1{font-size:1.1rem}.top img{width:52px;height:52px}}
+.printbtn{margin:0 0 10px;border:2px solid #000080;background:#FFD700;color:#000080;border-radius:999px;padding:9px 18px;font-weight:800;font-size:.9rem;cursor:pointer}
+@page{size:A4 landscape;margin:8mm}
+@media print{.wrap{zoom:.88}body{background:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact}.tabs,.printbtn,.note{display:none!important}.wrap{padding:6px 0}.scroll{overflow:visible!important}.grid{min-width:0!important}.grid>div{min-height:40px!important;padding:6px!important;font-size:.85rem}.top{padding:8px 12px}.vmc{margin-top:8px}.vmc>div{font-size:.72rem;padding:6px 8px}.life,.books{break-inside:avoid;margin-top:8px}.bk>div{padding:5px 8px!important;font-size:.78rem}}
 </style>
 </head>
 <body>
@@ -52,6 +55,7 @@ body{margin:0;font-family:"Segoe UI",Roboto,Arial,sans-serif;background:#f0f2f5;
 <div class="wrap">
   <div class="tabs" id="levels" role="group" aria-label="Level"></div>
   <div class="tabs" id="sessions" role="group" aria-label="Session"></div>
+  <button class="printbtn" type="button" onclick="window.print()">🖨️ Print / Save as PDF</button>
   <div class="meta"><span class="pill" id="sessName"></span><span id="sessHours"></span></div>
   <div class="scroll"><div class="grid" id="grid"></div></div>
   <div class="life" id="life"></div>
@@ -150,7 +154,7 @@ function renderPT(){
     if(r.band){h+='<div class="band'+(r.brk?' break':'')+'">'+esc(r.band)+'</div>';}
     else{h+=r.c.map(function(x){return '<div>'+esc(x)+'</div>'}).join("");}});
   g.innerHTML=h;
-  document.getElementById("life").innerHTML="<b>Part-Time</b> · Part-Time classes are 100% English: Primary children (Beehive A1 – B1) and Secondary teens and adults (Upstream A1 – C2).";
+  document.getElementById("life").innerHTML="<b>Part-Time</b> · Classes are 100% English: Primary children (Beehive A1 – B1) and Secondary teens and adults (Upstream A1 – C2).";
   var bk=[["Primary (children)","Beehive British · Book A1 – B1"+CO],["Secondary (teens and adults)","Upstream · A1 – C2"+CO],["App Practice",APP+" (English pronunciation, speaking, games and reading)"],["Tests","Weekly Mini-Test every week; Unit, Monthly, Mid-term and Final tests follow the book"]];
   document.getElementById("bk").innerHTML=bk.map(function(b){return "<div>"+esc(b[0])+"</div><div>"+esc(b[1])+"</div>"}).join("");
   document.querySelector(".note").textContent=(ptG==="wd"?"Monday to Friday":"Saturday and Sunday")+" · Weekly Mini-Test · Swipe the table sideways on a phone";

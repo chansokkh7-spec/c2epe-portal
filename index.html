@@ -22501,6 +22501,7 @@ async function sdEnhance(d){
     + tile("🛡️","Concern","linear-gradient(135deg,#ad1457,#d81b60)","openConcernsPage")
     + tile("📖","Reading Club","linear-gradient(135deg,#00695c,#26a69a)","openReadingClub")
     + tile("🏥","Health","linear-gradient(135deg,#c62828,#ef5350)","openClinic")
+    + tile("🗓️","Timetable","linear-gradient(135deg,#000080,#3949ab)","openTimetable")
     + "</div>"
     + "<div class='dx-two'><div class='dx-card'><h3>📚 Today's classes <button onclick='sdGo(openTimetable)'>Full week ›</button></h3>"+todayClassesHTML(todays.map(function(s){ s.cls=""; return s; }), slots.length ? "No classes today 🎉" : "Your timetable will appear here when the school adds it.")+"</div>"
     + "<div class='dx-card'><h3>⏰ Upcoming <button onclick='sdGo(openCalendar)'>Calendar ›</button></h3>"+upcomingHTML(items, "Nothing coming up.")+"</div></div>"

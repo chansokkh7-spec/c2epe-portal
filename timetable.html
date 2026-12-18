@@ -121,7 +121,7 @@ var PT={
     {t:m(0,"15")+" – "+m(1,"00"),c:["Vocabulary & Grammar","Listening & Speaking"]},
     {t:m(1,"00")+" – "+m(1,"15"),band:"Snack & Break",brk:1},
     {t:m(1,"15")+" – "+m(2,"00"),c:["Reading & Writing","Everyday English · Roleplay"]},
-    {t:m(2,"00")+" – "+m(2,"45"),c:["App Practice · Computer Lab · AI & ICT","Life Education · Weekly Mini-Test"]},
+    {t:m(2,"00")+" – "+m(2,"45"),c:["App Practice: Pronunciation & Speaking","Speaking Practice · Weekly Mini-Test"]},
     {t:m(2,"45")+" – "+m(3,"00"),band:"Wrap-up · Homework Check"}];}}
 };
 var PTSL=[["wd","w1"],["wd","w2"],["wd","w3"],["we","e1"],["we","e2"],["we","e3"]];
@@ -149,8 +149,8 @@ function renderPT(){
     if(r.band){h+='<div class="band'+(r.brk?' break':'')+'">'+esc(r.band)+'</div>';}
     else{h+=r.c.map(function(x){return '<div>'+esc(x)+'</div>'}).join("");}});
   g.innerHTML=h;
-  document.getElementById("life").innerHTML="<b>Part-Time classes</b> · Part-Time classes are for Primary children (Beehive A1 – B1) and for Secondary teens and adults (Upstream A1 – C2). Students use the same books and apps as the full-time classes.";
-  var bk=[["Primary (children)","Beehive British · Book A1 – B1"+CO],["Secondary (teens and adults)","Upstream · A1 – C2"+CO],["Apps",APP+" · Portal apps (Computer Class, AI Class, Life Skills, Financial Education)"],["Tests","Weekly Mini-Test every week; Unit, Monthly, Mid-term and Final tests follow the book"]];
+  document.getElementById("life").innerHTML="<b>Part-Time</b> · Part-Time classes are 100% English: Primary children (Beehive A1 – B1) and Secondary teens and adults (Upstream A1 – C2).";
+  var bk=[["Primary (children)","Beehive British · Book A1 – B1"+CO],["Secondary (teens and adults)","Upstream · A1 – C2"+CO],["App Practice",APP+" (English pronunciation, speaking, games and reading)"],["Tests","Weekly Mini-Test every week; Unit, Monthly, Mid-term and Final tests follow the book"]];
   document.getElementById("bk").innerHTML=bk.map(function(b){return "<div>"+esc(b[0])+"</div><div>"+esc(b[1])+"</div>"}).join("");
   document.querySelector(".note").textContent=(ptG==="wd"?"Monday to Friday":"Saturday and Sunday")+" · Weekly Mini-Test · Swipe the table sideways on a phone";
 }

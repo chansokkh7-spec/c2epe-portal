@@ -22056,7 +22056,20 @@ async function ttGetAll(){
 // Only the Owner and Admin (leadership) can edit timetables; teachers and students only view
 function isAcademicUser(){ return !!(currentUser && roleAcademicEmails.indexOf(String(currentUser.email||'').toLowerCase()) >= 0); }
 function ttCanEdit(){ return isLeadershipUser() || isAcademicUser(); }
+function ttLevelFor(cls){
+  var c=String(cls||"");
+  if(/off-?hours|part[- ]?time|weekend/i.test(c)) return "t";
+  if(/master/i.test(c)) return "m";
+  if(/^K[0-3]\b/i.test(c)) return "k";
+  if(/starters|movers|flyers/i.test(c)) return "p";
+  return "s";
+}
 function openTimetable(){
+  if(isTeacher && typeof teacherRestricted==="function" && teacherRestricted() && currentTeacherClasses && currentTeacherClasses.length){
+    var lvs=[]; currentTeacherClasses.forEach(function(c){var l=ttLevelFor(c); if(lvs.indexOf(l)<0) lvs.push(l);});
+    openAppFrame("timetable.html?levels="+lvs.join(",")+"&lock=1&my="+encodeURIComponent(currentTeacherClasses.join(", ")),"My Class Timetable"); return;
+  }
+  if(studentSession && !isTeacher){ openAppFrame("timetable.html?level="+ttLevelFor(studentSession.cls)+"&lock=1","Class Timetable"); return; }
   var sel = document.getElementById("tt-cls"), own = document.getElementById("tt-cls-own");
   sel.innerHTML = document.getElementById("hw-cls").innerHTML; sel.querySelector("option").textContent = "Choose a class";
   if(isTeacher && !ttCanEdit()){ restrictClassDropdown("tt-cls"); sel.style.display = ""; own.style.display = "none"; }

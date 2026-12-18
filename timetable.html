@@ -126,7 +126,8 @@ var PT={
 };
 var PTSL=[["wd","w1"],["wd","w2"],["wd","w3"],["we","e1"],["we","e2"],["we","e3"]];
 var ptG="wd",ptK="w1";
-var curL="k",curS="morning";
+var curL="k",curS="morning",ALLOW=null;
+function LVS(){var a=["k","p","s","m","t"];return ALLOW?a.filter(function(x){return ALLOW.indexOf(x)>=0}):a}
 function esc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;")}
 function mk(id,items,cur,cls,fn){
   var el=document.getElementById(id);el.innerHTML="";
@@ -137,7 +138,7 @@ function renderPT(){
   var tm=G.slots[ptK];
   document.getElementById("title").textContent="Part-Time Timetable";
   document.getElementById("sub").innerHTML="Part-Time Weekday &amp; Weekend Class · <b>Textbooks: Beehive (Primary) · Upstream (Secondary)</b>";
-  mk("levels",["k","p","s","m","t"].map(function(k){return{key:k,label:k==="t"?"Part-Time":LEVELS[k].label}}),"t","",function(k){curL=k;render()});
+  mk("levels",LVS().map(function(k){return{key:k,label:k==="t"?"Part-Time":LEVELS[k].label}}),"t","",function(k){curL=k;render()});
   var its=[];PTSL.forEach(function(x){its.push({key:x[0]+"|"+x[1],label:(x[0]==="wd"?"Weekday ":"Weekend ")+PT[x[0]].slots[x[1]].replace(/:00/g,"").replace(" – ","–")})});
   mk("sessions",its,ptG+"|"+ptK,"s",function(k){var a=k.split("|");ptG=a[0];ptK=a[1];render()});
   document.getElementById("sessName").textContent=G.name;
@@ -163,7 +164,7 @@ function render(){
   var S=SESS[curS];
   document.getElementById("title").textContent=L.title;
   document.getElementById("sub").innerHTML=esc(L.classes)+" · <b>Textbook: "+esc(L.book)+"</b>";
-  mk("levels",["k","p","s","m","t"].map(function(k){return{key:k,label:k==="t"?"Part-Time":LEVELS[k].label}}),curL,"",function(k){curL=k;render()});
+  mk("levels",LVS().map(function(k){return{key:k,label:k==="t"?"Part-Time":LEVELS[k].label}}),curL,"",function(k){curL=k;render()});
   mk("sessions",L.sessions.map(function(k){return{key:k,label:SESS[k].name.replace(" Class","")}}),curS,"s",function(k){curS=k;render()});
   document.getElementById("sessName").textContent=S.name;
   document.getElementById("sessHours").textContent=S.hours+" · Monday to Friday";
@@ -178,7 +179,7 @@ function render(){
   document.getElementById("life").innerHTML="<b>Life Education</b> · "+esc(L.life);
   document.getElementById("bk").innerHTML=L.books.map(function(b){return "<div>"+esc(b[0])+"</div><div"+(b[1]==="tbc"?' class="tbc">Book name coming soon':">"+esc(b[1]))+"</div>"}).join("");
 }
-try{var q=new URLSearchParams(location.search).get("level");if(q&&(LEVELS[q]||q==="t"))curL=q;}catch(e){}
+try{var qs=new URLSearchParams(location.search);var q=qs.get("level");if(q&&(LEVELS[q]||q==="t"))curL=q;var qsn=qs.get("session");if(qsn&&SESS[qsn])curS=qsn;if(qs.get("lock")==="1"&&q&&(LEVELS[q]||q==="t"))document.getElementById("levels").style.display="none";var lv=qs.get("levels");if(lv){ALLOW=lv.split(",").filter(function(x){return LEVELS[x]||x==="t"});if(ALLOW.length){if(ALLOW.indexOf(curL)<0)curL=ALLOW[0];if(ALLOW.length===1)document.getElementById("levels").style.display="none";}else ALLOW=null;}var my=qs.get("my");if(my){var d=document.createElement("div");d.style.cssText="background:#FFF3B0;border-left:4px solid #FFD700;padding:8px 12px;border-radius:8px;margin-bottom:10px;font-weight:600;color:#000080";d.textContent="Your classes: "+my;document.getElementById("levels").parentNode.insertBefore(d,document.getElementById("levels"));}}catch(e){}
 render();
 </script>
 </body>

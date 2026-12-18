@@ -5364,11 +5364,13 @@
     var r = await portalApp().functions('us-central1').httpsCallable('hubScreenTime')({ studentId: st.id, pk: st.pk || '', action: action });
     return r.data;
   }
-  function fmt(sec){ var m = Math.ceil(sec / 60); return m + ' នាទី · ' + m + ' min'; }
+  function fmt(sec){ sec = Math.max(0, Math.round(sec)); var m = Math.floor(sec / 60), r = sec % 60; return m + ':' + (r < 10 ? '0' : '') + r; }
+  var localLeft = null;
   function showBadge(left){
-    if (!badge){ badge = document.createElement('div'); badge.style.cssText = 'position:fixed;left:10px;bottom:10px;z-index:9998;background:rgba(0,0,60,.88);color:#FFD700;border:1px solid #FFD700;border-radius:999px;padding:6px 14px;font:700 .85rem system-ui,sans-serif;box-shadow:0 2px 8px rgba(0,0,0,.4)'; document.body.appendChild(badge); }
+    localLeft = left;
+    if (!badge){ badge = document.createElement('div'); badge.style.cssText = 'position:fixed;left:10px;bottom:46px;z-index:9998;background:rgba(0,0,60,.88);color:#FFD700;border:1px solid #FFD700;border-radius:999px;padding:6px 14px;font:700 .85rem system-ui,sans-serif;box-shadow:0 2px 8px rgba(0,0,0,.4)'; document.body.appendChild(badge); }
     badge.style.display = 'block';
-    badge.textContent = '⏱ នៅសល់ ' + fmt(left);
+    badge.textContent = '⏱ នៅសល់ ' + fmt(left) + ' នាទី · min';
     badge.style.background = left <= 300 ? 'rgba(160,30,30,.92)' : 'rgba(0,0,60,.88)';
   }
   function hideBadge(){ if (badge) badge.style.display = 'none'; }
@@ -5398,6 +5400,15 @@
     if (locked) { run('status'); return; }
     if (isActive()) run('tick'); else run('status');
   }
+  // Count down every second on screen (only while the child is really using the Hub); the server re-syncs every minute.
+  setInterval(function(){
+    if (locked || localLeft === null || !me() || !badge || badge.style.display === 'none') return;
+    if (!isActive()) return;
+    localLeft -= 1;
+    if (localLeft <= 0) { localLeft = 0; badge.textContent = '⏱ នៅសល់ 0:00 នាទី · min'; run('status'); return; }
+    badge.textContent = '⏱ នៅសល់ ' + fmt(localLeft) + ' នាទី · min';
+    badge.style.background = localLeft <= 300 ? 'rgba(160,30,30,.92)' : 'rgba(0,0,60,.88)';
+  }, 1000);
   function start(){ if (timer) return; run('status'); timer = setInterval(loop, 60000); }
   document.addEventListener('visibilitychange', function(){ if (document.visibilityState === 'visible') run('status'); });
   window.addEventListener('load', function(){ setTimeout(start, 1500); });

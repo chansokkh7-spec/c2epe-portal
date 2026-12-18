@@ -2738,6 +2738,15 @@ window.vidSrc=function(u){
         </div>
         <div style="color:#8d6e00;margin-top:6px;">Set the % to 0 (or clear the date) to switch the promotion off. Families see the discount in their Pay tuition screen. Remember to press Save.</div>
       </div>
+      <div style="margin-top:12px;padding:10px 12px;background:#fce4ec;border:1px solid #f48fb1;border-radius:10px;font-size:.82rem;">
+        <div style="font-weight:800;color:#ad1457;margin-bottom:4px;">📅 Promotion calendar · ប្រតិទិនប្រូម៉ូសិន (automatic)</div>
+        <div style="color:#880e4f;margin-bottom:8px;">The system switches each promotion on and off by itself using the dates. If two promotions overlap, the bigger % is used. Tick “Every year” for fixed dates. Remember to press Save.</div>
+        <div id="tp-cal"></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">
+          <button type="button" onclick="tpCalAdd()" style="padding:6px 12px;border:none;border-radius:8px;background:#ad1457;color:#fff;font-weight:700;cursor:pointer;">+ Add promotion</button>
+          <button type="button" onclick="tpCalAddSuggested()" style="padding:6px 12px;border:1.5px solid #ad1457;border-radius:8px;background:#fff;color:#ad1457;font-weight:700;cursor:pointer;">✨ Add the 6 suggested promotions</button>
+        </div>
+      </div>
       <label style="display:flex;align-items:center;gap:8px;margin-top:12px;font-size:.82rem;cursor:pointer;"><input type="checkbox" id="tp-copy-group" style="width:18px;height:18px;"> Also use these prices for every class in the same group (<span id="tp-group-name"></span>)</label>
       <div id="tp-msg" style="display:none;margin-top:10px;"></div>
     </div>
@@ -12458,13 +12467,65 @@ async function c2GameApply(){
   catch(e){ c2Pay.game = null; c2PayRecalc(); var m = String(e && e.message || ''); gm.style.color = '#c62828'; gm.textContent = /used/.test(m) ? "❌ This code was already used." : /expired/.test(m) ? "❌ This code has expired." : "❌ Code not valid for this student."; }
 }
 // School-wide special promotion (Tuition Pricing → 🎁): extra % off the tuition of the chosen plans until a date
-function c2Promo(cfg, m){
-  var pr = cfg && cfg.promo, t = c2Today();
-  if(!pr || !(Number(pr.percent) > 0)) return null;
-  if(pr.until && t > pr.until) return null;
-  if(pr.plans && pr.plans.length && pr.plans.indexOf(Number(m)) < 0) return null;
-  return { pct: Number(pr.percent), label: pr.label || "Special promotion" };
+function c2PromoOn(e, t){
+  if(!e || !(Number(e.pct) > 0) || !e.from || !e.to) return false;
+  if(e.repeat){ var md = t.slice(5), f = e.from.slice(5), u = e.to.slice(5); return f <= u ? (md >= f && md <= u) : (md >= f || md <= u); }
+  return t >= e.from && t <= e.to;
 }
+function c2Promo(cfg, m){
+  var t = c2Today(), best = null;
+  ((cfg && cfg.promoCalendar) || []).forEach(function(e){
+    if(!c2PromoOn(e, t)) return;
+    if(e.plans && e.plans.length && e.plans.indexOf(Number(m)) < 0) return;
+    if(!best || Number(e.pct) > best.pct){
+      var u = e.to;
+      if(e.repeat){ var md = t.slice(5), y = Number(t.slice(0,4)); if(e.from.slice(5) > e.to.slice(5) && md >= e.from.slice(5)) y++; u = y + "-" + e.to.slice(5); }
+      best = { pct: Number(e.pct), label: e.label || "Special promotion", until: u };
+    }
+  });
+  var pr = cfg && cfg.promo;
+  if(pr && Number(pr.percent) > 0 && !(pr.until && t > pr.until) && !(pr.plans && pr.plans.length && pr.plans.indexOf(Number(m)) < 0)){
+    if(!best || Number(pr.percent) > best.pct) best = { pct: Number(pr.percent), label: pr.label || "Special promotion", until: pr.until || "" };
+  }
+  return best;
+}
+var TP_CAL_SUGGEST = [
+  { label:"New Year", pct:15, from:"2026-12-28", to:"2027-01-05", repeat:true, plans:[1,3,6,12] },
+  { label:"Women's Day", pct:10, from:"2027-03-05", to:"2027-03-10", repeat:true, plans:[1,3,6,12] },
+  { label:"Khmer New Year", pct:25, from:"2027-04-01", to:"2027-04-20", repeat:true, plans:[6,12] },
+  { label:"Children's Day", pct:10, from:"2027-05-28", to:"2027-06-03", repeat:true, plans:[1,3,6,12] },
+  { label:"Pchum Ben (set dates)", pct:10, from:"", to:"", repeat:false, plans:[1,3,6,12] },
+  { label:"Water Festival (set dates)", pct:10, from:"", to:"", repeat:false, plans:[1,3,6,12] }
+];
+function tpCalRender(list){
+  var box = document.getElementById("tp-cal"); if(!box) return;
+  var dis = tuitionCanEdit() ? "" : " disabled", st = "padding:5px 7px;border:1.5px solid #f48fb1;border-radius:6px;";
+  box.innerHTML = (list && list.length) ? list.map(function(e, i){
+    var pl = e.plans && e.plans.length ? e.plans : [1,3,6,12];
+    return "<div class='tp-cal-row' style='background:#fff;border:1px solid #f8bbd0;border-radius:8px;padding:8px;margin-bottom:6px;'>"
+      + "<div style='display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;'>"
+      + "<input class='c-l' type='text' maxlength='40' placeholder='Name' value='" + escapeHtml(e.label || "").replace(/'/g, "&#39;") + "'" + dis + " style='width:150px;" + st + "'>"
+      + "<label>Discount <input class='c-p' type='number' min='0' max='90' step='1' value='" + (e.pct != null ? e.pct : "") + "'" + dis + " style='width:56px;" + st + "'> %</label>"
+      + "<label>From <input class='c-f' type='date' value='" + escapeHtml(e.from || "") + "'" + dis + " style='" + st + "'></label>"
+      + "<label>To <input class='c-t' type='date' value='" + escapeHtml(e.to || "") + "'" + dis + " style='" + st + "'></label>"
+      + "<label style='display:inline-flex;align-items:center;gap:4px;'><input class='c-r' type='checkbox'" + (e.repeat ? " checked" : "") + dis + "> Every year</label>"
+      + "<button type='button' onclick='tpCalDelete(" + i + ")'" + dis + " style='margin-left:auto;padding:4px 10px;border:none;border-radius:6px;background:#ffcdd2;color:#c62828;font-weight:700;cursor:pointer;'>✕ Remove</button>"
+      + "</div><div style='margin-top:6px;display:flex;gap:12px;flex-wrap:wrap;'>Applies to:"
+      + [[1,"1 month"],[3,"3 months"],[6,"6 months"],[12,"1 year"]].map(function(x){ return "<label style='display:inline-flex;align-items:center;gap:4px;'><input class='c-pl' type='checkbox' value='" + x[0] + "'" + (pl.indexOf(x[0]) >= 0 ? " checked" : "") + dis + "> " + x[1] + "</label>"; }).join("")
+      + "</div></div>";
+  }).join("") : "<div style='color:#880e4f;'>No promotions yet. Press “+ Add promotion” or add the suggested ones.</div>";
+}
+function tpCalRead(){
+  var out = [];
+  document.querySelectorAll("#tp-cal .tp-cal-row").forEach(function(r){
+    var plans = []; r.querySelectorAll(".c-pl").forEach(function(c){ if(c.checked) plans.push(Number(c.value)); });
+    out.push({ label: r.querySelector(".c-l").value, pct: r.querySelector(".c-p").value, from: r.querySelector(".c-f").value, to: r.querySelector(".c-t").value, repeat: r.querySelector(".c-r").checked, plans: plans });
+  });
+  return out;
+}
+function tpCalAdd(){ var l = tpCalRead(); l.push({ label:"", pct:10, from:"", to:"", repeat:false, plans:[1,3,6,12] }); tpCalRender(l); }
+function tpCalDelete(i){ var l = tpCalRead(); l.splice(i, 1); tpCalRender(l); }
+function tpCalAddSuggested(){ tpCalRender(tpCalRead().concat(JSON.parse(JSON.stringify(TP_CAL_SUGGEST)))); }
 function c2PayRecalc(){
   var course = document.getElementById("c2-pay-course").value; c2Pay.course = course;
   var p = c2ZonePrices((c2Pay.cfg.prices||{})[course] || {}, course, c2Pay.student && c2Pay.student.priceZone, c2Pay.cfg), msg = document.getElementById("c2-pay-msg1");
@@ -12740,7 +12801,7 @@ async function openTuitionPricingPage(){
   (function(){ var pr = tuitionPricing.promo || {}; document.getElementById("tp-promo-label").value = pr.label || ""; document.getElementById("tp-promo-pct").value = pr.percent || ""; document.getElementById("tp-promo-until").value = pr.until || "";
     document.querySelectorAll(".tp-promo-plan").forEach(function(c){ c.checked = !pr.plans || !pr.plans.length ? true : pr.plans.indexOf(Number(c.value)) >= 0; }); })();
   ["tp-prov","tp-prov-online","tp-prov-class","tp-prov-fees"].forEach(function(id){ document.getElementById(id).oninput = document.getElementById(id).onchange = tpProvEx; }); tpProvEx();
-  try{ tpShowClass(); tpRenderTable(); }
+  try{ tpShowClass(); tpRenderTable(); tpCalRender(tuitionPricing.promoCalendar || []); }
   catch(e){ var m=document.getElementById("tp-msg"); if(m){ m.style.cssText="display:block;background:#ffebee;color:#c62828;padding:8px 10px;border-radius:7px;font-size:.82rem;"; m.textContent="Could not show the prices: "+(e&&e.message?e.message:e)+" — please screenshot this and send it to support."; } console.error(e); }
 }
 function closeTuitionPricingPage(){ document.getElementById("tuition-pricing-page").style.display = "none"; }
@@ -12851,6 +12912,7 @@ async function saveTuitionPricing(){
   (function(){
     var pct = Math.max(0, Math.min(90, parseFloat(document.getElementById("tp-promo-pct").value) || 0)), plans = [];
     document.querySelectorAll(".tp-promo-plan").forEach(function(c){ if(c.checked) plans.push(Number(c.value)); });
+    tuitionPricing.promoCalendar = tpCalRead().filter(function(e){ return e.label || e.pct; }).map(function(e){ return { label: String(e.label||"").trim().slice(0,40), pct: Math.max(0, Math.min(90, parseFloat(e.pct)||0)), from: e.from||"", to: e.to||"", repeat: !!e.repeat, plans: e.plans && e.plans.length ? e.plans : [1,3,6,12] }; });
     tuitionPricing.promo = { label: String(document.getElementById("tp-promo-label").value||"").trim().slice(0,40), percent: pct, until: document.getElementById("tp-promo-until").value || "", plans: plans.length ? plans : [1,3,6,12] };
   })();
   tuitionPricing.currency = "USD"; tuitionPricing.updatedAt = new Date().toISOString(); tuitionPricing.updatedBy = currentTeacherName || (currentUser && currentUser.email) || "";
@@ -20567,7 +20629,7 @@ async function sdTuitionCard(){
     var late = days !== null && days < 0, soon = days !== null && days >= 0 && days <= 7, fresh = days === null;
     var tone = late ? ["#ffebee","#ef9a9a","#c62828","⚠️ Tuition ended on "+pu+" — please renew"] : soon ? ["#fff8e1","#ffe082","#8d6e00","⏳ Tuition ends in "+days+" day"+(days===1?"":"s")+" ("+pu+")"] : fresh ? ["#e8f0fe","#9db7f5","#0b1f4d","👋 Welcome! Choose how to pay your tuition"] : ["#e8f5e9","#a5d6a7","#1b5e20","✅ Tuition paid until "+pu];
     var schTxt = ''; try { var fs2 = await import("https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js"), sq = await fs2.getDocs(window._fb.query(window._fb.collection(window._fb.db,'students'), window._fb.where('studentId','==',studentSession.studentId))); if(!sq.empty){ var sc = sq.docs[0].data().scholarship; if(sc && Number(sc.percent) > 0 && sc.until >= t) schTxt = "<div style='margin-top:6px;font-weight:800;color:#6a1b9a;'>🎓 Scholarship −"+Number(sc.percent)+"% ("+sdEsc(sc.grade||'')+") · until "+sdEsc(sc.until)+"</div>"; } } catch(e){}
-    var promoTxt = pm ? "<div style='margin-top:6px;font-weight:800;color:#c62828;'>🎁 "+sdEsc(pm.label)+" — extra "+pm.pct+"% off"+(cfg.promo.until?" until "+sdEsc(cfg.promo.until):"")+"</div>" : "";
+    var promoTxt = pm ? "<div style='margin-top:6px;font-weight:800;color:#c62828;'>🎁 "+sdEsc(pm.label)+" — extra "+pm.pct+"% off"+(pm.until?" until "+sdEsc(pm.until):"")+"</div>" : "";
     var saveTxt = best > 0 ? "<div style='margin-top:4px;font-size:.84rem;'>💡 Pay 3 months, 6 months or 1 year at once and save up to "+best+"%.</div>" : "";
     var html = "<div class='sd-card' style='background:"+tone[0]+";border:1.5px solid "+tone[1]+";color:"+tone[2]+";'><div style='display:flex;gap:12px;align-items:center;flex-wrap:wrap;'><div style='flex:1;min-width:210px;'><div style='font-weight:800;font-size:1rem;'>💳 Tuition · ថ្លៃសិក្សា</div><div style='font-weight:700;margin-top:3px;'>"+tone[3]+"</div>"+schTxt+promoTxt+saveTxt+"</div><button class='sd-btn' onclick='c2OpenPay()' style='white-space:nowrap;'>"+((late||soon||fresh)?"Pay now · បង់ឥឡូវ":"Pay in advance")+"</button></div></div>";
     var box = document.getElementById('sd-content'); if(!box) return;

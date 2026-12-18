@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>C2-EPE Financial Education · Master</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:"Segoe UI",Roboto,"Noto Sans Khmer","Khmer OS",Arial,sans-serif;background:#f0f2f5;color:#0a0a4a}
+.top{background:#000080;color:#fff;padding:12px 14px;display:flex;align-items:center;gap:12px}
+.top img{width:52px;height:52px;object-fit:contain}
+.top .org{color:#FFD700;font-size:.7rem;font-weight:800;letter-spacing:2px}
+.top h1{margin:1px 0;font-size:1.2rem}.top .sub{font-size:.8rem;opacity:.9}
+.wrap{max-width:820px;margin:0 auto;padding:14px 12px 30px}
+button{font:inherit;cursor:pointer}
+.btn{border:0;border-radius:14px;padding:12px 18px;font-weight:800;font-size:1rem;background:#000080;color:#FFD700}
+.btn.gold{background:#FFD700;color:#000080}.btn.light{background:#fff;color:#000080;border:2px solid #000080}
+.back{background:none;border:0;color:#000080;font-weight:800;font-size:.95rem;padding:6px 2px;margin-bottom:6px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.card{background:#fff;border-radius:16px;border:2px solid #E6E9FF;padding:12px;text-align:center;box-shadow:0 2px 6px rgba(0,0,0,.06)}
+.unit{border-top:6px solid #FFD700}.unit:active{transform:scale(.98)}
+.unit .e{font-size:2.6rem;line-height:1.1}.unit .n{font-size:.75rem;font-weight:800;color:#000080;letter-spacing:1px;margin-top:2px}
+.unit .t{font-weight:800;font-size:.95rem;margin-top:2px}.unit .k{font-size:.82rem;color:#555}
+.unit .best{font-size:.78rem;margin-top:5px;color:#8a6d00;font-weight:700;min-height:1em}
+.tests{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
+.tests .card{background:#000080;color:#fff;border:0}.tests b{color:#FFD700;display:block;font-size:1.05rem}
+.hero{text-align:center;padding:6px 0 10px}.hero .e{font-size:4rem}.hero h2{margin:2px 0;font-size:1.4rem}.hero p{margin:0;color:#555}
+.modes{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:12px 0}
+.modes .btn{padding:14px 6px;font-size:.95rem}
+.words{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+.word{background:#fff;border-radius:16px;border:2px solid #E6E9FF;padding:14px;text-align:center;cursor:pointer}
+.word .e{font-size:3.4rem}.word .w{font-weight:800;font-size:1.2rem;margin-top:2px}.word .k{color:#555;font-size:1rem}
+.say{display:inline-block;margin-top:6px;font-size:1.2rem}
+.story{background:#E6E9FF;border-left:6px solid #FFD700;border-radius:0 14px 14px 0;padding:14px 16px;font-size:1.1rem;margin-top:14px;cursor:pointer}
+.qbox{background:#fff;border-radius:18px;padding:16px;border:2px solid #E6E9FF}
+.prog{height:10px;background:#E6E9FF;border-radius:6px;overflow:hidden;margin-bottom:10px}.prog i{display:block;height:100%;background:#FFD700;width:0;transition:width .3s}
+.qt{font-size:1.25rem;font-weight:800;margin:6px 0}.show{font-size:2.2rem;text-align:center;margin:10px 0;letter-spacing:2px;word-break:break-word}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin-top:10px}
+.opt{background:#fff;border:3px solid #c9cdf0;border-radius:16px;padding:12px 6px;text-align:center;font-weight:700}
+.opt .e{font-size:2.6rem;display:block;line-height:1.1}.opt .l{font-size:.95rem;display:block;margin-top:4px}
+.opt:active{transform:scale(.97)}
+.opt.ok{border-color:#1b9e3e;background:#e6f8ec}.opt.no{border-color:#d33;background:#fdeaea;animation:sh .3s}
+.opt.sel{border-color:#000080;background:#E6E9FF}
+@keyframes sh{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.msg{min-height:1.6em;text-align:center;font-weight:800;margin-top:10px;font-size:1.05rem}
+.row{display:flex;gap:10px;justify-content:center;margin-top:12px;flex-wrap:wrap}
+.sortitem{font-size:4rem;text-align:center}.sortitem small{display:block;font-size:1rem;font-weight:800}
+.bins{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:10px;margin-top:12px}
+.res{text-align:center}.res .big{font-size:3rem}.res .score{font-size:2.2rem;font-weight:900;color:#000080}
+.stars{font-size:2.4rem;letter-spacing:4px}
+.name{width:100%;max-width:320px;padding:10px;border:2px solid #c9cdf0;border-radius:12px;font-size:1rem;text-align:center}
+.teacher{background:#FFF3B0;border-left:5px solid #FFD700;border-radius:0 10px 10px 0;padding:8px 12px;font-size:.85rem;margin-top:14px;text-align:left}
+.note{margin-top:16px;font-size:.78rem;color:#666;text-align:center}
+</style>
+</head>
+<body>
+<div class="top"><img src="logo.png" alt="C2-EPE"><div><div class="org">C2-EPE DIGITAL ACADEMY</div><h1>Financial Education</h1><div class="sub">Master C1 · C2 · សិក្សាអំពីលុយ</div></div></div>
+<div class="wrap" id="app"></div>
+<script>
+var UNITS=[{"n": 1, "en": "Inflation and value", "km": "អតិផរណា និង តម្លៃ", "emoji": "📈", "words": [["📈", "inflation", "អតិផរណា"], ["🛒", "purchasing power", "អំណាចទិញ"], ["📊", "price index", "សន្ទស្សន៍តម្លៃ"], ["🏠", "cost of living", "តម្លៃនៃការរស់នៅ"]], "story": "Inflation is a general rise in prices over time. When prices rise faster than income, purchasing power falls and the same money buys less.", "practice": [{"say": "Inflation is ...", "show": "", "opts": [["", "a general rise in prices over time"], ["", "a fall in wages"], ["", "a bank loan"]], "a": 0}, {"say": "Prices rise 5% in a year. A $200 item now costs $?", "show": "", "opts": [], "num": 210}, {"say": "When inflation rises and income stays the same, purchasing power ...", "show": "", "opts": [["", "falls"], ["", "rises"], ["", "stays fixed"]], "a": 0}, {"say": "A price index goes from 100 to 120. The increase is ...%", "show": "", "opts": [], "num": 20}], "test": [{"say": "An item costs $80. Prices rise 10%. The new price is $?", "show": "", "opts": [], "num": 88}, {"say": "Purchasing power is ...", "show": "", "opts": [["", "what your money can buy"], ["", "the number of banks"], ["", "interest earned"]], "a": 0}, {"say": "If your salary stays the same while prices rise, your real income ...", "show": "", "opts": [["", "falls"], ["", "rises"], ["", "doubles"]], "a": 0}, {"say": "A basket cost $250 and now costs $300. The increase is ...%", "show": "", "opts": [], "num": 20}, {"say": "The cost of living means ...", "show": "", "opts": [["", "the cost of basic needs for daily life"], ["", "the price of luxury cars"], ["", "a bank fee"]], "a": 0}], "draw": "Explain in 5 sentences how inflation affects a family budget.", "parent": "Compare prices of three common items with last year's prices.", "sort": null}, {"n": 2, "en": "Compound interest", "km": "ការប្រាក់ផ្សំ", "emoji": "🔁", "words": [["🔁", "compound interest", "ការប្រាក់ផ្សំ"], ["💰", "principal", "ប្រាក់ដើម"], ["📅", "annual", "ប្រចាំឆ្នាំ"], ["🌱", "growth", "កំណើន"]], "story": "With compound interest you earn interest on your principal and on the interest already earned. Over many years, the growth becomes much larger.", "practice": [{"say": "$1,000 at 10% for 1 year. Total = $?", "show": "", "opts": [], "num": 1100}, {"say": "$1,000 at 10% compounded for 2 years. Total = $?", "show": "", "opts": [], "num": 1210}, {"say": "Compound interest is interest on ...", "show": "", "opts": [["", "the principal and past interest"], ["", "the principal only"], ["", "nothing"]], "a": 0}, {"say": "The earlier you start saving, the ... the growth.", "show": "", "opts": [["", "greater"], ["", "smaller"], ["", "less certain"]], "a": 0}], "test": [{"say": "$200 at 5% for 1 year. Total = $?", "show": "", "opts": [], "num": 210}, {"say": "$100 at 10% compounded for 2 years. Total = $?", "show": "", "opts": [], "num": 121}, {"say": "Compound interest grows faster than simple interest because ...", "show": "", "opts": [["", "interest earns interest"], ["", "rates are always higher"], ["", "banks are bigger"]], "a": 0}, {"say": "Rule of 72: at 6% a year, money doubles in about ... years.", "show": "", "opts": [], "num": 12}, {"say": "Annual means ...", "show": "", "opts": [["", "every year"], ["", "every day"], ["", "every hour"]], "a": 0}], "draw": "Calculate $500 at 10% compounded for 3 years and show your steps.", "parent": "Use a savings calculator to compare simple and compound interest.", "sort": null}, {"n": 3, "en": "Risk and return", "km": "ហានិភ័យ និង ផលចំណេញ", "emoji": "⚖️", "words": [["⚠️", "risk", "ហានិភ័យ"], ["📈", "return", "ផលចំណេញ"], ["🧺", "diversify", "ធ្វើពិពិធកម្ម"], ["💼", "portfolio", "ផលប័ត្រវិនិយោគ"]], "story": "Higher possible returns usually come with higher risk. Diversification means spreading money across different investments to reduce risk.", "practice": [{"say": "A higher possible return usually means ...", "show": "", "opts": [["", "higher risk"], ["", "no risk"], ["", "a lower price"]], "a": 0}, {"say": "Diversification means ...", "show": "", "opts": [["", "spreading money across different investments"], ["", "putting everything in one place"], ["", "avoiding banks"]], "a": 0}, {"say": "A portfolio is ...", "show": "", "opts": [["", "a collection of investments"], ["", "a type of tax"], ["", "a loan"]], "a": 0}, {"say": "You invest $200 in A and $300 in B. The total invested is $?", "show": "", "opts": [], "num": 500}], "test": [{"say": "Which is usually the least risky?", "show": "", "opts": [["", "a savings account"], ["", "a single new startup stock"], ["", "a rumour tip"]], "a": 0}, {"say": "'Don't put all your eggs in one basket' means ...", "show": "", "opts": [["", "diversify"], ["", "save nothing"], ["", "spend everything"]], "a": 0}, {"say": "You bought for $50 and sold for $60. The profit is ...%", "show": "", "opts": [], "num": 20}, {"say": "Risk is ...", "show": "", "opts": [["", "the chance of losing money"], ["", "a guaranteed profit"], ["", "a tax"]], "a": 0}, {"say": "A careful investor ...", "show": "", "opts": [["", "researches and diversifies"], ["", "follows rumours"], ["", "invests all savings in one stock"]], "a": 0}], "draw": "Describe a diversified portfolio for a student with $1,000.", "parent": "Discuss why a guaranteed high return cannot be true.", "sort": null}, {"n": 4, "en": "Taxes and public money", "km": "ពន្ធ និង ថវិការដ្ឋ", "emoji": "🏛️", "words": [["🏛️", "tax", "ពន្ធ"], ["🧾", "VAT", "អាករលើតម្លៃបន្ថែម"], ["💰", "revenue", "ចំណូលរដ្ឋ"], ["🏥", "public services", "សេវាសាធារណៈ"]], "story": "Governments collect taxes such as income tax and VAT. Tax revenue pays for public services like roads, schools and hospitals.", "practice": [{"say": "Taxes help pay for ...", "show": "", "opts": [["", "public services such as roads and schools"], ["", "private holidays"], ["", "casino games"]], "a": 0}, {"say": "VAT is 10%. The tax on a $50 item is $?", "show": "", "opts": [], "num": 5}, {"say": "A $100 item plus 10% VAT costs $?", "show": "", "opts": [], "num": 110}, {"say": "VAT is a tax on ...", "show": "", "opts": [["", "goods and services"], ["", "only salaries"], ["", "only houses"]], "a": 0}], "test": [{"say": "A $200 item plus 10% VAT costs $?", "show": "", "opts": [], "num": 220}, {"say": "Income tax is paid on ...", "show": "", "opts": [["", "earnings"], ["", "groceries only"], ["", "gifts always"]], "a": 0}, {"say": "Salary $1,000. Income tax is 10%. The tax is $?", "show": "", "opts": [], "num": 100}, {"say": "Why do governments collect taxes?", "show": "", "opts": [["", "to fund public services"], ["", "to punish savers"], ["", "to print money"]], "a": 0}, {"say": "A $60 item has 10% VAT. The VAT is $?", "show": "", "opts": [], "num": 6}], "draw": "Write about one public service you use and how tax pays for it.", "parent": "Look at a receipt and find the tax.", "sort": null}, {"n": 5, "en": "Credit and borrowing", "km": "ឥណទាន និង ការខ្ចី", "emoji": "💳", "words": [["💳", "credit", "ឥណទាន"], ["📊", "APR", "អត្រាការប្រាក់ប្រចាំឆ្នាំ"], ["🗓️", "installment", "ការបង់រំលស់"], ["⭐", "credit score", "ពិន្ទុឥណទាន"]], "story": "Credit lets us buy now and pay later, but it costs money. APR shows the yearly cost of borrowing. Paying on time protects your credit score.", "practice": [{"say": "APR stands for ...", "show": "", "opts": [["", "Annual Percentage Rate"], ["", "Average Price Rule"], ["", "Another Payment Record"]], "a": 0}, {"say": "You borrow $1,200 and repay in 12 equal monthly payments. Each payment = $?", "show": "", "opts": [], "num": 100}, {"say": "A credit score shows ...", "show": "", "opts": [["", "how reliably you repay debts"], ["", "how rich you are"], ["", "how old you are"]], "a": 0}, {"say": "An installment is ...", "show": "", "opts": [["", "one of several payments over time"], ["", "a single payment never made"], ["", "a double payment"]], "a": 0}], "test": [{"say": "You borrow $600 in 6 equal installments. Each installment = $?", "show": "", "opts": [], "num": 100}, {"say": "Borrow $1,000 at 10% interest for 1 year. Total to repay = $?", "show": "", "opts": [], "num": 1100}, {"say": "A late payment can ...", "show": "", "opts": [["", "lower your credit score"], ["", "raise your credit score"], ["", "delete your debt"]], "a": 0}, {"say": "The best way to use credit is to ...", "show": "", "opts": [["", "borrow only what you can repay"], ["", "borrow the maximum"], ["", "ignore the terms"]], "a": 0}, {"say": "A low APR means borrowing is ...", "show": "", "opts": [["", "cheaper"], ["", "more expensive"], ["", "impossible"]], "a": 0}], "draw": "Compare two loan offers and explain which is better.", "parent": "Read the terms of an installment plan together.", "sort": null}, {"n": 6, "en": "Investing basics", "km": "មូលដ្ឋានវិនិយោគ", "emoji": "📊", "words": [["📜", "stock", "ភាគហ៊ុន"], ["🏛️", "bond", "ប័ណ្ណបំណុល"], ["🧺", "fund", "មូលនិធិ"], ["💵", "dividend", "ភាគលាភ"]], "story": "A stock is a small share of a company. A bond is a loan to a government or company. A fund combines money from many investors. A dividend is a payment to shareholders.", "practice": [{"say": "A stock (share) is ...", "show": "", "opts": [["", "a small ownership in a company"], ["", "a loan from a bank"], ["", "a tax"]], "a": 0}, {"say": "A bond is ...", "show": "", "opts": [["", "a loan to a government or company"], ["", "a share"], ["", "a tax"]], "a": 0}, {"say": "A dividend is ...", "show": "", "opts": [["", "a payment from a company to shareholders"], ["", "a bank fee"], ["", "a loan"]], "a": 0}, {"say": "You buy 10 shares at $5 each. The cost is $?", "show": "", "opts": [], "num": 50}], "test": [{"say": "You buy 20 shares at $8 each. The cost is $?", "show": "", "opts": [], "num": 160}, {"say": "You bought at $50 and it is now $65. The gain is $?", "show": "", "opts": [], "num": 15}, {"say": "A fund is ...", "show": "", "opts": [["", "money from many investors invested together"], ["", "a single shop"], ["", "a tax"]], "a": 0}, {"say": "Bonds are usually ... than stocks.", "show": "", "opts": [["", "less risky"], ["", "more risky"], ["", "free"]], "a": 0}, {"say": "A share fell from $40 to $30. The loss per share is $?", "show": "", "opts": [], "num": 10}], "draw": "Explain the difference between a stock and a bond.", "parent": "Follow one company's share price for a week with an adult.", "sort": null}, {"n": 7, "en": "Business finance", "km": "ហិរញ្ញវត្ថុអាជីវកម្ម", "emoji": "🏭", "words": [["📈", "margin", "កម្រិតចំណេញ"], ["⚖️", "break-even", "ចំណុចស្មើទុន"], ["💧", "cash flow", "លំហូរសាច់ប្រាក់"], ["🚀", "startup", "អាជីវកម្មថ្មី"]], "story": "Profit margin shows profit as a percentage of revenue. A business breaks even when revenue equals costs. Positive cash flow means more money comes in than goes out.", "practice": [{"say": "Revenue $5,000. Costs $3,500. Profit = $?", "show": "", "opts": [], "num": 1500}, {"say": "Profit $1,500 on revenue $5,000. The margin is ...%", "show": "", "opts": [], "num": 30}, {"say": "Break-even is when ...", "show": "", "opts": [["", "revenue equals costs"], ["", "profit is highest"], ["", "costs are zero"]], "a": 0}, {"say": "Cash flow is ...", "show": "", "opts": [["", "money moving in and out of a business"], ["", "a tax"], ["", "a loan"]], "a": 0}], "test": [{"say": "Revenue $8,000. Costs $6,000. The margin is ...%", "show": "", "opts": [], "num": 25}, {"say": "Fixed cost $300. Each item earns $3 profit. Items needed to break even?", "show": "", "opts": [], "num": 100}, {"say": "A startup is ...", "show": "", "opts": [["", "a new business"], ["", "an old bank"], ["", "a tax"]], "a": 0}, {"say": "Positive cash flow means ...", "show": "", "opts": [["", "more money comes in than goes out"], ["", "a loan"], ["", "a loss"]], "a": 0}, {"say": "Costs $4,000. Profit $1,000. Revenue = $?", "show": "", "opts": [], "num": 5000}], "draw": "Plan a startup: product, costs, price, break-even point.", "parent": "Discuss a local business and how it earns and spends money.", "sort": null}, {"n": 8, "en": "Behavioural finance", "km": "ហិរញ្ញវត្ថុនិងចិត្តវិទ្យា", "emoji": "🧠", "words": [["😨", "loss aversion", "ការខ្លាចខាត"], ["🐑", "herd behaviour", "ឥរិយាបថតាមហ្វូង"], ["🧱", "sunk cost", "ថ្លៃដើមដែលបានចំណាយរួច"], ["🧠", "bias", "ភាពលម្អៀង"]], "story": "People do not always make rational money choices. Biases such as loss aversion, herd behaviour and sunk cost can lead to poor decisions.", "practice": [{"say": "Loss aversion means we feel losses ...", "show": "", "opts": [["", "more strongly than equal gains"], ["", "less than gains"], ["", "not at all"]], "a": 0}, {"say": "Herd behaviour means ...", "show": "", "opts": [["", "following what the crowd does"], ["", "making your own research"], ["", "avoiding all groups"]], "a": 0}, {"say": "A sunk cost is money ...", "show": "", "opts": [["", "already spent that cannot be recovered"], ["", "you will earn tomorrow"], ["", "that is hidden"]], "a": 0}, {"say": "Impulse buying means buying ...", "show": "", "opts": [["", "without planning"], ["", "only on sale days"], ["", "with a written list"]], "a": 0}], "test": [{"say": "Confirmation bias means we ...", "show": "", "opts": [["", "look for facts that agree with us"], ["", "check every side"], ["", "change our mind quickly"]], "a": 0}, {"say": "Overconfidence can make investors ...", "show": "", "opts": [["", "take too much risk"], ["", "be too careful"], ["", "lose interest in money"]], "a": 0}, {"say": "A rational choice ignores ...", "show": "", "opts": [["", "sunk costs"], ["", "future costs"], ["", "all prices"]], "a": 0}, {"say": "FOMO (fear of missing out) can push people to ...", "show": "", "opts": [["", "buy because everyone else is buying"], ["", "wait and compare"], ["", "sell everything"]], "a": 0}, {"say": "A good defence against bias is ...", "show": "", "opts": [["", "a written plan and facts"], ["", "following the crowd"], ["", "trusting your mood"]], "a": 0}], "draw": "Describe a time someone made a money choice because of bias.", "parent": "Talk about one impulse purchase and what could have been done differently.", "sort": null}, {"n": 9, "en": "Fraud and due diligence", "km": "ការបោកប្រាស់ និង ការត្រួតពិនិត្យ", "emoji": "🕵️", "words": [["🕵️", "fraud", "ការបោកប្រាស់"], ["🔺", "Ponzi scheme", "គម្រោងបោកប្រាស់ Ponzi"], ["🎣", "phishing", "ការបោកប្រាស់តាមសារ"], ["🔍", "due diligence", "ការត្រួតពិនិត្យ"]], "story": "Fraudsters promise high returns with no risk. A Ponzi scheme pays old investors with money from new investors. Always do due diligence before you invest.", "practice": [{"say": "A Ponzi scheme pays old investors with ...", "show": "", "opts": [["", "money from new investors"], ["", "real profits"], ["", "tax money"]], "a": 0}, {"say": "Due diligence means ...", "show": "", "opts": [["", "checking facts before you invest"], ["", "investing quickly"], ["", "trusting advertisements"]], "a": 0}, {"say": "A promise of high returns with no risk is ...", "show": "", "opts": [["", "a warning sign"], ["", "a good offer"], ["", "a bank rule"]], "a": 0}, {"say": "Phishing messages try to ...", "show": "", "opts": [["", "steal your information"], ["", "teach finance"], ["", "pay your bills"]], "a": 0}], "test": [{"say": "Which is a red flag?", "show": "", "opts": [["", "a guaranteed 50% return every month"], ["", "audited reports"], ["", "a licensed company"]], "a": 0}, {"say": "Before investing you should ...", "show": "", "opts": [["", "check the licence and reviews"], ["", "trust a stranger"], ["", "borrow money"]], "a": 0}, {"say": "Two-factor authentication ...", "show": "", "opts": [["", "adds a second step to log in"], ["", "removes your password"], ["", "shares your PIN"]], "a": 0}, {"say": "If you think you were scammed, ...", "show": "", "opts": [["", "contact your bank and report it quickly"], ["", "wait a year"], ["", "keep quiet"]], "a": 0}, {"say": "A pyramid scheme earns money mainly by ...", "show": "", "opts": [["", "recruiting members"], ["", "selling real products"], ["", "teaching skills"]], "a": 0}], "draw": "List five red flags of an investment scam.", "parent": "Check a company's licence together before any investment.", "sort": null}, {"n": 10, "en": "Financial planning and ethics", "km": "ផែនការហិរញ្ញវត្ថុ និង សីលធម៌", "emoji": "🧭", "words": [["👵", "retirement", "ការចូលនិវត្តន៍"], ["🪙", "pension", "ប្រាក់សោធន"], ["⚖️", "ethics", "ក្រមសីលធម៌"], ["🌍", "sustainable", "ចីរភាព"]], "story": "A financial plan covers saving, investing, protection and retirement. Ethical finance means honesty and fairness. Sustainable investing considers society and the environment.", "practice": [{"say": "A pension is ...", "show": "", "opts": [["", "regular income after retirement"], ["", "a loan"], ["", "a tax"]], "a": 0}, {"say": "Rule of 72: at 8% a year, money doubles in about ... years.", "show": "", "opts": [], "num": 9}, {"say": "Sustainable investing considers ...", "show": "", "opts": [["", "the environment and society as well as profit"], ["", "profit only"], ["", "luck"]], "a": 0}, {"say": "You save $200 a month for 12 months. The total is $?", "show": "", "opts": [], "num": 2400}], "test": [{"say": "You save $150 a month for 10 months. The total is $?", "show": "", "opts": [], "num": 1500}, {"say": "Rule of 72: at 12% a year, money doubles in about ... years.", "show": "", "opts": [], "num": 6}, {"say": "Retirement planning should start ...", "show": "", "opts": [["", "as early as possible"], ["", "at age 90"], ["", "never"]], "a": 0}, {"say": "Ethical finance means ...", "show": "", "opts": [["", "honest and fair behaviour with money"], ["", "hiding fees"], ["", "deceiving customers"]], "a": 0}, {"say": "A financial plan should be ...", "show": "", "opts": [["", "reviewed regularly"], ["", "never changed"], ["", "kept secret from everyone"]], "a": 0}], "draw": "Write your 10-year financial plan: goals, savings, investments and protection.", "parent": "Review a family financial plan together once a year.", "sort": null}];
+var app=document.getElementById("app");
+var LS="c2epe_fin_m_";
+function lsGet(k){try{return localStorage.getItem(LS+k)}catch(e){return null}}
+function lsSet(k,v){try{localStorage.setItem(LS+k,v)}catch(e){}}
+function esc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;")}
+function shuffle(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t}return a}
+function speak(t){try{var u=new SpeechSynthesisUtterance(String(t).replace(/[|]/g," ").replace(/៛/g," riel"));u.lang="en-US";u.rate=.85;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}}
+function go(h){location.hash=h}
+/* ---------- Home ---------- */
+function home(){
+  var h='<div class="grid">';
+  UNITS.forEach(function(u){var b=lsGet("best_u"+u.n);
+    h+='<div class="card unit" onclick="go(\'u'+u.n+'\')"><div class="e">'+u.emoji+'</div><div class="n">UNIT '+u.n+'</div><div class="t">'+esc(u.en)+'</div><div class="k">'+esc(u.km)+'</div><div class="best">'+(b?'⭐ Best test: '+b+'/10':'')+'</div></div>'});
+  h+='</div><div class="tests"><div class="card" onclick="go(\'mid\')"><b>📝 Mid-term</b>Units 1–5 · 20 marks</div><div class="card" onclick="go(\'final\')"><b>🏆 Final test</b>Units 1–10 · 40 marks</div></div>';
+  h+='<div class="note">Tap a word or question to hear it 🔊 · Progress is saved only on this device.</div>';
+  app.innerHTML=h;
+}
+/* ---------- Unit ---------- */
+function unitPage(n){
+  var u=UNITS[n-1];
+  app.innerHTML='<button class="back" onclick="go(\'\')">⬅ All units</button><div class="hero"><div class="e">'+u.emoji+'</div><h2>Unit '+u.n+' · '+esc(u.en)+'</h2><p>'+esc(u.km)+'</p></div>'+
+   '<div class="modes"><button class="btn" onclick="go(\'u'+n+'/learn\')">📖 Learn</button><button class="btn gold" onclick="go(\'u'+n+'/practice\')">🎯 Practice</button><button class="btn" onclick="go(\'u'+n+'/test\')">📝 Test</button></div>';
+}
+function learn(n){
+  var u=UNITS[n-1];
+  var h='<button class="back" onclick="go(\'u'+n+'\')">⬅ Unit '+n+'</button><div class="hero"><h2>📖 Learn the words</h2><p>Tap a card to listen</p></div><div class="words">';
+  u.words.forEach(function(w,i){h+='<div class="word" onclick="speak(\''+w[1].replace(/'/g,"")+'\')"><div class="e">'+w[0]+'</div><div class="w">'+esc(w[1])+'</div><div class="k">'+esc(w[2])+'</div><span class="say">🔊</span></div>'});
+  h+='</div><div class="story" onclick="speak(\''+u.story.replace(/'/g,"’")+'\')">🔊 '+esc(u.story)+'</div>';
+  h+='<div class="row"><button class="btn gold" onclick="go(\'u'+n+'/practice\')">🎯 Practice now</button></div>';
+  app.innerHTML=h;
+}
+/* ---------- Quiz runner ---------- */
+var Q=null;
+function startQuiz(title,items,mode,key,back,total){
+  Q={title:title,items:items,i:0,score:0,mode:mode,key:key,back:back,done:false,marks:total};
+  showQ();
+}
+function showQ(){
+  var it=Q.items[Q.i];
+  if(!it){return finish()}
+  if(it.sort){return showSort(it)}
+  var h='<button class="back" onclick="go(\''+Q.back+'\')">⬅ Back</button><div class="qbox"><div class="prog"><i style="width:'+(Q.i/Q.items.length*100)+'%"></i></div>';
+  h+='<div class="qt" onclick="speak(Q.items[Q.i].say)">🔊 '+esc(it.say)+'</div>';
+  if(it.show)h+='<div class="show">'+esc(it.show)+'</div>';
+  if(it.num!=null){h+='<div class="row"><input id="ans" class="name" style="max-width:260px;font-size:1.4rem" type="text" inputmode="numeric" autocomplete="off" placeholder="Type the number"><button class="btn gold" onclick="numCheck()">Check ✔</button></div><div class="msg" id="msg"></div><div class="row" id="nx"></div></div>';app.innerHTML=h;setTimeout(function(){speak(it.say)},200);var a=document.getElementById("ans");a.onkeydown=function(e){if(e.key==="Enter")numCheck()};a.focus();return}
+  var order=shuffle(it.opts.map(function(o,i){return i}));
+  h+='<div class="opts">'+order.map(function(i){var o=it.opts[i];return '<button class="opt" data-i="'+i+'">'+(o[0]?'<span class="e">'+esc(o[0])+'</span>':'')+'<span class="l">'+esc(o[1])+'</span></button>'}).join("")+'</div><div class="msg" id="msg"></div><div class="row" id="nx"></div></div>';
+  app.innerHTML=h;
+  setTimeout(function(){speak(it.say)},200);
+  Array.prototype.forEach.call(app.querySelectorAll(".opt"),function(b){b.onclick=function(){pick(b,it)}});
+}
+var locked=false;
+function pick(b,it){
+  if(locked)return;var i=+b.getAttribute("data-i");var ok=i===it.a;
+  var msg=document.getElementById("msg");
+  if(Q.mode==="practice"){
+    locked=true;
+    if(ok){b.classList.add("ok");msg.textContent="⭐ Great job!";Q.score++;speak("Great job")}
+    else{b.classList.add("no");msg.textContent="Try next time 💪";Array.prototype.forEach.call(app.querySelectorAll(".opt"),function(x){if(+x.getAttribute("data-i")===it.a)x.classList.add("ok")});speak("Good try")}
+    document.getElementById("nx").innerHTML='<button class="btn gold" onclick="nextQ()">Next ➡</button>';
+  }else{
+    locked=true;if(ok)Q.score++;b.classList.add("sel");
+    setTimeout(nextQ,350);
+  }
+}
+function numCheck(){
+  if(locked)return;var it=Q.items[Q.i];var a=document.getElementById("ans");
+  var v=parseInt(String(a.value).replace(/[^0-9]/g,""),10);if(isNaN(v)){document.getElementById("msg").textContent="Type a number first ✏️";return}
+  locked=true;var ok=v===it.num;var msg=document.getElementById("msg");a.disabled=true;
+  if(Q.mode==="practice"){
+    if(ok){msg.textContent="⭐ Great job!";Q.score++;speak("Great job")}else{msg.textContent="Not yet. The answer is "+it.num.toLocaleString("en-US")+" 💪";speak("Good try")}
+    document.getElementById("nx").innerHTML='<button class="btn gold" onclick="nextQ()">Next ➡</button>';
+  }else{if(ok)Q.score++;setTimeout(nextQ,300)}
+}
+function nextQ(){locked=false;Q.i++;showQ()}
+/* sort activity */
+function showSort(act){
+  var s=act.sort;if(!Q.si){Q.si=0;Q.sitems=shuffle(s.items);Q.sscore=0}
+  var it=Q.sitems[Q.si];
+  if(!it){Q.score+=Q.sscore;Q.items.splice(Q.i,1);Q.si=null;Q.sortScore=true;return showQ()}
+  var h='<button class="back" onclick="go(\''+Q.back+'\')">⬅ Back</button><div class="qbox"><div class="prog"><i style="width:'+(Q.si/Q.sitems.length*100)+'%"></i></div><div class="qt">Sort it! Where does it go?</div><div class="sortitem" onclick="speak(\''+it[1]+'\')">'+it[0]+'<small>'+esc(it[1])+' 🔊</small></div><div class="bins">';
+  s.bins.forEach(function(b){h+='<button class="opt" data-b="'+b[0]+'"><span class="e">'+b[1]+'</span><span class="l">'+b[0]+'</span></button>'});
+  h+='</div><div class="msg" id="msg"></div></div>';app.innerHTML=h;speak(it[1]);
+  Array.prototype.forEach.call(app.querySelectorAll(".opt"),function(b){b.onclick=function(){
+    if(locked)return;locked=true;var ok=b.getAttribute("data-b")===it[2];
+    b.classList.add(ok?"ok":"no");document.getElementById("msg").textContent=ok?"⭐ Great job!":"It goes in: "+it[2];if(ok)Q.sscore++;
+    setTimeout(function(){locked=false;Q.si++;showSort(act)},ok?600:1200)}});
+}
+function finish(){
+  var total=Q.items.length+(Q.sortExtra||0);
+  var n=Q.total!=null?Q.total:Q.items.length;
+  var isTest=Q.mode==="test";
+  var maxScore=Q.max;var sc=Q.score;
+  var pct=maxScore?sc/maxScore:0;
+  var stars=pct>=.9?3:pct>=.6?2:pct>0?1:0;
+  var h='<div class="qbox res"><div class="big">'+(stars==3?"🏆":stars>=1?"🎉":"💪")+'</div><div class="qt">'+esc(Q.title)+'</div>';
+  if(isTest){var marks=sc*Q.per;var mm=maxScore*Q.per;h+='<div class="score">'+marks+' / '+mm+'</div>';
+    var key=Q.key;var best=+(lsGet("best_"+key)||0);if(marks>best){lsSet("best_"+key,marks)}
+  }else{h+='<div class="score">'+sc+' / '+maxScore+'</div>'}
+  h+='<div class="stars">'+"⭐".repeat(stars)+"☆".repeat(3-stars)+'</div>';
+  if(isTest){
+    var nm=lsGet("name")||"";
+    h+='<p>Name: <input class="name" id="nm" value="'+esc(nm)+'" placeholder="Student name" onchange="lsSet(\'name\',this.value)"></p><p style="color:#555">'+new Date().toLocaleDateString()+'</p><div class="teacher">👩‍🏫 Show this screen to your teacher.<br>សូមបង្ហាញអេក្រង់នេះដល់គ្រូ។</div>';
+  }
+  h+='<div class="row"><button class="btn light" onclick="go(\''+Q.back+'\')">⬅ Back</button><button class="btn gold" onclick="go(\''+Q.again+'\')">🔄 Try again</button></div></div>';
+  app.innerHTML=h;speak(stars==3?"Excellent":"Well done");
+}
+function runUnit(n,mode){
+  var u=UNITS[n-1];var items;
+  if(mode==="practice"){items=u.practice.slice();if(u.sort)items.push({sort:u.sort});}
+  else{items=u.test.slice()}
+  items=items.map(function(x){return x});
+  var q=items.filter(function(x){return !x.sort}).length;var extra=u.sort&&mode==="practice"?u.sort.items.length:0;
+  Q={title:(mode==="test"?"Unit "+n+" Test":"Unit "+n+" Practice"),items:items,i:0,score:0,mode:mode,key:"u"+n,back:"u"+n,again:"u"+n+"/"+mode,max:q+extra,per:2};
+  showQ();
+}
+function runMix(kind){
+  var items=[],per=2;
+  if(kind==="mid"){for(var i=0;i<5;i++){items.push(UNITS[i].test[0],UNITS[i].test[1])}}
+  else{for(var i=0;i<10;i++){items.push(UNITS[i].test[0],UNITS[i].test[1])}}
+  Q={title:kind==="mid"?"Mid-term Test (Units 1–5)":"Final Test (Units 1–10)",items:items,i:0,score:0,mode:"test",key:kind,back:"",again:kind,max:items.length,per:2};
+  showQ();
+}
+function route(){
+  locked=false;try{speechSynthesis.cancel()}catch(e){}
+  var h=location.hash.replace("#","");
+  if(!h)return home();
+  if(h==="mid"||h==="final")return runMix(h);
+  var m=h.match(/^u(\d+)(?:\/(learn|practice|test))?$/);
+  if(!m||+m[1]<1||+m[1]>10)return home();
+  var n=+m[1];
+  if(!m[2])return unitPage(n);
+  if(m[2]==="learn")return learn(n);
+  runUnit(n,m[2]);
+}
+/* QR links use ?u=3&m=test  (query) — convert to hash */
+(function(){var p=new URLSearchParams(location.search);var u=p.get("u"),m=p.get("m");
+ if(!location.hash){if(m==="mid"||m==="final")location.hash=m;else if(u){location.hash="u"+u+(m?"/"+m:"")}}})();
+window.addEventListener("hashchange",route);route();
+</script>
+</body>
+</html>

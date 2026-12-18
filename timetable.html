@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>C2-EPE Class Timetable</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:"Segoe UI",Roboto,Arial,sans-serif;background:#f0f2f5;color:#0a0a4a}
+.top{background:#000080;color:#fff;padding:14px 16px;display:flex;align-items:center;gap:14px}
+.top img{width:64px;height:64px;object-fit:contain;flex:none}
+.top .org{color:#FFD700;font-size:.72rem;font-weight:700;letter-spacing:2px}
+.top h1{margin:2px 0;font-size:1.35rem;line-height:1.15}
+.top .sub{font-size:.85rem}
+.top .sub b{color:#FFD700}
+.wrap{max-width:1100px;margin:0 auto;padding:14px 12px 28px}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+.tab{border:2px solid #000080;background:#fff;color:#000080;border-radius:999px;padding:8px 16px;font-weight:700;font-size:.9rem;cursor:pointer}
+.tab[aria-pressed="true"]{background:#000080;color:#FFD700}
+.tab.s[aria-pressed="true"]{background:#FFD700;color:#000080;border-color:#FFD700}
+.meta{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;margin:6px 2px 10px;font-weight:600}
+.pill{background:#FFD700;color:#000080;border-radius:999px;padding:5px 14px;font-weight:800}
+.scroll{overflow-x:auto;border-radius:10px}
+.grid{display:grid;grid-template-columns:120px repeat(5,minmax(120px,1fr));gap:2px;min-width:760px}
+.grid>div{display:flex;align-items:center;justify-content:center;text-align:center;padding:10px 8px;min-height:56px;font-weight:500;font-size:.95rem;background:#fff}
+.grid .h{background:#FFD700;color:#000080;font-weight:800;min-height:46px}
+.grid .t{background:#000080;color:#FFD700;font-weight:800}
+.grid .band{grid-column:2 / span 5;background:#E6E9FF;color:#000080;font-weight:700}
+.grid .break{background:#FFF3B0}
+.vmc{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px;margin-top:14px}
+.vmc div{background:#E6E9FF;border-top:4px solid #FFD700;padding:10px 14px;font-size:.88rem;line-height:1.4;border-radius:0 0 6px 6px}
+.vmc b{display:block;letter-spacing:1px;font-size:.85rem;margin-bottom:3px}
+.vmc .cv{background:#000080;color:#fff}.vmc .cv b{color:#FFD700}
+.note{margin-top:12px;font-size:.8rem;color:#555;text-align:center}
+@media(max-width:700px){.grid .band{justify-content:flex-start;text-align:left;padding-left:14px}.grid .t,.grid .h:first-child{position:sticky;left:0;z-index:2}}
+@media(max-width:520px){.top h1{font-size:1.1rem}.top img{width:52px;height:52px}}
+</style>
+</head>
+<body>
+<div class="top">
+  <img src="logo.png" alt="C2-EPE logo">
+  <div><div class="org">C2-EPE DIGITAL ACADEMY</div><h1 id="title"></h1><div class="sub" id="sub"></div></div>
+</div>
+<div class="wrap">
+  <div class="tabs" id="levels" role="group" aria-label="Level"></div>
+  <div class="tabs" id="sessions" role="group" aria-label="Session"></div>
+  <div class="meta"><span class="pill" id="sessName"></span><span id="sessHours"></span></div>
+  <div class="scroll"><div class="grid" id="grid"></div></div>
+  <div class="vmc">
+    <div><b>VISION</b>To be a trusted academy where every learner in Cambodia builds the English and digital skills for a bright future.</div>
+    <div><b>MISSION</b>To provide quality English and digital education with caring teachers, modern tools and a safe, joyful place to learn.</div>
+    <div class="cv"><b>CORE VALUES</b>Respect · Integrity · Excellence · Care · Growth</div>
+  </div>
+  <div class="note">Monday to Friday · Swipe the table sideways on a phone</div>
+</div>
+<script>
+var DAYS=["Monday","Tuesday","Wednesday","Thursday","Friday"];
+function plan(times,circle,wrap,A,B,C){return [{t:times[0],band:circle},{t:times[1],c:A},{t:times[2],band:"Snack & Break",brk:1},{t:times[3],c:B},{t:times[4],c:C},{t:times[5],band:wrap}];}
+var SESS={
+ morning:{name:"Morning Class",hours:"8:00 – 11:00",times:["8:00 – 8:15","8:15 – 9:00","9:00 – 9:15","9:15 – 10:00","10:00 – 10:45","10:45 – 11:00"],warm:"Morning"},
+ afternoon:{name:"Afternoon Class",hours:"2:00 – 5:00",times:["2:00 – 2:15","2:15 – 3:00","3:00 – 3:15","3:15 – 4:00","4:00 – 4:45","4:45 – 5:00"],warm:"Afternoon"},
+ evening:{name:"Evening Class",hours:"5:00 – 8:00",times:["5:00 – 5:15","5:15 – 6:00","6:00 – 6:15","6:15 – 7:00","7:00 – 7:45","7:45 – 8:00"],warm:"Evening"}
+};
+var LEVELS={
+ k:{label:"Kindergarten",title:"Kindergarten Timetable",classes:"K0 · K1 · K2 · K3",book:"Phonics & Literacy Starter",sessions:["morning","afternoon"],
+  circle:function(w){return w+" Circle · Greetings & Calendar"},wrap:"Wrap-up · Goodbye Song",
+  A:["Sounds & Tracing","Words & Reading","Sounds & Tracing","Words & Reading","Phonics Practice"],
+  B:["Listening & Sounds","Writing & Tracing","Listening & Sounds","Writing & Tracing","Tim and Tom Story"],
+  C:["Songs & Movement","Art & Craft","Phonics Games","Tricky Words","Review & Games"]},
+ p:{label:"Primary",title:"Primary Timetable",classes:"Pre-A · A1 · A2",book:"Beehive",sessions:["morning","afternoon","evening"],
+  circle:function(w){return w+" Warm-up · Greetings & Review"},wrap:"Wrap-up · Homework Check",
+  A:["Words","Grammar","Words & Grammar","Story","Skills & Culture"],
+  B:["Listening & Speaking","Reading & Writing","Listening & Speaking","Reading & Writing","Writing Focus"],
+  C:["Workbook Practice","Phonics & Spelling","Workbook Practice","Story Activities","Project & Review"]},
+ m:{label:"Master",title:"Master Class Timetable",classes:"Master C1 · C2",book:"Master Companion",sessions:["morning","afternoon","evening"],
+  circle:function(w){return w+" Warm-up · Greetings & Review"},wrap:"Wrap-up · Homework Check",
+  A:["Reading & Vocabulary","Grammar & Usage","Listening","Speaking & Discussion","Unit Review"],
+  B:["Writing Skills","Vocabulary in Context","Writing Skills","Debate & Presentation","Writing Portfolio"],
+  C:["Companion Practice","Grammar Practice","Companion Practice","Reading Practice","Review & Games"]},
+ s:{label:"Secondary",title:"Secondary Timetable",classes:"Levels A1 – C2",book:"Upstream",sessions:["morning","afternoon","evening"],
+  circle:function(w){return w+" Warm-up · Greetings & Review"},wrap:"Wrap-up · Homework Check",
+  A:["Vocabulary","Grammar","Everyday English","Reading & Writing","Module Review"],
+  B:["Listening","Speaking","Listening","Speaking","Writing Portfolio"],
+  C:["Workbook Practice","Grammar Practice","Workbook Practice","Reading Practice","Review & Games"]}
+};
+var curL="k",curS="morning";
+function esc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;")}
+function mk(id,items,cur,cls,fn){
+  var el=document.getElementById(id);el.innerHTML="";
+  items.forEach(function(it){var b=document.createElement("button");b.className="tab "+cls;b.type="button";b.textContent=it.label;b.setAttribute("aria-pressed",it.key===cur?"true":"false");b.onclick=function(){fn(it.key)};el.appendChild(b);});
+}
+function render(){
+  var L=LEVELS[curL];
+  if(L.sessions.indexOf(curS)<0)curS=L.sessions[0];
+  var S=SESS[curS];
+  document.getElementById("title").textContent=L.title;
+  document.getElementById("sub").innerHTML=esc(L.classes)+" · <b>Textbook: "+esc(L.book)+"</b>";
+  mk("levels",["k","p","s","m"].map(function(k){return{key:k,label:LEVELS[k].label}}),curL,"",function(k){curL=k;render()});
+  mk("sessions",L.sessions.map(function(k){return{key:k,label:SESS[k].name.replace(" Class","")}}),curS,"s",function(k){curS=k;render()});
+  document.getElementById("sessName").textContent=S.name;
+  document.getElementById("sessHours").textContent=S.hours+" · Monday to Friday";
+  var rows=plan(S.times,L.circle(S.warm),L.wrap,L.A,L.B,L.C);
+  var h='<div class="h">Time</div>'+DAYS.map(function(d){return '<div class="h">'+d+'</div>'}).join("");
+  rows.forEach(function(r){
+    h+='<div class="t">'+r.t+'</div>';
+    if(r.band){h+='<div class="band'+(r.brk?' break':'')+'">'+esc(r.band)+'</div>';}
+    else{h+=r.c.map(function(x){return '<div>'+esc(x)+'</div>'}).join("");}
+  });
+  document.getElementById("grid").innerHTML=h;
+}
+try{var q=new URLSearchParams(location.search).get("level");if(q&&LEVELS[q])curL=q;}catch(e){}
+render();
+</script>
+</body>
+</html>

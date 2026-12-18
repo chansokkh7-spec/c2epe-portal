@@ -27801,6 +27801,15 @@ window.addEventListener('message', async function(e){
 document.addEventListener('keydown',function(e){ if(e.key==='Escape'){ var o=document.getElementById('cv-overlay'); if(o&&o.style.display!=='none') closeCvOverlay(); }});
 </script>
 <div id="c2-version-tag" style="position:fixed;left:6px;bottom:4px;z-index:2147483000;font:600 10px/1 system-ui,sans-serif;color:#000080;background:rgba(255,215,0,.85);padding:2px 6px;border-radius:8px;pointer-events:none;opacity:.8">Version 1</div>
+<script>
+(function(){try{
+  var t=document.getElementById("c2-version-tag"); if(!t) return;
+  t.style.transition="opacity .25s";
+  var timer=null;
+  function hide(){ t.style.opacity="0"; clearTimeout(timer); timer=setTimeout(function(){ t.style.opacity=".8"; },600); }
+  ["scroll","touchmove","wheel"].forEach(function(ev){ window.addEventListener(ev,hide,{passive:true,capture:true}); document.addEventListener(ev,hide,{passive:true,capture:true}); });
+}catch(e){}})();
+</script>
 <style>@media print{#c2-version-tag{display:none!important}}</style>
 <script>window.C2_VERSION="1";console.log("C2-EPE Portal version "+window.C2_VERSION);</script>
 <script>

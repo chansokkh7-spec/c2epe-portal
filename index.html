@@ -6168,8 +6168,8 @@ function examTierForLevel(level){
 }
 function getExamTier(id){ return EXAM_TIERS.find(function(t){ return t.id===id; }); }
 const EXAM_TERMS = [
-  { id:"monthly",  label:"Monthly Test", minutes:30, homeAllowed:true },
-  { id:"midterm",  label:"Mid-Term Exam", minutes:45, homeAllowed:true },
+  { id:"monthly",  label:"Monthly Test", minutes:30, homeAllowed:false },
+  { id:"midterm",  label:"Mid-Term Exam", minutes:45, homeAllowed:false },
   { id:"final",    label:"Final Exam", minutes:60, homeAllowed:false } // proctor code required — see Phase 3
 ];
 const EXAM_FRAMEWORKS = ["Cambridge ESOL Standard","IELTS Academic Standard","Oxford Online Standard"];

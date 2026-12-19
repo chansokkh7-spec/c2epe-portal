@@ -28550,7 +28550,7 @@ function remNextLive(slots){
 }
 function remCard(icon, title, body, tone, btn){
   var col = {red:"#c62828", amber:"#c65a00", green:"#2e7d32", blue:"#1565c0"}[tone] || "#1565c0";
-  return "<div class='rem-card' style='border-left:5px solid "+col+"'><div class='rem-h'><span>"+icon+" "+title+"</span>"+(btn ? "<button onclick=\""+btn[1]+"\">"+btn[0]+"</button>" : "")+"</div>"+body+"</div>";
+  return "<div class='rem-card' style='border-left:5px solid "+col+"'><div class='rem-h'><span>"+icon+" "+title+"</span>"+(btn ? "<button onclick=\"closeReminders();"+btn[1]+"\">"+btn[0]+"</button>" : "")+"</div>"+body+"</div>";
 }
 function remRow(main, sub, tag, tone){
   var col = {red:"#c62828", amber:"#c65a00", green:"#2e7d32"}[tone] || "#667";
@@ -28592,7 +28592,7 @@ async function remRender(){
       var rows = [];
       EXAM_TERMS.forEach(function(t){ var st = examTermStatus(t.id, cls); if(st.open) rows.push(remRow(t.label, "Open · " + st.text, "🔥 Open now · បើកឥឡូវ", "red")); else if(/^opens/.test(st.text)) rows.push(remRow(t.label, st.text, "Coming · ជិតមកដល់", "amber")); });
       if(!rows.length) return remCard("✏️", "Exams · ការប្រឡង", "<div class='rem-note'>No exam is open or coming up. · មិនទាន់មានការប្រឡង</div>", "green");
-      return remCard("✏️", "Exams · ការប្រឡង", rows.join(""), "red");
+      return remCard("✏️", "Exams · ការប្រឡង", rows.join(""), "red", ["Open","sdGo(openExamPortalPage)"]);
     });
     await run(async function(){
       var fees;
@@ -28616,7 +28616,7 @@ async function remRender(){
       await loadExamSchedule(true);
       var rows = [];
       EXAM_TERMS.forEach(function(t){ var st = examTermStatus(t.id, ""); if(st.open) rows.push(remRow(t.label, "Open · " + st.text, "🔥 Open now · បើកឥឡូវ", "red")); else if(/^opens/.test(st.text)) rows.push(remRow(t.label, st.text, "Coming · ជិតមកដល់", "amber")); });
-      return rows.length ? remCard("✏️", "Exams · ការប្រឡង", rows.join(""), "red") : "";
+      return rows.length ? remCard("✏️", "Exams · ការប្រឡង", rows.join(""), "red", ["Open","sdGo(openExamSchedulePage)"]) : "";
     });
   }
   await run(async function(){

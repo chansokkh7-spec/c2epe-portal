@@ -11592,8 +11592,20 @@ async function feeAutoCreateNext(f){
   try{
     if(!f || !window._fb || window.location.protocol === "file:") return null;
     if(f.autoNextDone || f.autoNext === false) return null;
-    if(String(f.type||"") !== "Monthly Tuition" || !f.studentId || !f.cls) return null;
+    if(String(f.type||"") !== "Monthly Tuition" || !f.cls) return null;
     var fb = window._fb, fs = await import("https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js");
+    // The fee may have been saved before the student list was loaded, so it has no studentId yet: find the student by exact name.
+    if(!f.studentId){
+      var nm = String(f.student||"").trim(), found = null;
+      if(nm){
+        var q1 = await fs.getDocs(fs.query(fs.collection(fb.db,"students"), fs.where("nameEn","==",nm)));
+        if(q1.size === 1) found = q1.docs[0].data();
+        else if(q1.empty){ var q2 = await fs.getDocs(fs.query(fs.collection(fb.db,"students"), fs.where("nameKm","==",nm))); if(q2.size === 1) found = q2.docs[0].data(); }
+      }
+      if(!found || !found.studentId) return { skipped:"This fee is not linked to an enrolled student (no exact name match), so the next invoice was not created." };
+      f.studentId = found.studentId;
+      try{ await fs.updateDoc(fs.doc(fb.db,"fees",f.id), { studentId:f.studentId }); }catch(eL){}
+    }
     // never twice: an earlier run may already have created the follow-up
     var dup = await fs.getDocs(fs.query(fs.collection(fb.db,"fees"), fs.where("studentId","==",f.studentId)));
     var already = dup.docs.some(function(d){ return d.data().prevFeeId === f.id; });

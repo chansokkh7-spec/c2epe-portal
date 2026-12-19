@@ -2662,6 +2662,10 @@ window.vidSrc=function(u){
       <div id="c2-pay-step1">
         <label for="c2-pay-course" style="font-size:.76rem;font-weight:700;color:#555;">Class / course · ថ្នាក់ / វគ្គ</label>
         <select id="c2-pay-course" onchange="c2PayRecalc()" style="width:100%;padding:10px;border:1.5px solid #e0e0e0;border-radius:8px;font-size:.92rem;margin:4px 0 12px;font-family:inherit;"></select>
+        <div id="c2-pay-kgrow" style="display:none;margin:-4px 0 12px;">
+          <label for="c2-pay-kgday" style="font-size:.76rem;font-weight:700;color:#555;">Kindergarten day · ម៉ោងសិក្សា</label>
+          <select id="c2-pay-kgday" onchange="c2PayRecalc()" style="width:100%;padding:10px;border:1.5px solid #e0e0e0;border-radius:8px;font-size:.92rem;margin-top:4px;font-family:inherit;"><option value="half">Half-day · ពាក់កណ្ដាលថ្ងៃ</option><option value="full">Full-day · ពេញមួយថ្ងៃ</option></select>
+        </div>
         <div style="font-size:.76rem;font-weight:700;color:#555;margin-bottom:6px;">Plan · គម្រោង</div>
         <div id="c2-pay-plans" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px;"></div>
         <div id="c2-pay-lines" style="background:#f7f8ff;border-radius:10px;padding:10px 12px;font-size:.84rem;"></div>
@@ -11619,6 +11623,7 @@ async function feeAutoCreateNext(f){
     if(!pr[course]) return { skipped:"Prices for " + f.cls + " are not set in Tuition Pricing." };
     var p = c2ZonePrices(pr[course], course, stu.priceZone, cfg);
     var amount = Number(p[months]);
+    if(f.kgDay === "full" && cfg && cfg.kgMonthly && Number(cfg.kgMonthly.half) > 0 && Number(cfg.kgMonthly.full) > 0) amount = amount * Number(cfg.kgMonthly.full) / Number(cfg.kgMonthly.half);
     if(!(amount > 0)) return { skipped:"No " + months + "-month price for " + course + " in Tuition Pricing." };
     amount = Math.round(amount * 100) / 100;
     var today = c2Today(), base = f.periodEnd || f.dueDate || today; if(base < today) base = today;
@@ -12497,7 +12502,7 @@ async function c2OpenPay(){
   if(st.online && st.onlineCourse) opts.push(st.onlineCourse);
   if(!opts.length && st.cls) opts.push(st.cls);
   document.getElementById("c2-pay-course").innerHTML = opts.map(function(c){ return "<option>"+escapeHtml(c)+"</option>"; }).join("");
-  c2Pay.plan = 1; c2Pay.game = null; try{ document.getElementById('c2-pay-gcode').value = ''; document.getElementById('c2-pay-gmsg').textContent = ''; }catch(e){}
+  c2Pay.plan = 1; c2Pay.kgDay = ""; try{ var _kd = document.getElementById("c2-pay-kgday"); if(_kd) _kd.value = "half"; }catch(e){} c2Pay.game = null; try{ document.getElementById('c2-pay-gcode').value = ''; document.getElementById('c2-pay-gmsg').textContent = ''; }catch(e){}
   ["c2-pay-step2","c2-pay-step3"].forEach(function(id){ document.getElementById(id).style.display = "none"; });
   document.getElementById("c2-pay-step1").style.display = "block";
   document.getElementById("c2-pay-modal").style.display = "block";
@@ -12582,6 +12587,19 @@ function tpCalAddSuggested(){ tpCalRender(tpCalRead().concat(JSON.parse(JSON.str
 function c2PayRecalc(){
   var course = document.getElementById("c2-pay-course").value; c2Pay.course = course;
   var p = c2ZonePrices((c2Pay.cfg.prices||{})[course] || {}, course, c2Pay.student && c2Pay.student.priceZone, c2Pay.cfg), msg = document.getElementById("c2-pay-msg1");
+  // Kindergarten classroom (K0–K3): Half-day uses the table price; Full-day = table price × (Full-day ÷ Half-day).
+  var isKgCls = /^K[0-3]$/.test(course), kgRow = document.getElementById("c2-pay-kgrow"), kgDay = "";
+  if(kgRow) kgRow.style.display = isKgCls ? "block" : "none";
+  if(isKgCls){
+    var kgp = (c2Pay.cfg && c2Pay.cfg.kgMonthly) || {}, kgH = Number(kgp.half) || 0, kgF = Number(kgp.full) || 0;
+    kgDay = (document.getElementById("c2-pay-kgday") || {}).value === "full" ? "full" : "half";
+    if(kgDay === "full" && kgH > 0 && kgF > 0){
+      var pk = Object.assign({}, p), ratio = kgF / kgH;
+      [1,3,6,12].forEach(function(m){ if(pk[m] > 0) pk[m] = Math.round(pk[m] * ratio * 100) / 100; });
+      p = pk;
+    }
+  }
+  c2Pay.kgDay = kgDay; c2Pay.courseLabel = course + (kgDay === "full" ? " (Full-day)" : (kgDay === "half" ? " (Half-day)" : ""));
   var plans = TP_PLANS.filter(function(pl){ return p[pl.m] > 0; });
   if(!plans.length){
     document.getElementById("c2-pay-plans").innerHTML = ""; document.getElementById("c2-pay-lines").innerHTML = "";
@@ -12602,7 +12620,7 @@ function c2PayRecalc(){
   var today = c2Today(), year = c2SchoolYear(c2Pay.cfg, today), pl = TP_PLANS.find(function(x){ return x.m === c2Pay.plan; });
   var isOnline = /^Online /.test(course), st = c2Pay.student;
   var from = isOnline ? ((st.onlineUntil && st.onlineUntil > today) ? st.onlineUntil : today) : ((st.paidUntil && st.paidUntil > today) ? st.paidUntil : today);
-  var lines = [{ kind:"tuition", name:"Tuition — " + course, desc: pl.label + " · " + from + " → " + c2AddMonths(from, pl.m), amount: Number(p[c2Pay.plan]), months: pl.m }];
+  var lines = [{ kind:"tuition", name:"Tuition — " + c2Pay.courseLabel, desc: pl.label + " · " + from + " → " + c2AddMonths(from, pl.m), amount: Number(p[c2Pay.plan]), months: pl.m }];
   if(p.admission > 0 && !st.admissionPaid && !c2PaidBefore("admission")) lines.push({ kind:"admission", name:"Admission fee", desc:"One time · ថ្លៃចុះឈ្មោះ", amount:Number(p.admission) });
   if(p.exam > 0 && !c2PaidBefore("exam", year)) lines.push({ kind:"exam", name:"Yearly exam fee", desc:"School year " + year, amount:Number(p.exam), year: year });
   if(p.__discount){ lines[0].desc += " · 🌾 Province rate −" + p.__discount + "%"; }
@@ -12649,8 +12667,8 @@ async function c2PaySend(){
   var btn = document.getElementById("c2-pay-send"); btn.disabled = true; btn.textContent = "Sending…";
   var st = c2Pay.student;
   var data = { kind:"tuition-plan", studentId: studentSession.studentId, studentName: st.nameEn || st.nameKm || studentSession.name, cls: c2Pay.course,
-    feeType: "Tuition — " + c2Pay.course + " · " + (TP_PLANS.find(function(x){ return x.m === c2Pay.plan; }) || {}).label, amount: Math.round(c2Pay.total*100)/100,
-    months: c2Pay.plan, lines: c2Pay.lines, bank: (c2Pay.banks[c2Pay.bank] || {}).bankName || "", reference: ref,
+    feeType: "Tuition — " + (c2Pay.courseLabel || c2Pay.course) + " · " + (TP_PLANS.find(function(x){ return x.m === c2Pay.plan; }) || {}).label, amount: Math.round(c2Pay.total*100)/100,
+    months: c2Pay.plan, kgDay: c2Pay.kgDay || "", lines: c2Pay.lines, bank: (c2Pay.banks[c2Pay.bank] || {}).bankName || "", reference: ref,
     gameCode: c2Pay.gameApplied && c2Pay.game ? c2Pay.game.code : "", status:"pending", claimedAt: new Date().toISOString(), source:"student-dashboard" };
   try {
     var {db, collection, addDoc} = window._fb; var cdoc = await addDoc(collection(db,"paymentClaims"), data);
@@ -12718,7 +12736,7 @@ async function c2ApproveTuitionClaim(claimId){
     var now = new Date().toISOString();
     var fee = { student: st.nameEn || st.nameKm || c.studentName, studentId: c.studentId, studentGender: st.gender || "", cls: c.cls, type: c.feeType || ("Tuition — " + c.cls),
       amount: Number(c.amount), originalAmount: Number(c.amount), discountPercent: 0, paidAmount: Number(c.amount), status: "paid", paymentMethod: "bank", paidAt: now,
-      dueDate: today, term: lines[0] ? lines[0].desc.split(" · ")[0] : "", periodStart: from, periodEnd: to, lines: lines,
+      dueDate: today, term: lines[0] ? lines[0].desc.split(" · ")[0] : "", periodStart: from, periodEnd: to, lines: lines, kgDay: c.kgDay || "",
       note: "Paid by " + (c.bank||"bank") + " · ref " + (c.reference||"—") + " · approved by " + (currentTeacherName || (currentUser && currentUser.email) || ""),
       createdBy: currentTeacherName || "", createdAt: now, updatedAt: now };
     var ref = await addDoc(collection(db,"fees"), fee);

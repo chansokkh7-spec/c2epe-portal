@@ -15133,7 +15133,7 @@ function closeProctorCodesPage(){
   document.getElementById("proctor-codes-page").style.display = "none";
 }
 // Which book's questions does each class sit? (a class can use several books, so the Owner picks the book when making the code)
-var EXAM_BOOKS_BY_CLASS = { "Starters": [["starter","Stage 1 (first book: Starter)"],["b1","Stage 2 (second book: Book 1)"]], "Movers": [["m2","Stage 1 (first book: Book 2)"],["m3","Stage 2 (second book: Book 3)"]] };
+var EXAM_BOOKS_BY_CLASS = { "Starters": [["starter","Stage 1 (first book: Starter)"],["b1","Stage 2 (second book: Book 1)"]], "Movers": [["m2","Stage 1 (first book: Book 2)"],["m3","Stage 2 (second book: Book 3)"]], "Flyers": [["f4","Stage 1 (first book: Book 4)"],["f5","Stage 2 (second book: Book 5)"],["f6","Stage 3 (third book: Book 6)"]] };
 function onProctorClassChange(){
   var cls = (document.getElementById("proctor-class-sel")||{}).value || "";
   var bs = document.getElementById("proctor-book-sel"); if(!bs) return;
@@ -15643,6 +15643,7 @@ function examBankKeyForClass(cls){
   var c = String(cls||"").toLowerCase();
   if(c.indexOf("starter") >= 0) return "starter";
   if(c.indexOf("mover") >= 0) return "m2";
+  if(c.indexOf("flyer") >= 0) return "f4";
   return "";
 }
 function examBankLoad(key){

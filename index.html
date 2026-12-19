@@ -3268,8 +3268,8 @@ window.vidSrc=function(u){
         <select id="exam-term-sel" onchange="onExamTermChange()" style="width:100%;padding:9px 11px;border:1.5px solid #e0e0e0;border-radius:7px;font-size:.85rem;outline:none;margin-bottom:10px;font-family:inherit;">
           <option value="monthly">Monthly Test (30 min) — 🔒 at school, teacher-proctored</option>
           <option value="midterm">Mid-Term Exam (45 min) — 🔒 at school, teacher-proctored</option>
-          <option value="mock">Mock Test (45 min) — 🔒 at school, teacher-proctored</option>
-          <option value="final">Final Exam (60 min) — 🔒 at school, teacher-proctored</option>
+          <option value="mock">Mock Test (2 hours) — 🔒 at school, teacher-proctored</option>
+          <option value="final">Final Exam (2 hours) — 🔒 at school, teacher-proctored</option>
         </select>
 
         <div id="exam-proctor-code-wrap" style="display:none;margin-bottom:10px;">
@@ -3338,11 +3338,21 @@ window.vidSrc=function(u){
       </div>
     </div>
 
+    <div id="exam-bank-view" style="display:none;">
+      <div style="background:#fff;border-radius:12px;box-shadow:0 1px 6px rgba(0,0,0,.08);padding:16px 14px;margin-bottom:12px;position:sticky;top:0;z-index:5;">
+        <div id="exam-bank-title" style="font-weight:800;color:#1a1a2e;font-size:.95rem;"></div>
+        <div id="exam-bank-progress" style="font-size:.78rem;color:#5e35b1;font-weight:700;margin-top:3px;"></div>
+      </div>
+      <div id="exam-bank-body"></div>
+      <div id="exam-bank-msg" style="display:none;font-size:.82rem;margin:10px 0;padding:9px 12px;border-radius:7px;background:#fff3e0;color:#c65a00;"></div>
+      <button id="exam-bank-submit" onclick="submitExamBank()" style="width:100%;padding:14px;background:#2e7d32;color:#fff;border:none;border-radius:10px;font-weight:800;font-size:.95rem;cursor:pointer;margin:6px 0 30px;">✅ Submit Exam</button>
+    </div>
+
     <div id="exam-result-view" style="display:none;background:#fff;border-radius:12px;box-shadow:0 1px 6px rgba(0,0,0,.08);padding:30px 20px;text-align:center;">
       <div style="font-size:2.5rem;margin-bottom:10px;">✅</div>
       <div style="font-weight:800;font-size:1.1rem;color:#1a1a2e;margin-bottom:10px;">Exam Submitted!</div>
       <div id="exam-result-score" style="font-size:1.8rem;font-weight:800;color:#5e35b1;margin-bottom:14px;"></div>
-      <div style="background:#e3f2fd;border-radius:10px;padding:14px;text-align:left;font-size:.8rem;color:#1565c0;line-height:1.6;">
+      <div id="exam-result-note" style="background:#e3f2fd;border-radius:10px;padding:14px;text-align:left;font-size:.8rem;color:#1565c0;line-height:1.6;">
         📝 Listening &amp; Reading are graded automatically. Your Writing and Speaking will be reviewed by a teacher — your final Pass/Needs Improvement result will appear here and be shared with your parent once grading is complete.
       </div>
       <button onclick="closeExamPortalPage()" style="margin-top:18px;padding:10px 24px;background:#000080;color:#FFD700;border:none;border-radius:20px;font-weight:700;cursor:pointer;font-size:.85rem;">Done</button>
@@ -6174,8 +6184,8 @@ function getExamTier(id){ return EXAM_TIERS.find(function(t){ return t.id===id; 
 const EXAM_TERMS = [
   { id:"monthly",  label:"Monthly Test", minutes:30, homeAllowed:false },
   { id:"midterm",  label:"Mid-Term Exam", minutes:45, homeAllowed:false },
-  { id:"mock",     label:"Mock Test", minutes:45, homeAllowed:false },
-  { id:"final",    label:"Final Exam", minutes:60, homeAllowed:false } // proctor code required — see Phase 3
+  { id:"mock",     label:"Mock Test", minutes:120, homeAllowed:false },
+  { id:"final",    label:"Final Exam", minutes:120, homeAllowed:false } // proctor code required — see Phase 3
 ];
 const EXAM_FRAMEWORKS = ["Cambridge ESOL Standard","IELTS Academic Standard","Oxford Online Standard"];
 
@@ -15444,6 +15454,8 @@ async function openExamPortalPage(){
   document.getElementById("exam-listening-view").style.display = "none";
   document.getElementById("exam-reading-view").style.display = "none";
   document.getElementById("exam-result-view").style.display = "none";
+  var _bv = document.getElementById("exam-bank-view"); if(_bv) _bv.style.display = "none";
+  examBankMeta = null; var _wv = document.getElementById("exam-writing-view"); if(_wv) _wv.style.display = "none"; var _sv2 = document.getElementById("exam-speaking-view"); if(_sv2) _sv2.style.display = "none";
 
   var examLevel = classToExamLevel(studentSession.cls);
   examCurrentTier = examTierForLevel(examLevel);
@@ -15606,9 +15618,157 @@ async function saveExamSchedule(){
 }
 
 function closeExamPortalPage(){
+  try{ speechSynthesis.cancel(); }catch(e){}
   document.getElementById("exam-portal-page").style.display = "none";
   stopExamTimer();
   stopTabSwitchTracking();
+}
+
+// ══════════════ QUESTION BANK EXAMS (Beehive Starter first) ══════════════
+// Each level has a file exam-bank-<key>.js with a pool of questions per test. Every student gets a different random
+// draw from the pool, options are shuffled, and everything is marked automatically. To grow the bank, add questions to the pool.
+var examBankItems = [], examBankAnswers = {}, examBankMeta = null;
+var EXAM_BANK_SKILLS = [["listening","🎧 Listening"],["vocab","📚 Vocabulary"],["numbers","🔢 Numbers"],["phonics","🔤 Letters & Sounds"],["grammar","✏️ Grammar"],["reading","📖 Reading"]];
+function examActiveCfg(){
+  if(examBankMeta && examBankMeta.active) return { listening:{questions:[]}, reading:{questions:[]}, writing:examBankMeta.wr, speaking:examBankMeta.sp };
+  return examContentConfig[examCurrentTier];
+}
+function examBankKeyForClass(cls){
+  var c = String(cls||"").toLowerCase();
+  if(c.indexOf("starter") >= 0) return "starter";
+  return "";
+}
+function examBankLoad(key){
+  return new Promise(function(resolve){
+    if(window.C2_EXAM_BANK && window.C2_EXAM_BANK[key]) return resolve(window.C2_EXAM_BANK[key]);
+    var sc = document.createElement("script");
+    sc.src = "exam-bank-"+key+".js?v="+Date.now();
+    sc.onload = function(){ resolve((window.C2_EXAM_BANK||{})[key] || null); };
+    sc.onerror = function(){ resolve(null); };
+    document.head.appendChild(sc);
+  });
+}
+function examShuffle(a){ for(var i=a.length-1;i>0;i--){ var j=Math.floor(Math.random()*(i+1)); var t=a[i]; a[i]=a[j]; a[j]=t; } return a; }
+async function examBankStart(key, term){
+  var bank = await examBankLoad(key);
+  var cfg = bank && bank.tests && bank.tests[term];
+  if(!cfg || !cfg.pool || !cfg.pool.length) return false;
+  var picked = examShuffle(cfg.pool.slice()).slice(0, Math.min(cfg.count || cfg.pool.length, cfg.pool.length));
+  var order = {}; EXAM_BANK_SKILLS.forEach(function(x,i){ order[x[0]] = i; });
+  picked.sort(function(a,b){ return (order[a.s]||0) - (order[b.s]||0); });   // stable enough: groups by skill, random inside
+  examBankItems = picked.map(function(q){
+    var correct = q.o[0], opts = q.o.slice();
+    var numeric = opts.every(function(x){ return /^\d+$/.test(x); });
+    if(numeric) opts.sort(function(a,b){ return a-b; }); else examShuffle(opts);
+    return { q:q, opts:opts, ans:opts.indexOf(correct) };
+  });
+  examBankAnswers = {};
+  var ti = EXAM_TERMS.find(function(t){ return t.id===term; });
+  examBankMeta = { key:key, term:term, title:(bank.title||"") + " · " + (ti?ti.label:term), total:examBankItems.length, active:true, result:null,
+    wr:null, sp:null };
+  if(cfg.writing && cfg.writing.length && cfg.speaking && cfg.speaking.length){
+    var wp = cfg.writing[Math.floor(Math.random()*cfg.writing.length)], sp = cfg.speaking[Math.floor(Math.random()*cfg.speaking.length)];
+    examBankMeta.wr = { task1:wp[0], task2:wp[1] };
+    examBankMeta.sp = { part1:sp[0], part2:sp[1], part3:sp[2] };
+  }
+  ["exam-writing-task1-text","exam-writing-task2-text"].forEach(function(id){ var e=document.getElementById(id); if(e) e.value=""; });
+  document.getElementById("exam-setup-view").style.display = "none";
+  document.getElementById("exam-bank-view").style.display = "block";
+  document.getElementById("exam-bank-title").textContent = examBankMeta.title;
+  examBankRender();
+  startExamTimer(cfg.minutes || (ti ? ti.minutes : 60));
+  startTabSwitchTracking();
+  window.scrollTo(0,0);
+  return true;
+}
+function examBankRender(){
+  var html = "", last = "";
+  examBankItems.forEach(function(it,i){
+    var q = it.q;
+    if(q.s !== last){
+      last = q.s; var nm = (EXAM_BANK_SKILLS.find(function(x){ return x[0]===q.s; })||[0,q.s])[1];
+      html += "<div style='font-weight:800;color:#fff;background:#5e35b1;border-radius:8px;padding:8px 12px;margin:18px 0 10px;font-size:.88rem;'>"+nm+"</div>";
+    }
+    html += "<div id='eb-q-"+i+"' style='background:#fff;border-radius:12px;box-shadow:0 1px 6px rgba(0,0,0,.08);padding:14px;margin-bottom:12px;'>"
+      + "<div style='font-weight:800;font-size:.9rem;margin-bottom:8px;color:#1a1a2e;'>"+(i+1)+". "+escapeHtml(q.q)+"</div>"
+      + (q.c ? "<div style='background:#fff8e1;border-radius:8px;padding:10px 12px;margin-bottom:10px;font-size:1rem;line-height:1.5;'>📖 "+escapeHtml(q.c)+"</div>" : "")
+      + (q.p ? "<div style='font-size:2.6rem;text-align:center;margin:6px 0 10px;line-height:1.25;word-break:break-all;'>"+escapeHtml(q.p)+"</div>" : "")
+      + (q.l ? "<button type='button' onclick='examBankSpeak("+i+")' style='width:100%;padding:11px;background:#5e35b1;color:#fff;border:none;border-radius:8px;font-weight:700;cursor:pointer;margin-bottom:10px;font-size:.88rem;'>▶️ Listen (tap to replay)</button>" : "")
+      + "<div style='display:grid;grid-template-columns:1fr 1fr;gap:8px;'>"
+      + it.opts.map(function(o,oi){
+          var big = /^[^\x00-\x7F]+$/.test(o) ? "font-size:1.8rem;" : "font-size:.9rem;";
+          return "<button type='button' id='eb-o-"+i+"-"+oi+"' onclick='examBankPick("+i+","+oi+")' style='padding:12px 8px;border:2px solid #e0e0e0;border-radius:10px;background:#fff;cursor:pointer;font-weight:700;"+big+"'>"+escapeHtml(o)+"</button>";
+        }).join("")
+      + "</div></div>";
+  });
+  document.getElementById("exam-bank-body").innerHTML = html;
+  examBankProgress();
+}
+function examBankSpeak(i){
+  try { speechSynthesis.cancel(); var u = new SpeechSynthesisUtterance(examBankItems[i].q.l); u.lang = "en-US"; u.rate = .8; speechSynthesis.speak(u); }
+  catch(e){ alert("This device cannot play the sound. Please tell your teacher."); }
+}
+function examBankPick(i,oi){
+  examBankAnswers[i] = oi;
+  examBankItems[i].opts.forEach(function(_,k){
+    var b = document.getElementById("eb-o-"+i+"-"+k); if(!b) return;
+    b.style.borderColor = k===oi ? "#5e35b1" : "#e0e0e0";
+    b.style.background = k===oi ? "#ede7f6" : "#fff";
+  });
+  examBankProgress();
+}
+function examBankProgress(){
+  var n = Object.keys(examBankAnswers).length;
+  document.getElementById("exam-bank-progress").textContent = "Answered " + n + " / " + examBankItems.length;
+}
+async function submitExamBank(){
+  var n = Object.keys(examBankAnswers).length, total = examBankItems.length;
+  var msg = document.getElementById("exam-bank-msg");
+  if(n < total){
+    var firstMissing = 0; for(var k=0;k<total;k++){ if(examBankAnswers[k]===undefined){ firstMissing = k; break; } }
+    if(!confirm("You have not answered " + (total-n) + " question(s). Submit anyway?")){
+      var el = document.getElementById("eb-q-"+firstMissing); if(el) el.scrollIntoView({behavior:"smooth",block:"center"});
+      return;
+    }
+  } else if(!confirm("Submit your exam now? You cannot change your answers after this.")) return;
+  var btn = document.getElementById("exam-bank-submit"); btn.disabled = true; btn.textContent = "Submitting...";
+  var score = 0, by = {}, tot = {}, ansStr = "";
+  examBankItems.forEach(function(it,i){
+    var s = it.q.s; tot[s] = (tot[s]||0)+1;
+    var ok = examBankAnswers[i] === it.ans;
+    if(ok){ score++; by[s] = (by[s]||0)+1; }
+    ansStr += it.q.i + ":" + (examBankAnswers[i]===undefined ? "-" : (ok ? "1" : "0")) + ";";
+  });
+  var pct = Math.round(score*100/Math.max(1,total));
+  examBankMeta.result = { score:score, total:total, by:by, tot:tot, ansStr:ansStr, pct:pct };
+  if(examBankMeta.wr && examBankMeta.sp){
+    // Continue to Writing then Speaking (a teacher marks and approves those two parts)
+    btn.disabled = false; btn.textContent = "✅ Submit Exam";
+    document.getElementById("exam-bank-view").style.display = "none";
+    document.getElementById("exam-writing-task1-prompt").textContent = examBankMeta.wr.task1;
+    document.getElementById("exam-writing-task2-prompt").textContent = examBankMeta.wr.task2;
+    document.getElementById("exam-writing-view").style.display = "block";
+    updateExamWordCount(1); updateExamWordCount(2);
+    window.scrollTo(0,0);
+    return;
+  }
+  var flags = [];
+  if(examTimeExceeded) flags.push("Exceeded time limit");
+  if(examTabSwitchCount > 0) flags.push(examTabSwitchCount + " tab switch(es)");
+  await saveExamAttempt(score, total, by.listening||0, score-(by.listening||0), {
+    mode:"bank", bankKey:examBankMeta.key, bankTotals:tot, bankCorrect:by, bankAnswers:ansStr,
+    overallPct:pct, overallPass: pct >= passMark(), gradingStatus:"graded",
+    timeExceeded: examTimeExceeded, tabSwitches: examTabSwitchCount, proctorVerified: examProctorVerified,
+    integrityFlag: flags.length ? flags.join("; ") : "Clean"
+  });
+  stopExamTimer(); stopTabSwitchTracking();
+  try{ speechSynthesis.cancel(); }catch(e){}
+  btn.disabled = false; btn.textContent = "✅ Submit Exam";
+  document.getElementById("exam-bank-view").style.display = "none";
+  document.getElementById("exam-result-view").style.display = "block";
+  document.getElementById("exam-result-score").textContent = score + " / " + total + "  (" + pct + "%)";
+  var lines = EXAM_BANK_SKILLS.filter(function(x){ return tot[x[0]]; }).map(function(x){ return x[1] + ": " + (by[x[0]]||0) + " / " + tot[x[0]]; });
+  document.getElementById("exam-result-note").innerHTML = "✅ Your exam was marked automatically.<br><br>" + lines.join("<br>") + "<br><br>" + (pct >= passMark() ? "🎉 Well done! You passed." : "💪 Keep practising. Your teacher will help you.");
 }
 
 // Fallback when no audio file is uploaded: the phone reads the listening script aloud (the script is never shown to the student)
@@ -15661,6 +15821,18 @@ async function beginExam(){
   }
 
   msg.style.display = "none";
+  var bankKey = examBankKeyForClass(studentSession && studentSession.cls);
+  if(bankKey){
+    var sb = document.getElementById("exam-start-btn"); if(sb){ sb.disabled = true; sb.textContent = "Loading exam..."; }
+    var okBank = await examBankStart(bankKey, term);
+    if(sb){ sb.disabled = false; sb.textContent = "Start Exam →"; }
+    if(!okBank){
+      msg.style.cssText = "display:block;background:#ffebee;color:#c62828;font-size:.8rem;margin-bottom:10px;padding:8px 12px;border-radius:7px;";
+      msg.textContent = "❌ The exam questions could not be loaded. Check the internet and try again, or tell your teacher.";
+    }
+    return;
+  }
+  examBankMeta = null;
   examListeningAnswers = {}; examReadingAnswers = {};
   var tierCfg = examContentConfig[examCurrentTier];
 
@@ -15691,7 +15863,7 @@ async function beginExam(){
 }
 
 function submitExamSection(section){
-  var tierCfg = examContentConfig[examCurrentTier];
+  var tierCfg = examActiveCfg();
   if(section === "listening"){
     var lqs = (tierCfg.listening.questions||[]).filter(function(q){ return q.text; });
     if(Object.keys(examListeningAnswers).length < lqs.length){
@@ -15817,7 +15989,7 @@ function stopExamRecording(partNum){
 async function finishExam(){
   var msg = document.getElementById("exam-speaking-msg");
   var btn = document.getElementById("exam-speaking-submit-btn");
-  var tierCfg = examContentConfig[examCurrentTier];
+  var tierCfg = examActiveCfg();
   var requiredParts = [tierCfg.speaking.part1, tierCfg.speaking.part2, tierCfg.speaking.part3].filter(Boolean).length;
   var recordedParts = Object.keys(examSpeakingRecorders).filter(function(k){ return examSpeakingRecorders[k].blob; }).length;
 
@@ -15849,13 +16021,20 @@ async function finishExam(){
   var totalQs = (tierCfg.listening.questions||[]).filter(function(q){return q.text;}).length
     + (tierCfg.reading.questions||[]).filter(function(q){return q.text;}).length;
   var autoScore = examListeningScore + examReadingScore;
+  var bankExtra = {}, lScore = examListeningScore, rScore = examReadingScore, isBank = !!(examBankMeta && examBankMeta.active && examBankMeta.result);
+  if(isBank){
+    var br = examBankMeta.result;
+    totalQs = br.total; autoScore = br.score; lScore = br.by.listening||0; rScore = br.score - lScore;
+    bankExtra = { mode:"bank", bankKey:examBankMeta.key, bankTotals:br.tot, bankCorrect:br.by, bankAnswers:br.ansStr, bankPct:br.pct };
+  }
 
   var flags = [];
   if(examTimeExceeded) flags.push("Time exceeded");
   if(examTabSwitchCount > 0) flags.push(examTabSwitchCount + " tab switch(es)");
   var integrityFlag = flags.length ? flags.join("; ") : "Clean";
 
-  await saveExamAttempt(autoScore, totalQs, examListeningScore, examReadingScore, Object.assign({
+  await saveExamAttempt(autoScore, totalQs, lScore, rScore, Object.assign(bankExtra, {
+    writingTask1Prompt: (isBank ? examBankMeta.wr.task1 : ""), writingTask2Prompt: (isBank ? examBankMeta.wr.task2 : ""),
     writingTask1Text: document.getElementById("exam-writing-task1-text").value.trim(),
     writingTask2Text: document.getElementById("exam-writing-task2-text").value.trim(),
     timeExceeded: examTimeExceeded,
@@ -15869,7 +16048,9 @@ async function finishExam(){
 
   document.getElementById("exam-speaking-view").style.display = "none";
   document.getElementById("exam-result-view").style.display = "block";
-  document.getElementById("exam-result-score").textContent = "Listening + Reading: " + autoScore + " / " + totalQs;
+  document.getElementById("exam-result-score").textContent = (isBank ? "Questions: " : "Listening + Reading: ") + autoScore + " / " + totalQs;
+  if(isBank){ document.getElementById("exam-result-note").innerHTML = "✅ Your answers were marked automatically.<br><br>✍️🗣️ Your <b>Writing</b> and <b>Speaking</b> were sent to your teacher. Your final result will appear here after your teacher checks and approves them."; examBankMeta = null; return; }
+  document.getElementById("exam-result-note").innerHTML = "📝 Listening &amp; Reading are graded automatically. Your Writing and Speaking will be reviewed by a teacher — your final result will appear here once grading is complete.";
 }
 
 async function saveExamAttempt(totalScore, totalQs, listeningScore, readingScore, extra){
@@ -15986,7 +16167,7 @@ function openExamGradeDetailModal(id){
     "<div style='font-weight:800;font-size:1.05rem;color:#1a1a2e;margin-bottom:2px;'>"+escapeHtml(a.studentName||"")+"</div>"
     + "<div style='font-size:.78rem;color:#999;margin-bottom:10px;'>"+escapeHtml(a.cls||"")+" · "+escapeHtml(a.term||"")+" · "+escapeHtml(a.framework||"")+"</div>"
     + integrityHTML
-    + "<div style='background:#f0f7ff;border-radius:8px;padding:10px 12px;margin-bottom:14px;font-size:.82rem;color:#1565c0;'>🎧📖 Listening + Reading (auto-graded): <strong>"+a.totalScore+" / "+a.totalQuestions+"</strong></div>"
+    + "<div style='background:#f0f7ff;border-radius:8px;padding:10px 12px;margin-bottom:14px;font-size:.82rem;color:#1565c0;'>🎧📖 Auto-graded questions: <strong>"+a.totalScore+" / "+a.totalQuestions+"</strong></div>"
 
     + "<div style='font-weight:700;font-size:.85rem;color:#000080;margin:14px 0 6px;'>✍️ Writing Task 1</div>"
     + "<div style='background:#f9f9fb;border-radius:8px;padding:10px 12px;font-size:.8rem;color:#444;line-height:1.6;max-height:150px;overflow-y:auto;margin-bottom:8px;'>"+escapeHtml(a.writingTask1Text||"(no response)")+"</div>"
@@ -16004,7 +16185,7 @@ function openExamGradeDetailModal(id){
     + "<textarea id='eg-feedback' rows='2' style='width:100%;padding:8px 10px;border:1.5px solid #e0e0e0;border-radius:7px;font-size:.82rem;outline:none;font-family:inherit;resize:vertical;margin-bottom:16px;'>"+escapeHtml(a.feedback||"")+"</textarea>"
 
     + "<div id='eg-msg' style='display:none;font-size:.78rem;margin-bottom:10px;padding:8px 11px;border-radius:7px;'></div>"
-    + "<button onclick='saveExamGrade()' style='width:100%;padding:11px;background:#5e35b1;color:#fff;border:none;border-radius:8px;font-weight:700;cursor:pointer;font-size:.88rem;margin-bottom:8px;'>💾 Save Grade</button>"
+    + "<button onclick='saveExamGrade()' style='width:100%;padding:11px;background:#5e35b1;color:#fff;border:none;border-radius:8px;font-weight:700;cursor:pointer;font-size:.88rem;margin-bottom:8px;'>✅ Approve &amp; Save Grade</button>"
     + "<button onclick='closeExamGradeDetailModal()' style='width:100%;padding:8px;background:none;border:none;color:#aaa;cursor:pointer;font-size:.8rem;'>Close</button>";
 
   document.getElementById("exam-grade-detail-modal").style.display = "flex";
@@ -20906,7 +21087,7 @@ function sdTermResultsHTML(d){
     var avg = vals.length ? vals.reduce(function(a,b){return a+b;},0)/vals.length : 0;
     return "<tr><td style='padding:9px 6px;font-weight:700'>"+sdEsc(r.term||'—')+"</td><td style='text-align:center'>"+cell(c.monthlyQuiz)+"</td><td style='text-align:center'>"+cell(c.midTerm)+"</td><td style='text-align:center'>"+cell(c.finalTest)+"</td><td style='text-align:center'>"+cell(avg)+"</td></tr>";
   }).join('');
-  var names = {monthly:'Monthly Test', midterm:'Mid-Term Exam', final:'Final Exam'};
+  var names = {monthly:'Monthly Test', midterm:'Mid-Term Exam', mock:'Mock Test', final:'Final Exam'};
   var exRows = (d.exams||[]).slice(0,8).map(function(a){
     var res;
     if(a.gradingStatus==='graded' && a.overallPct!=null) res = "<b style='color:"+(a.overallPct>=passMark(a.submittedAt)?"#1f7a5c":"#c62828")+"'>"+a.overallPct+"%</b> "+(a.overallPass?"✅ Pass":"⚠️ Not yet");

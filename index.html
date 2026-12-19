@@ -18235,6 +18235,21 @@ function closeAnnounceModal(){
   document.getElementById("announce-modal").style.display = "none";
 }
 
+// Facebook limits posts that contain links (8 a month on a free Page). Remove web links from the Facebook text only
+// (Telegram keeps them). Links to Facebook / Instagram / WhatsApp do not count toward the limit, so they stay.
+function fbStripLinks(t){
+  var keep = /(^|\.)(facebook\.com|fb\.com|fb\.me|m\.me|instagram\.com|whatsapp\.com|wa\.me|threads\.net)$/i;
+  t = String(t || "").replace(/(https?:\/\/[^\s<>"']+|www\.[^\s<>"']+|\bt\.me\/[^\s<>"']+|[a-z0-9-]+\.(?:github\.io|web\.app|firebaseapp\.com)[^\s<>"']*)/gi, function(u){
+    try{ var h = new URL(/^https?:/i.test(u) ? u : "https://" + u).hostname; if(keep.test(h)) return u; }catch(e){}
+    return "";
+  });
+  var lines = t.split("\n").filter(function(l){
+    var core = l.replace(/[\s\u2000-\u3300\uD83C-\uDBFF\uDC00-\uDFFF\u2600-\u27BF]+/g, "");
+    return !(core && /[:：\-–—]$/.test(core) && l.trim().length < 40);   // a label whose link was removed, e.g. "Website:"
+  });
+  return lines.join("\n").replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
+}
+
 // Owner only: send an announcement (text + photo/video link) to the school Telegram Channel and/or Facebook Page through the server.
 async function socialSendAnnouncement(d, toTg, toFb){
   var out = [];
@@ -18248,7 +18263,8 @@ async function socialSendAnnouncement(d, toTg, toFb){
       catch(e){ out.push("❌ Telegram: " + (e && e.message ? e.message : e)); }
     }
     if(toFb){
-      try{ await fm.httpsCallable(fns, "fbPostToPage")(payload); out.push("✅ Facebook Page"); }
+      var fbPayload = { text: fbStripLinks(txt), photoUrl: payload.photoUrl, videoUrl: payload.videoUrl };
+      try{ await fm.httpsCallable(fns, "fbPostToPage")(fbPayload); out.push("✅ Facebook Page"); }
       catch(e){ out.push("❌ Facebook: " + (e && e.message ? e.message : e)); }
     }
   }catch(e){ out.push("❌ " + (e && e.message ? e.message : e)); }

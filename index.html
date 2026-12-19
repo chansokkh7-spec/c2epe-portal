@@ -3205,14 +3205,15 @@ window.vidSrc=function(u){
   </div>
   <div style="max-width:480px;margin:0 auto;padding:20px 14px 40px;">
     <div style="background:#ffebee;border:1px solid #ef9a9a;border-radius:8px;padding:12px 14px;font-size:.78rem;color:#c62828;line-height:1.6;margin-bottom:16px;">
-      🔒 Only generate a code while you're physically in the exam room watching students. Announce it out loud or write it on the whiteboard — never send it electronically in advance.
+      🔒 Step 1: Admin/Owner generates the code (valid 2 hours; students cannot see it yet). Step 2: when all students are seated, the class teacher presses <b>Confirm</b> below. The code then appears in the students' Examination Portal and they have 15 minutes to press Start.
     </div>
 
     <div style="background:#fff;border-radius:12px;box-shadow:0 1px 6px rgba(0,0,0,.08);padding:20px;text-align:center;margin-bottom:16px;">
       <div id="proctor-code-display" style="font-size:2.4rem;font-weight:800;color:#c62828;letter-spacing:4px;margin-bottom:8px;">— — — — — —</div>
       <div id="proctor-code-expiry" style="font-size:.8rem;color:#888;margin-bottom:16px;">No active code</div>
+      <select id="proctor-class-sel" style="width:100%;padding:10px;border:1.5px solid #e0e0e0;border-radius:8px;font-size:.88rem;margin-bottom:10px;font-family:inherit;"></select>
       <button onclick="generateProctorCode()" style="width:100%;padding:12px;background:#c62828;color:#fff;border:none;border-radius:8px;font-weight:700;cursor:pointer;font-size:.9rem;">🔄 Generate New Code</button>
-      <p style="font-size:.7rem;color:#aaa;margin-top:8px;">Valid for 2 hours from generation.</p>
+      <p style="font-size:.7rem;color:#aaa;margin-top:8px;">The code is valid for 2 hours. After Confirm, students have 15 minutes to start.</p>
     </div>
 
     <div style="background:#fff;border-radius:10px;box-shadow:0 1px 6px rgba(0,0,0,.08);padding:16px;">
@@ -3270,7 +3271,8 @@ window.vidSrc=function(u){
         </select>
 
         <div id="exam-proctor-code-wrap" style="display:none;margin-bottom:10px;">
-          <label style="font-size:.75rem;font-weight:600;color:#c65a00;display:block;margin-bottom:4px;">🔒 Proctor Code (ask your teacher — announced in the exam room only)</label>
+          <div id="exam-proctor-auto" style="display:none;background:#e8f5e9;color:#2e7d32;border-radius:7px;padding:9px 11px;font-size:.8rem;margin-bottom:8px;"></div>
+          <label style="font-size:.75rem;font-weight:600;color:#c65a00;display:block;margin-bottom:4px;">🔒 Proctor Code (appears automatically when your teacher starts the exam — you can also type it)</label>
           <input type="text" id="exam-proctor-code-input" placeholder="Enter the code your teacher announced" style="width:100%;padding:9px 11px;border:1.5px solid #ffb74d;border-radius:7px;font-size:.85rem;outline:none;font-family:inherit;text-transform:uppercase;">
         </div>
 
@@ -15050,7 +15052,10 @@ var examProctorVerified = false;
 
 function onExamTermChange(){
   var term = document.getElementById("exam-term-sel").value;
-  document.getElementById("exam-proctor-code-wrap").style.display = (term==="final") ? "block" : "none";
+  var _ti = EXAM_TERMS.find(function(t){ return t.id===term; });
+  var _need = !!(_ti && !_ti.homeAllowed);
+  document.getElementById("exam-proctor-code-wrap").style.display = _need ? "block" : "none";
+  if(_need) fetchActiveProctorCodeForStudent();
 }
 
 function startExamTimer(minutes){
@@ -15099,16 +15104,21 @@ function randomProctorCode(){
 async function openProctorCodesPage(){
   if(!isTeacher){ alert("Proctor Codes are only available to teachers/admin."); return; }
   document.getElementById("proctor-codes-page").style.display = "block";
+  var psel = document.getElementById("proctor-class-sel");
+  if(psel){ psel.innerHTML = "<option value=''>— Choose the class sitting the exam —</option>" + examClassOptions().map(function(c){ return "<option value=\""+escapeHtml(c)+"\">"+escapeHtml(c)+"</option>"; }).join(""); }
   await loadProctorCodeHistory();
 }
 function closeProctorCodesPage(){
   document.getElementById("proctor-codes-page").style.display = "none";
 }
 async function generateProctorCode(){
+  var cls = (document.getElementById("proctor-class-sel")||{}).value || "";
+  if(!cls){ alert("Please choose the class sitting the exam first."); return; }
+  if(!(isSchoolOwner() || (currentUser && isAdminEmail(currentUser.email)))){ alert("Only the Admin or Owner can generate an exam code. The class teacher confirms it afterwards."); return; }
   var code = randomProctorCode();
   var now = new Date();
   var expires = new Date(now.getTime() + 2*60*60*1000); // valid 2 hours
-  var data = { code:code, generatedBy: currentTeacherName||"", generatedAt: now.toISOString(), expiresAt: expires.toISOString() };
+  var data = { code:code, cls:cls, confirmedAt:"", confirmedBy:"", generatedBy: currentTeacherName||"", generatedAt: now.toISOString(), expiresAt: expires.toISOString() };
   var isLocal = window.location.protocol === "file:";
   try {
     if(isLocal || !window._fb){
@@ -15150,11 +15160,34 @@ async function loadProctorCodeHistory(){
   if(!codes.length){ list.innerHTML = "<div style='text-align:center;padding:16px;color:#ccc;'>No codes generated yet.</div>"; return; }
   list.innerHTML = codes.slice(0,10).map(function(c){
     var expired = new Date(c.expiresAt).getTime() <= now;
-    return "<div style='display:flex;justify-content:space-between;align-items:center;padding:8px 4px;border-bottom:1px solid #f5f5f5;font-size:.8rem;'>"
-      + "<div><strong style='letter-spacing:1px;'>"+escapeHtml(c.code)+"</strong> <span style='color:#999;font-size:.72rem;'>by "+escapeHtml(c.generatedBy||"")+"</span></div>"
-      + "<span style='font-size:.7rem;font-weight:700;color:"+(expired?"#c62828":"#2e7d32")+";'>"+(expired?"Expired":"Active")+"</span>"
+    var relEnd = c.confirmedAt ? new Date(c.confirmedAt).getTime() + 15*60*1000 : 0;
+    var stTxt = expired ? "Expired" : (!c.confirmedAt ? "Waiting for teacher Confirm" : (relEnd > now ? "Released to students until " + new Date(relEnd).toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"}) : "Start window closed"));
+    var canConfirm = !expired && !c.confirmedAt && c.id;
+    return "<div style='display:flex;justify-content:space-between;align-items:center;gap:6px;padding:8px 4px;border-bottom:1px solid #f5f5f5;font-size:.8rem;'>"
+      + "<div><strong style='letter-spacing:1px;'>"+escapeHtml(c.code)+"</strong> <span style='color:#555;font-size:.72rem;'>"+escapeHtml(c.cls||"")+"</span> <span style='color:#999;font-size:.72rem;'>by "+escapeHtml(c.generatedBy||"")+"</span></div>"
+      + (canConfirm ? "<button onclick=\"confirmProctorCode('"+c.id+"')\" style='background:#2e7d32;color:#fff;border:none;border-radius:6px;padding:6px 10px;font-weight:700;font-size:.75rem;cursor:pointer;'>✅ Confirm: students seated</button>" : "<span style='font-size:.7rem;font-weight:700;color:"+(expired?"#c62828":"#2e7d32")+";'>"+stTxt+"</span>")
       + "</div>";
   }).join("");
+}
+async function confirmProctorCode(id){
+  if(!isTeacher){ alert("Only a teacher can confirm."); return; }
+  if(!confirm("Confirm that ALL students of this class are seated in the exam room now?\n\nThe code will appear on their screens and they will have 15 minutes to start.")) return;
+  var upd = { confirmedAt:new Date().toISOString(), confirmedBy: currentTeacherName||"" };
+  try {
+    if(window.location.protocol === "file:" || !window._fb){
+      var list = JSON.parse(localStorage.getItem("c2epe_proctor_codes")||"[]");
+      list.forEach(function(x){ if(x.id===id) Object.assign(x, upd); });
+      localStorage.setItem("c2epe_proctor_codes", JSON.stringify(list));
+    } else {
+      var {db, doc, updateDoc} = window._fb;
+      await updateDoc(doc(db,"proctorCodes",id), upd);
+    }
+    loadProctorCodeHistory();
+  } catch(e){ alert("Could not confirm: " + e.message); }
+}
+function proctorCodeReleased(c, now){
+  if(!c.confirmedAt) return false;
+  return new Date(c.expiresAt).getTime() > now && new Date(c.confirmedAt).getTime() + 15*60*1000 > now;
 }
 async function verifyProctorCodeInput(inputCode){
   var isLocal = window.location.protocol === "file:";
@@ -15170,7 +15203,29 @@ async function verifyProctorCodeInput(inputCode){
     } catch(e){ return false; }
   }
   var now = Date.now();
-  return codes.some(function(c){ return c.code === inputCode.trim() && new Date(c.expiresAt).getTime() > now; });
+  var myCls = (studentSession && studentSession.cls) || "";
+  return codes.some(function(c){ return c.code === inputCode.trim() && proctorCodeReleased(c, now) && (!c.cls || c.cls === myCls); });
+}
+async function fetchActiveProctorCodeForStudent(){
+  var box = document.getElementById("exam-proctor-auto"); if(!box) return;
+  box.style.display = "none";
+  try {
+    var codes = [];
+    if(window.location.protocol === "file:" || !window._fb){ codes = JSON.parse(localStorage.getItem("c2epe_proctor_codes")||"[]"); }
+    else {
+      var {db, collection} = window._fb;
+      var {getDocs} = await import("https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js");
+      var snap = await getDocs(collection(db,"proctorCodes")); codes = snap.docs.map(function(d){ return d.data(); });
+    }
+    var now = Date.now(), myCls = (studentSession && studentSession.cls) || "";
+    codes = codes.filter(function(c){ return proctorCodeReleased(c, now) && c.cls && c.cls === myCls; })
+                 .sort(function(a,b){ return (b.generatedAt||"").localeCompare(a.generatedAt||""); });
+    if(!codes.length){ box.style.display = "block"; box.innerHTML = "⏳ No exam code yet. Wait until your teacher says everyone is seated."; return; }
+    var c = codes[0];
+    document.getElementById("exam-proctor-code-input").value = c.code;
+    box.style.display = "block";
+    box.innerHTML = "✅ Your exam code is ready: <strong style='letter-spacing:2px;'>"+escapeHtml(c.code)+"</strong> (press Start before "+new Date(Math.min(new Date(c.expiresAt).getTime(), new Date(c.confirmedAt).getTime()+15*60*1000)).toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"})+"). Press Start Exam.";
+  } catch(e){ console.error("fetchActiveProctorCodeForStudent", e); }
 }
 function defaultExamContentConfig(){
   var blank = {
@@ -15552,7 +15607,7 @@ async function beginExam(){
     var code = document.getElementById("exam-proctor-code-input").value.trim().toUpperCase();
     if(!code){
       msg.style.cssText = "display:block;background:#fff3e0;color:#c65a00;font-size:.8rem;margin-bottom:10px;padding:8px 12px;border-radius:7px;";
-      msg.textContent = "🔒 Please ask your teacher for today's Proctor Code before starting the Final Exam.";
+      msg.textContent = "🔒 The exam code has not appeared yet. Wait until your teacher confirms everyone is seated, then reopen this page.";
       return;
     }
     var btn = document.getElementById("exam-start-btn");
@@ -20929,6 +20984,8 @@ function sdOpenReport(){
       <button onclick="tdGo(openReportPage)">📊 Report Cards</button>
       <button onclick="tdGo(openQuizPage)">✏️ Quiz &amp; Exams</button>
       <button onclick="tdGo(openExamSchedulePage)">🗓️ Exam Schedule</button>
+      <button onclick="tdGo(openProctorCodesPage)">🔒 Proctor Codes</button>
+      <button onclick="tdGo(openExamContentPage)">🎓 Manage Exam Content</button>
       <button onclick="tdGo(openExamGradingPage)">🖋️ Grade Writing &amp; Speaking</button>
       <button onclick="tdGo(openTestLibraryPage)">📚 Test Library</button>
       <button onclick="tdGo(openCertificatesPage)">🏅 Certificates</button>

@@ -3268,7 +3268,7 @@ window.vidSrc=function(u){
         <select id="exam-term-sel" onchange="onExamTermChange()" style="width:100%;padding:9px 11px;border:1.5px solid #e0e0e0;border-radius:7px;font-size:.85rem;outline:none;margin-bottom:10px;font-family:inherit;">
           <option value="monthly">Monthly Test (30 min) — 🔒 at school, teacher-proctored</option>
           <option value="midterm">Mid-Term Exam (45 min) — 🔒 at school, teacher-proctored</option>
-          <option value="mock">Mock Test (45 min) — practice test, no code needed</option>
+          <option value="mock">Mock Test (45 min) — 🔒 at school, teacher-proctored</option>
           <option value="final">Final Exam (60 min) — 🔒 at school, teacher-proctored</option>
         </select>
 
@@ -6174,7 +6174,7 @@ function getExamTier(id){ return EXAM_TIERS.find(function(t){ return t.id===id; 
 const EXAM_TERMS = [
   { id:"monthly",  label:"Monthly Test", minutes:30, homeAllowed:false },
   { id:"midterm",  label:"Mid-Term Exam", minutes:45, homeAllowed:false },
-  { id:"mock",     label:"Mock Test", minutes:45, homeAllowed:true },
+  { id:"mock",     label:"Mock Test", minutes:45, homeAllowed:false },
   { id:"final",    label:"Final Exam", minutes:60, homeAllowed:false } // proctor code required — see Phase 3
 ];
 const EXAM_FRAMEWORKS = ["Cambridge ESOL Standard","IELTS Academic Standard","Oxford Online Standard"];
@@ -15483,6 +15483,20 @@ function examTermStatus(termId, cls){
   var classes = w.classes || [];
   if(classes.length && cls && classes.indexOf(baseLevel(cls)) < 0) return {open:false, text:"not for your class"};
   var now = Date.now();
+  if(w.mode === "auto" && termId === "mock"){
+    // Mock Test opens by itself 7 days before the next real exam (Monthly / Mid-Term / Final) and closes when that exam opens
+    var nextFrom = null;
+    ["monthly","midterm","final"].forEach(function(id){
+      var x = (examSchedule||{})[id]; if(!x || x.mode!=="window" || !x.from) return;
+      if(x.classes && x.classes.length && cls && x.classes.indexOf(baseLevel(cls))<0) return;
+      var f = new Date(x.from).getTime();
+      if(f > now && (nextFrom===null || f < nextFrom)) nextFrom = f;
+    });
+    if(nextFrom===null) return {open:false, text:"opens automatically 7 days before your next exam"};
+    var openAt = nextFrom - 7*24*60*60*1000;
+    if(now >= openAt) return {open:true, text:"open until the exam on "+fmtExamDate(new Date(nextFrom).toISOString())};
+    return {open:false, text:"opens "+fmtExamDate(new Date(openAt).toISOString())};
+  }
   if(w.mode === "open") return {open:true, text:"open now"};
   if(w.mode === "window" && w.from && w.until){
     var f = new Date(w.from).getTime(), u = new Date(w.until).getTime();
@@ -15549,6 +15563,7 @@ function renderExamScheduleCards(){
       + "<select id='es-mode-"+t.id+"' onchange='onExamModeChange(\""+t.id+"\")' style='width:100%;padding:9px 11px;border:1.5px solid #e0e0e0;border-radius:7px;font-size:.85rem;margin-bottom:8px;font-family:inherit;'>"
       + "<option value='closed'"+(w.mode==="closed"?" selected":"")+">🔒 Closed</option>"
       + "<option value='open'"+(w.mode==="open"?" selected":"")+">🟢 Open now (until I close it)</option>"
+      + (t.id==="mock" ? "<option value='auto'"+(w.mode==="auto"?" selected":"")+">🤖 Automatic: opens 7 days before the next exam</option>" : "")
       + "<option value='window'"+(w.mode==="window"?" selected":"")+">🗓️ Open between two dates</option></select>"
       + "<div id='es-dates-"+t.id+"' style='display:"+(w.mode==="window"?"grid":"none")+";grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-bottom:8px;'>"
       + "<label style='font-size:.72rem;color:#555;min-width:0;display:block;'>Opens<input type='datetime-local' id='es-from-"+t.id+"' value='"+(w.from||"")+"' style='width:100%;box-sizing:border-box;padding:7px 4px;border:1.5px solid #e0e0e0;border-radius:7px;font-size:.78rem;'></label>"

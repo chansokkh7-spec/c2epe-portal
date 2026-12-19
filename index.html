@@ -15133,7 +15133,7 @@ function closeProctorCodesPage(){
   document.getElementById("proctor-codes-page").style.display = "none";
 }
 // Which book's questions does each class sit? (a class can use several books, so the Owner picks the book when making the code)
-var EXAM_BOOKS_BY_CLASS = { "Starters": [["starter","Stage 1 (first book: Starter)"],["b1","Stage 2 (second book: Book 1)"]], "Movers": [["m2","Stage 1 (first book: Book 2)"],["m3","Stage 2 (second book: Book 3)"]], "Beginner": [["ua1","Stage 1 (Upstream A1)"]], "Pre-Intermediate": [["ua2","Stage 1 (Upstream A2)"]], "Intermediate": [["ub1","Stage 1 (Upstream B1)"]], "Flyers": [["f4","Stage 1 (first book: Book 4)"],["f5","Stage 2 (second book: Book 5)"],["f6","Stage 3 (third book: Book 6)"]] };
+var EXAM_BOOKS_BY_CLASS = { "Starters": [["starter","Stage 1 (first book: Starter)"],["b1","Stage 2 (second book: Book 1)"]], "Movers": [["m2","Stage 1 (first book: Book 2)"],["m3","Stage 2 (second book: Book 3)"]], "Beginner": [["ua1","Stage 1 (Upstream A1)"]], "Pre-Intermediate": [["ua2","Stage 1 (Upstream A2)"]], "Intermediate": [["ub1","Stage 1 (Upstream B1)"],["ub1p","Stage 2 (Upstream B1+)"]], "Upper-Intermediate": [["ub2","Stage 1 (Upstream B2)"],["ub2p","Stage 2 (Upstream B2+)"]], "Advanced": [["uc1","Stage 1 (Upstream C1)"]], "Proficiency": [["uc2","Stage 1 (Upstream C2)"]], "Flyers": [["f4","Stage 1 (first book: Book 4)"],["f5","Stage 2 (second book: Book 5)"],["f6","Stage 3 (third book: Book 6)"]] };
 function onProctorClassChange(){
   var cls = (document.getElementById("proctor-class-sel")||{}).value || "";
   var bs = document.getElementById("proctor-book-sel"); if(!bs) return;
@@ -15647,6 +15647,9 @@ function examBankKeyForClass(cls){
   if(c === "beginner") return "ua1";
   if(c === "pre-intermediate") return "ua2";
   if(c === "intermediate") return "ub1";
+  if(c === "upper-intermediate") return "ub2";
+  if(c === "advanced") return "uc1";
+  if(c === "proficiency") return "uc2";
   return "";
 }
 function examBankLoad(key){

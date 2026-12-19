@@ -7736,7 +7736,8 @@ async function checkFeeDueSoonAlert(){
     } else {
       var {db, collection} = window._fb;
       var {getDocs} = await import("https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js");
-      var snap = await getDocs(collection(db,"fees"));
+      // Ask only for THIS student's records (never download every family's fees onto a student's phone).
+      var snap = await getDocs(window._fb.query(collection(db,"fees"), window._fb.where("studentId","==",studentSession.studentId)));
       fees = snap.docs.map(function(d){ return d.data(); });
     }
   } catch(e){ console.error("checkFeeDueSoonAlert error:", e); return; }

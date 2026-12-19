@@ -3211,6 +3211,7 @@ window.vidSrc=function(u){
     <div style="background:#fff;border-radius:12px;box-shadow:0 1px 6px rgba(0,0,0,.08);padding:20px;text-align:center;margin-bottom:16px;">
       <div id="proctor-code-display" style="font-size:2.4rem;font-weight:800;color:#c62828;letter-spacing:4px;margin-bottom:8px;">— — — — — —</div>
       <div id="proctor-code-expiry" style="font-size:.8rem;color:#888;margin-bottom:16px;">No active code</div>
+      <select id="proctor-term-sel" style="width:100%;padding:10px;border:1.5px solid #e0e0e0;border-radius:8px;font-size:.88rem;margin-bottom:10px;font-family:inherit;"></select>
       <select id="proctor-class-sel" style="width:100%;padding:10px;border:1.5px solid #e0e0e0;border-radius:8px;font-size:.88rem;margin-bottom:10px;font-family:inherit;"></select>
       <button onclick="generateProctorCode()" style="width:100%;padding:12px;background:#c62828;color:#fff;border:none;border-radius:8px;font-weight:700;cursor:pointer;font-size:.9rem;">🔄 Generate New Code</button>
       <p style="font-size:.7rem;color:#aaa;margin-top:8px;">The code is valid for 2 hours. After Confirm, students have 15 minutes to start.</p>
@@ -3265,9 +3266,10 @@ window.vidSrc=function(u){
 
         <label style="font-size:.75rem;font-weight:600;color:#555;display:block;margin-bottom:4px;">Exam Type</label>
         <select id="exam-term-sel" onchange="onExamTermChange()" style="width:100%;padding:9px 11px;border:1.5px solid #e0e0e0;border-radius:7px;font-size:.85rem;outline:none;margin-bottom:10px;font-family:inherit;">
-          <option value="monthly">Monthly Test (30 min) — 🏠 can be taken at home</option>
-          <option value="midterm">Mid-Term Exam (45 min) — 🏠 can be taken at home</option>
-          <option value="final">Final Exam (60 min) — 🔒 must be taken at school, teacher-proctored</option>
+          <option value="monthly">Monthly Test (30 min) — 🔒 at school, teacher-proctored</option>
+          <option value="midterm">Mid-Term Exam (45 min) — 🔒 at school, teacher-proctored</option>
+          <option value="mock">Mock Test (45 min) — practice test, no code needed</option>
+          <option value="final">Final Exam (60 min) — 🔒 at school, teacher-proctored</option>
         </select>
 
         <div id="exam-proctor-code-wrap" style="display:none;margin-bottom:10px;">
@@ -6172,6 +6174,7 @@ function getExamTier(id){ return EXAM_TIERS.find(function(t){ return t.id===id; 
 const EXAM_TERMS = [
   { id:"monthly",  label:"Monthly Test", minutes:30, homeAllowed:false },
   { id:"midterm",  label:"Mid-Term Exam", minutes:45, homeAllowed:false },
+  { id:"mock",     label:"Mock Test", minutes:45, homeAllowed:true },
   { id:"final",    label:"Final Exam", minutes:60, homeAllowed:false } // proctor code required — see Phase 3
 ];
 const EXAM_FRAMEWORKS = ["Cambridge ESOL Standard","IELTS Academic Standard","Oxford Online Standard"];
@@ -15104,6 +15107,8 @@ function randomProctorCode(){
 async function openProctorCodesPage(){
   if(!isTeacher){ alert("Proctor Codes are only available to teachers/admin."); return; }
   document.getElementById("proctor-codes-page").style.display = "block";
+  var tsel = document.getElementById("proctor-term-sel");
+  if(tsel){ tsel.innerHTML = "<option value=''>— Choose the test —</option>" + EXAM_TERMS.filter(function(t){ return !t.homeAllowed; }).map(function(t){ return "<option value=\""+t.id+"\">"+t.label+"</option>"; }).join(""); }
   var psel = document.getElementById("proctor-class-sel");
   if(psel){ psel.innerHTML = "<option value=''>— Choose the class sitting the exam —</option>" + examClassOptions().map(function(c){ return "<option value=\""+escapeHtml(c)+"\">"+escapeHtml(c)+"</option>"; }).join(""); }
   await loadProctorCodeHistory();
@@ -15113,12 +15118,14 @@ function closeProctorCodesPage(){
 }
 async function generateProctorCode(){
   var cls = (document.getElementById("proctor-class-sel")||{}).value || "";
+  var termId = (document.getElementById("proctor-term-sel")||{}).value || "";
+  if(!termId){ alert("Please choose the test first (Monthly, Mid-Term or Final)."); return; }
   if(!cls){ alert("Please choose the class sitting the exam first."); return; }
   if(!(isSchoolOwner() || (currentUser && isAdminEmail(currentUser.email)))){ alert("Only the Admin or Owner can generate an exam code. The class teacher confirms it afterwards."); return; }
   var code = randomProctorCode();
   var now = new Date();
   var expires = new Date(now.getTime() + 2*60*60*1000); // valid 2 hours
-  var data = { code:code, cls:cls, confirmedAt:"", confirmedBy:"", generatedBy: currentTeacherName||"", generatedAt: now.toISOString(), expiresAt: expires.toISOString() };
+  var data = { code:code, cls:cls, term:termId, confirmedAt:"", confirmedBy:"", generatedBy: currentTeacherName||"", generatedAt: now.toISOString(), expiresAt: expires.toISOString() };
   var isLocal = window.location.protocol === "file:";
   try {
     if(isLocal || !window._fb){
@@ -15164,7 +15171,7 @@ async function loadProctorCodeHistory(){
     var stTxt = expired ? "Expired" : (!c.confirmedAt ? "Waiting for teacher Confirm" : (relEnd > now ? "Released to students until " + new Date(relEnd).toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"}) : "Start window closed"));
     var canConfirm = !expired && !c.confirmedAt && c.id;
     return "<div style='display:flex;justify-content:space-between;align-items:center;gap:6px;padding:8px 4px;border-bottom:1px solid #f5f5f5;font-size:.8rem;'>"
-      + "<div><strong style='letter-spacing:1px;'>"+escapeHtml(c.code)+"</strong> <span style='color:#555;font-size:.72rem;'>"+escapeHtml(c.cls||"")+"</span> <span style='color:#999;font-size:.72rem;'>by "+escapeHtml(c.generatedBy||"")+"</span></div>"
+      + "<div><strong style='letter-spacing:1px;'>"+escapeHtml(c.code)+"</strong> <span style='color:#555;font-size:.72rem;'>"+escapeHtml(c.cls||"")+" · "+escapeHtml((EXAM_TERMS.find(function(t){return t.id===c.term;})||{label:"All tests"}).label)+"</span> <span style='color:#999;font-size:.72rem;'>by "+escapeHtml(c.generatedBy||"")+"</span></div>"
       + (canConfirm ? "<button onclick=\"confirmProctorCode('"+c.id+"')\" style='background:#2e7d32;color:#fff;border:none;border-radius:6px;padding:6px 10px;font-weight:700;font-size:.75rem;cursor:pointer;'>✅ Confirm: students seated</button>" : "<span style='font-size:.7rem;font-weight:700;color:"+(expired?"#c62828":"#2e7d32")+";'>"+stTxt+"</span>")
       + "</div>";
   }).join("");
@@ -15204,7 +15211,8 @@ async function verifyProctorCodeInput(inputCode){
   }
   var now = Date.now();
   var myCls = (studentSession && studentSession.cls) || "";
-  return codes.some(function(c){ return c.code === inputCode.trim() && proctorCodeReleased(c, now) && (!c.cls || c.cls === myCls); });
+  var myTerm = (document.getElementById("exam-term-sel")||{}).value || "";
+  return codes.some(function(c){ return c.code === inputCode.trim() && proctorCodeReleased(c, now) && (!c.cls || c.cls === myCls) && (!c.term || c.term === myTerm); });
 }
 async function fetchActiveProctorCodeForStudent(){
   var box = document.getElementById("exam-proctor-auto"); if(!box) return;
@@ -15217,8 +15225,8 @@ async function fetchActiveProctorCodeForStudent(){
       var {getDocs} = await import("https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js");
       var snap = await getDocs(collection(db,"proctorCodes")); codes = snap.docs.map(function(d){ return d.data(); });
     }
-    var now = Date.now(), myCls = (studentSession && studentSession.cls) || "";
-    codes = codes.filter(function(c){ return proctorCodeReleased(c, now) && c.cls && c.cls === myCls; })
+    var now = Date.now(), myCls = (studentSession && studentSession.cls) || "", myTerm = (document.getElementById("exam-term-sel")||{}).value || "";
+    codes = codes.filter(function(c){ return proctorCodeReleased(c, now) && c.cls && c.cls === myCls && (!c.term || c.term === myTerm); })
                  .sort(function(a,b){ return (b.generatedAt||"").localeCompare(a.generatedAt||""); });
     if(!codes.length){ box.style.display = "block"; box.innerHTML = "⏳ No exam code yet. Wait until your teacher says everyone is seated."; return; }
     var c = codes[0];

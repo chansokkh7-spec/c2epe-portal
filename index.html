@@ -11578,8 +11578,52 @@ async function confirmMarkFeePaid(method){
   }
   var {db} = window._fb;
   var {updateDoc, doc} = await import("https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js");
-  try { await updateDoc(doc(db,"fees",id), updateData); loadFees(); }
+  try { await updateDoc(doc(db,"fees",id), updateData); var _an = (f.status !== "paid") ? await feeAutoCreateNext(Object.assign({}, f, updateData)) : null; loadFees(); feeAutoNextNotify(_an, f); }
   catch(e){ alert("Error: "+e.message); }
+}
+
+
+// ── AUTO NEXT INVOICE ─────────────────────────────────────────────────────────────
+// When a TUITION fee becomes fully paid (staff marks it paid, or confirms a student's payment claim),
+// create the NEXT unpaid invoice for the same student/class/plan. The amount comes from the CURRENT
+// Tuition Pricing (province rate applies; promotions/scholarships are NOT applied: staff can edit it).
+// It is created once per paid invoice (flag autoNextDone), never when pricing is missing, and only for linked students.
+async function feeAutoCreateNext(f){
+  try{
+    if(!f || !window._fb || window.location.protocol === "file:") return null;
+    if(f.autoNextDone || f.autoNext === false) return null;
+    if(String(f.type||"") !== "Monthly Tuition" || !f.studentId || !f.cls) return null;
+    var fb = window._fb, fs = await import("https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js");
+    // never twice: an earlier run may already have created the follow-up
+    var dup = await fs.getDocs(fs.query(fs.collection(fb.db,"fees"), fs.where("studentId","==",f.studentId)));
+    var already = dup.docs.some(function(d){ return d.data().prevFeeId === f.id; });
+    if(already){ await fs.updateDoc(fs.doc(fb.db,"fees",f.id), { autoNextDone:true }); return null; }
+    var months = Number(f.planMonths) || Number(f.invoice && f.invoice.plan) || 1; if([1,3,6,12].indexOf(months) < 0) months = 1;
+    var cfg = await loadTuitionPricing(true);
+    var sSnap = await fs.getDocs(fs.query(fs.collection(fb.db,"students"), fs.where("studentId","==",f.studentId)));
+    var stu = sSnap.empty ? {} : sSnap.docs[0].data();
+    var pr = (cfg && cfg.prices) || {}, course = f.cls;
+    if(!pr[course]) course = String(f.cls).replace(/\s*[-–]\s*[A-Za-z0-9]+$/, "");
+    if(!pr[course]) return { skipped:"Prices for " + f.cls + " are not set in Tuition Pricing." };
+    var p = c2ZonePrices(pr[course], course, stu.priceZone, cfg);
+    var amount = Number(p[months]);
+    if(!(amount > 0)) return { skipped:"No " + months + "-month price for " + course + " in Tuition Pricing." };
+    amount = Math.round(amount * 100) / 100;
+    var today = c2Today(), base = f.periodEnd || f.dueDate || today; if(base < today) base = today;
+    var end = c2AddMonths(base, months), now = new Date().toISOString();
+    var rec = { student:f.student, cls:f.cls, type:"Monthly Tuition", amount:amount, originalAmount:amount, discountPercent:0, paidAmount:0,
+      dueDate:base, note:"Auto-created after the previous payment. Price from Tuition Pricing; promotions and scholarships are not applied: edit if needed.",
+      invoice:null, studentGender:f.studentGender||"", term:"", periodStart:base, periodEnd:end, studentId:f.studentId, planMonths:months,
+      status:"unpaid", paidAt:null, autoCreated:true, prevFeeId:f.id, createdAt:now, updatedAt:now, createdBy:"auto" };
+    var ref = await fs.addDoc(fs.collection(fb.db,"fees"), rec);
+    await fs.updateDoc(fs.doc(fb.db,"fees",f.id), { autoNextDone:true, nextFeeId:ref.id });
+    return { created:true, amount:amount, dueDate:base, months:months };
+  }catch(e){ console.warn("feeAutoCreateNext", e); return { skipped:"Could not create the next invoice: " + (e && e.message || e) }; }
+}
+function feeAutoNextNotify(r, f){
+  if(!r) return;
+  if(r.created) alert("✅ Paid. Next invoice created automatically for " + (f.student||"the student") + ": $" + r.amount.toFixed(2) + " (" + r.months + " month" + (r.months>1?"s":"") + "), due " + r.dueDate + ". You can edit it in Fee Payment.");
+  else if(r.skipped) alert("ℹ️ Paid. Next invoice was NOT created: " + r.skipped);
 }
 
 async function deleteFee(){
@@ -13506,7 +13550,9 @@ async function confirmPaymentClaim(claimId, feeId){
     }
   }
   await resolvePaymentClaim(claimId, "confirmed");
+  var _an2 = (f && f.status !== "paid") ? await feeAutoCreateNext(Object.assign({}, f, { status:"paid", paidAmount:f.amount })) : null;
   loadFees();
+  if(f) feeAutoNextNotify(_an2, f);
 }
 // Dismiss deletes the claim, so the family can send a new one for the same fee.
 async function dismissPaymentClaim(claimId){

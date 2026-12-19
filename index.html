@@ -15220,45 +15220,30 @@ function proctorCodeReleased(c, now){
   if(!c.confirmedAt) return false;
   return new Date(c.expiresAt).getTime() > now && new Date(c.confirmedAt).getTime() + 15*60*1000 > now;
 }
+var examCodeUsed = "";
+function examCall(name, data){
+  return import("https://www.gstatic.com/firebasejs/10.12.0/firebase-functions.js").then(function(m){ return m.httpsCallable(m.getFunctions(), name)(data || {}); });
+}
 async function verifyProctorCodeInput(inputCode){
-  var isLocal = window.location.protocol === "file:";
-  var codes = [];
-  if(isLocal || !window._fb){
-    try { codes = JSON.parse(localStorage.getItem("c2epe_proctor_codes")||"[]"); } catch(e){ codes = []; }
-  } else {
-    try {
-      var {db, collection} = window._fb;
-      var {getDocs} = await import("https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js");
-      var snap = await getDocs(collection(db,"proctorCodes"));
-      codes = snap.docs.map(function(d){ return d.data(); });
-    } catch(e){ return false; }
-  }
-  var now = Date.now();
-  var myCls = (studentSession && studentSession.cls) || "";
-  var myTerm = (document.getElementById("exam-term-sel")||{}).value || "";
-  var hit = codes.find(function(c){ return c.code === inputCode.trim() && proctorCodeReleased(c, now) && (!c.cls || c.cls === myCls) && (!c.term || c.term === myTerm); });
-  examVerifiedBook = hit ? (hit.book || "") : "";
-  return !!hit;
+  // The code is checked on the server (students cannot read the proctorCodes collection).
+  examVerifiedBook = ""; examCodeUsed = "";
+  try {
+    var myTerm = (document.getElementById("exam-term-sel")||{}).value || "";
+    var r = await examCall("examProctorCheck", { term: myTerm, code: String(inputCode||"").trim() });
+    if(r.data && r.data.ok){ examVerifiedBook = r.data.bank || ""; examCodeUsed = String(inputCode||"").trim(); return true; }
+  } catch(e){ console.error("verifyProctorCodeInput", e); }
+  return false;
 }
 async function fetchActiveProctorCodeForStudent(){
   var box = document.getElementById("exam-proctor-auto"); if(!box) return;
   box.style.display = "none";
   try {
-    var codes = [];
-    if(window.location.protocol === "file:" || !window._fb){ codes = JSON.parse(localStorage.getItem("c2epe_proctor_codes")||"[]"); }
-    else {
-      var {db, collection} = window._fb;
-      var {getDocs} = await import("https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js");
-      var snap = await getDocs(collection(db,"proctorCodes")); codes = snap.docs.map(function(d){ return d.data(); });
-    }
-    var now = Date.now(), myCls = (studentSession && studentSession.cls) || "", myTerm = (document.getElementById("exam-term-sel")||{}).value || "";
-    codes = codes.filter(function(c){ return proctorCodeReleased(c, now) && c.cls && c.cls === myCls && (!c.term || c.term === myTerm); })
-                 .sort(function(a,b){ return (b.generatedAt||"").localeCompare(a.generatedAt||""); });
-    if(!codes.length){ box.style.display = "block"; box.innerHTML = "⏳ No exam code yet. Wait until your teacher says everyone is seated."; return; }
-    var c = codes[0];
-    document.getElementById("exam-proctor-code-input").value = c.code;
+    var myTerm = (document.getElementById("exam-term-sel")||{}).value || "";
+    var r = (await examCall("examProctorCheck", { term: myTerm })).data;
+    if(!r || !r.ok){ box.style.display = "block"; box.innerHTML = "⏳ No exam code yet. Wait until your teacher says everyone is seated."; return; }
+    document.getElementById("exam-proctor-code-input").value = r.code;
     box.style.display = "block";
-    box.innerHTML = "✅ Your exam code is ready: <strong style='letter-spacing:2px;'>"+escapeHtml(c.code)+"</strong> (press Start before "+new Date(Math.min(new Date(c.expiresAt).getTime(), new Date(c.confirmedAt).getTime()+15*60*1000)).toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"})+"). Press Start Exam.";
+    box.innerHTML = "✅ Your exam code is ready: <strong style='letter-spacing:2px;'>"+escapeHtml(r.code)+"</strong> (press Start before "+new Date(r.startBy).toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"})+"). Press Start Exam.";
   } catch(e){ console.error("fetchActiveProctorCodeForStudent", e); }
 }
 function defaultExamContentConfig(){
@@ -15667,33 +15652,21 @@ function examBankLoad(key){
 }
 function examShuffle(a){ for(var i=a.length-1;i>0;i--){ var j=Math.floor(Math.random()*(i+1)); var t=a[i]; a[i]=a[j]; a[j]=t; } return a; }
 async function examBankStart(key, term){
-  var bank = await examBankLoad(key);
-  var cfg = bank && bank.tests && bank.tests[term];
-  if(!cfg || !cfg.pool || !cfg.pool.length) return false;
-  var picked = examShuffle(cfg.pool.slice()).slice(0, Math.min(cfg.count || cfg.pool.length, cfg.pool.length));
-  var order = {}; EXAM_BANK_SKILLS.forEach(function(x,i){ order[x[0]] = i; });
-  picked.sort(function(a,b){ return (order[a.s]||0) - (order[b.s]||0); });   // stable enough: groups by skill, random inside
-  examBankItems = picked.map(function(q){
-    var correct = q.o[0], opts = q.o.slice();
-    var numeric = opts.every(function(x){ return /^\d+$/.test(x); });
-    if(numeric) opts.sort(function(a,b){ return a-b; }); else examShuffle(opts);
-    return { q:q, opts:opts, ans:opts.indexOf(correct) };
-  });
+  var res;
+  try { res = (await examCall("examBankStart", { term: term, code: examCodeUsed })).data; }
+  catch(e){ console.error("examBankStart", e); return false; }
+  if(!res || !res.questions || !res.questions.length) return false;
+  examBankItems = res.questions.map(function(q){ return { q:q, opts:q.o }; });
   examBankAnswers = {};
   var ti = EXAM_TERMS.find(function(t){ return t.id===term; });
-  examBankMeta = { key:key, term:term, title:((studentSession && studentSession.cls) || bank.title || "") + " · " + (ti?ti.label:term), total:examBankItems.length, active:true, result:null,
-    wr:null, sp:null };
-  if(cfg.writing && cfg.writing.length && cfg.speaking && cfg.speaking.length){
-    var wp = cfg.writing[Math.floor(Math.random()*cfg.writing.length)], sp = cfg.speaking[Math.floor(Math.random()*cfg.speaking.length)];
-    examBankMeta.wr = { task1:wp[0], task2:wp[1] };
-    examBankMeta.sp = { part1:sp[0], part2:sp[1], part3:sp[2] };
-  }
+  examBankMeta = { key:res.key, sessionId:res.sessionId, term:term, title:((studentSession && studentSession.cls) || res.title || "") + " · " + (ti?ti.label:term), total:examBankItems.length, active:true, result:null,
+    wr:res.wr||null, sp:res.sp||null };
   ["exam-writing-task1-text","exam-writing-task2-text"].forEach(function(id){ var e=document.getElementById(id); if(e) e.value=""; });
   document.getElementById("exam-setup-view").style.display = "none";
   document.getElementById("exam-bank-view").style.display = "block";
   document.getElementById("exam-bank-title").textContent = examBankMeta.title;
   examBankRender();
-  startExamTimer(cfg.minutes || (ti ? ti.minutes : 60));
+  startExamTimer(res.minutes || (ti ? ti.minutes : 60));
   startTabSwitchTracking();
   window.scrollTo(0,0);
   return true;
@@ -15749,15 +15722,17 @@ async function submitExamBank(){
     }
   } else if(!confirm("Submit your exam now? You cannot change your answers after this.")) return;
   var btn = document.getElementById("exam-bank-submit"); btn.disabled = true; btn.textContent = "Submitting...";
-  var score = 0, by = {}, tot = {}, ansStr = "";
-  examBankItems.forEach(function(it,i){
-    var s = it.q.s; tot[s] = (tot[s]||0)+1;
-    var ok = examBankAnswers[i] === it.ans;
-    if(ok){ score++; by[s] = (by[s]||0)+1; }
-    ansStr += it.q.i + ":" + (examBankAnswers[i]===undefined ? "-" : (ok ? "1" : "0")) + ";";
-  });
-  var pct = Math.round(score*100/Math.max(1,total));
-  examBankMeta.result = { score:score, total:total, by:by, tot:tot, ansStr:ansStr, pct:pct };
+  var picks = {};
+  examBankItems.forEach(function(it,i){ if(examBankAnswers[i] !== undefined) picks[i] = it.opts[examBankAnswers[i]]; });
+  var r;
+  try { r = (await examCall("examBankSubmit", { sessionId: examBankMeta.sessionId, answers: picks })).data; }
+  catch(e){
+    btn.disabled = false; btn.textContent = "✅ Submit Exam";
+    alert("Could not send your answers. Check the internet and press Submit again.\n" + (e && e.message ? e.message : ""));
+    return;
+  }
+  var score = r.correct, by = r.by || {}, tot = r.tot || {}, pct = r.pct;
+  examBankMeta.result = { score:score, total:total, by:by, tot:tot, pct:pct };
   if(examBankMeta.wr && examBankMeta.sp){
     // Continue to Writing then Speaking (a teacher marks and approves those two parts)
     btn.disabled = false; btn.textContent = "✅ Submit Exam";
@@ -15772,12 +15747,12 @@ async function submitExamBank(){
   var flags = [];
   if(examTimeExceeded) flags.push("Exceeded time limit");
   if(examTabSwitchCount > 0) flags.push(examTabSwitchCount + " tab switch(es)");
-  await saveExamAttempt(score, total, by.listening||0, score-(by.listening||0), {
-    mode:"bank", bankKey:examBankMeta.key, bankTotals:tot, bankCorrect:by, bankAnswers:ansStr,
-    overallPct:pct, overallPass: pct >= passMark(), gradingStatus:"graded",
-    timeExceeded: examTimeExceeded, tabSwitches: examTabSwitchCount, proctorVerified: examProctorVerified,
-    integrityFlag: flags.length ? flags.join("; ") : "Clean"
-  });
+  var saved = false;
+  for(var tr=0; tr<3 && !saved; tr++){
+    try { await examCall("examBankFinish", { sessionId: examBankMeta.sessionId, tabSwitches: examTabSwitchCount, timeExceeded: examTimeExceeded }); saved = true; }
+    catch(e){ console.error("examBankFinish", e); await new Promise(function(ok){ setTimeout(ok, 1500); }); }
+  }
+  if(!saved) alert("Your answers were marked, but the result could not be saved. Please tell your teacher now.");
   stopExamTimer(); stopTabSwitchTracking();
   try{ speechSynthesis.cancel(); }catch(e){}
   btn.disabled = false; btn.textContent = "✅ Submit Exam";
@@ -16050,6 +16025,20 @@ async function finishExam(){
   if(examTabSwitchCount > 0) flags.push(examTabSwitchCount + " tab switch(es)");
   var integrityFlag = flags.length ? flags.join("; ") : "Clean";
 
+  if(isBank){
+    var savedB = false;
+    for(var tb=0; tb<3 && !savedB; tb++){
+      try { await examCall("examBankFinish", Object.assign({ sessionId: examBankMeta.sessionId, tabSwitches: examTabSwitchCount, timeExceeded: examTimeExceeded,
+        writing1: document.getElementById("exam-writing-task1-text").value.trim(), writing2: document.getElementById("exam-writing-task2-text").value.trim() }, speakingUrls)); savedB = true; }
+      catch(e){ console.error("examBankFinish", e); await new Promise(function(ok){ setTimeout(ok, 1500); }); }
+    }
+    if(!savedB){
+      btn.disabled = false; btn.textContent = "✅ Submit Exam";
+      msg.style.cssText = "display:block;background:#ffebee;color:#c62828;font-size:.8rem;margin:10px 0;padding:8px 12px;border-radius:7px;";
+      msg.textContent = "Your result could not be saved. Check the internet and press Submit again.";
+      return;
+    }
+  } else {
   await saveExamAttempt(autoScore, totalQs, lScore, rScore, Object.assign(bankExtra, {
     writingTask1Prompt: (isBank ? examBankMeta.wr.task1 : ""), writingTask2Prompt: (isBank ? examBankMeta.wr.task2 : ""),
     writingTask1Text: document.getElementById("exam-writing-task1-text").value.trim(),
@@ -16059,6 +16048,7 @@ async function finishExam(){
     proctorVerified: examProctorVerified,
     integrityFlag: integrityFlag
   }, speakingUrls));
+  }
 
   stopExamTimer();
   stopTabSwitchTracking();
@@ -16088,8 +16078,7 @@ async function saveExamAttempt(totalScore, totalQs, listeningScore, readingScore
       list.unshift(Object.assign({id:Date.now().toString()}, data));
       localStorage.setItem("c2epe_exam_attempts", JSON.stringify(list));
     } else {
-      var {db, collection, addDoc} = window._fb;
-      await addDoc(collection(db,"examAttempts"), data);
+      await examCall("examAttemptLegacy", { data: data });
     }
   } catch(e){ console.error("saveExamAttempt error:", e); }
 }

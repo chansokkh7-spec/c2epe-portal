@@ -15611,6 +15611,21 @@ function closeExamPortalPage(){
   stopTabSwitchTracking();
 }
 
+// Fallback when no audio file is uploaded: the phone reads the listening script aloud (the script is never shown to the student)
+var examTtsText = "";
+function examTtsShow(on, text){
+  examTtsText = text || "";
+  var b = document.getElementById("exam-tts-btn");
+  if(!b){
+    var a = document.getElementById("exam-listening-audio");
+    b = document.createElement("button"); b.id = "exam-tts-btn"; b.type = "button";
+    b.style.cssText = "display:none;width:100%;padding:12px;background:#5e35b1;color:#fff;border:none;border-radius:8px;font-weight:700;font-size:.9rem;cursor:pointer;margin-bottom:18px;";
+    b.textContent = "▶️ Play Listening (tap to replay)";
+    b.onclick = function(){ try { speechSynthesis.cancel(); var u = new SpeechSynthesisUtterance(examTtsText); u.lang = "en-US"; u.rate = .85; speechSynthesis.speak(u); } catch(e){ alert("This device cannot play the audio. Please tell your teacher."); } };
+    a.parentNode.insertBefore(b, a.nextSibling);
+  }
+  b.style.display = on ? "block" : "none";
+}
 async function beginExam(){
   var term = document.getElementById("exam-term-sel").value;
   var termInfo = EXAM_TERMS.find(function(t){ return t.id===term; });
@@ -15658,8 +15673,10 @@ async function beginExam(){
   if(tierCfg.listening.audioUrl){
     audioEl.src = tierCfg.listening.audioUrl;
     audioEl.style.display = "block";
+    examTtsShow(false, "");
   } else {
     audioEl.style.display = "none";
+    examTtsShow(!!(tierCfg.listening.script||"").trim(), tierCfg.listening.script||"");
   }
   document.getElementById("exam-listening-questions").innerHTML = (tierCfg.listening.questions||[]).map(function(q,i){
     if(!q.text) return "";

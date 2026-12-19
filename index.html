@@ -7746,7 +7746,7 @@ async function checkFeeDueSoonAlert(){
     }
   } catch(e){ console.error("checkFeeDueSoonAlert error:", e); return; }
 
-  var today = new Date().toISOString().split("T")[0];
+  var today = c2Today();
   var mine = fees.filter(function(f){
     var isMine = f.studentId ? f.studentId === studentSession.studentId
       : (f.cls === studentSession.cls && (f.student||"").toLowerCase().indexOf((studentSession.name||"").toLowerCase()) !== -1);
@@ -10951,7 +10951,7 @@ function filterFeeList(){
 }
 
 function filterAndRenderFees(cls, status, search){
-  var today  = new Date().toISOString().split("T")[0];
+  var today  = c2Today();
   var filtered = allFees.filter(function(f){
     // families see all of their own child's fees (any class), teachers filter by class
     var matchCls = !isTeacher || !cls || baseLevel(f.cls) === baseLevel(cls);
@@ -12469,7 +12469,7 @@ async function c2DecideAccess(reqId, approve){
 }
 
 // ===== Pay tuition now · approve · receipt PDF =====
-function c2Today(){ return new Date().toISOString().slice(0,10); }
+function c2Today(){ var d = new Date(); return d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0") + "-" + String(d.getDate()).padStart(2,"0"); }   // local date (Cambodia), not UTC
 function c2AddMonths(dateStr, months){
   var d = new Date(dateStr + "T00:00:00"), day = d.getDate(); d.setMonth(d.getMonth() + months); if(d.getDate() !== day) d.setDate(0);
   return d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0") + "-" + String(d.getDate()).padStart(2,"0");
@@ -12587,6 +12587,7 @@ function tpCalAddSuggested(){ tpCalRender(tpCalRead().concat(JSON.parse(JSON.str
 function c2PayRecalc(){
   var course = document.getElementById("c2-pay-course").value; c2Pay.course = course;
   var p = c2ZonePrices((c2Pay.cfg.prices||{})[course] || {}, course, c2Pay.student && c2Pay.student.priceZone, c2Pay.cfg), msg = document.getElementById("c2-pay-msg1");
+  var pb = Object.assign({}, (c2Pay.cfg.prices||{})[course] || {});   // list prices BEFORE the province discount
   // Kindergarten classroom (K0–K3): Half-day uses the table price; Full-day = table price × (Full-day ÷ Half-day).
   var isKgCls = /^K[0-3]$/.test(course), kgRow = document.getElementById("c2-pay-kgrow"), kgDay = "";
   if(kgRow) kgRow.style.display = isKgCls ? "block" : "none";
@@ -12594,9 +12595,9 @@ function c2PayRecalc(){
     var kgp = (c2Pay.cfg && c2Pay.cfg.kgMonthly) || {}, kgH = Number(kgp.half) || 0, kgF = Number(kgp.full) || 0;
     kgDay = (document.getElementById("c2-pay-kgday") || {}).value === "full" ? "full" : "half";
     if(kgDay === "full" && kgH > 0 && kgF > 0){
-      var pk = Object.assign({}, p), ratio = kgF / kgH;
-      [1,3,6,12].forEach(function(m){ if(pk[m] > 0) pk[m] = Math.round(pk[m] * ratio * 100) / 100; });
-      p = pk;
+      var pk = Object.assign({}, p), pkb = Object.assign({}, pb), ratio = kgF / kgH;
+      [1,3,6,12].forEach(function(m){ if(pk[m] > 0) pk[m] = Math.round(pk[m] * ratio * 100) / 100; if(pkb[m] > 0) pkb[m] = Math.round(pkb[m] * ratio * 100) / 100; });
+      p = pk; pb = pkb;
     }
   }
   c2Pay.kgDay = kgDay; c2Pay.courseLabel = course + (kgDay === "full" ? " (Full-day)" : (kgDay === "half" ? " (Half-day)" : ""));
@@ -12610,10 +12611,17 @@ function c2PayRecalc(){
   msg.style.display = "none"; document.getElementById("c2-pay-next").disabled = false;
   if(!p[c2Pay.plan]) c2Pay.plan = plans[0].m;
   var one = p[1];
+  // ONE discount only: the province rate OR the promotion, whichever gives the family the lower price (never both).
+  function c2Net(m){
+    var prov = Number(p[m]), pm = c2Promo(c2Pay.cfg, m);
+    if(!pm) return { price: prov, pm: null };
+    var viaPromo = Math.round(Number(pb[m] || p[m]) * (100 - pm.pct)) / 100;
+    return viaPromo < prov ? { price: viaPromo, pm: pm } : { price: prov, pm: null };
+  }
   document.getElementById("c2-pay-plans").innerHTML = plans.map(function(pl){
-    var on = pl.m === c2Pay.plan, per = p[pl.m]/pl.m, save = one > 0 && pl.m > 1 ? Math.round((1 - per/one)*100) : 0, pm = c2Promo(c2Pay.cfg, pl.m), shown = pm ? Math.round(p[pl.m]*(100-pm.pct))/100 : Number(p[pl.m]);
+    var on = pl.m === c2Pay.plan, per = p[pl.m]/pl.m, save = one > 0 && pl.m > 1 ? Math.round((1 - per/one)*100) : 0, nt = c2Net(pl.m), pm = nt.pm, shown = nt.price;
     return "<button onclick='c2PickPlan("+pl.m+")' style='padding:10px;border-radius:10px;cursor:pointer;text-align:left;border:2px solid "+(on?"#7b1fa2":"#e0e0e0")+";background:"+(on?"#f3e5f5":"#fff")+";'>"
-      + "<div style='font-weight:800;color:#000080;font-size:.86rem;'>"+pl.label+" · "+pl.km+"</div><div style='font-size:1.05rem;font-weight:800;'>"+(pm?"<s style='color:#999;font-weight:600;font-size:.8rem;'>$"+Number(p[pl.m]).toFixed(2)+"</s> ":"")+"$"+shown.toFixed(2)+"</div>"
+      + "<div style='font-weight:800;color:#000080;font-size:.86rem;'>"+pl.label+" · "+pl.km+"</div><div style='font-size:1.05rem;font-weight:800;'>"+(pm?"<s style='color:#999;font-weight:600;font-size:.8rem;'>$"+Number(pb[pl.m] || p[pl.m]).toFixed(2)+"</s> ":"")+"$"+shown.toFixed(2)+"</div>"
       + (pm ? "<div style='font-size:.7rem;color:#c62828;font-weight:700;'>🎁 "+escapeHtml(pm.label)+" −"+pm.pct+"%</div>" : "")
       + "<div style='font-size:.7rem;color:#2e7d32;'>"+(pl.m>1?"$"+per.toFixed(2)+"/month"+(save>0?" · save "+save+"%":""):"&nbsp;")+"</div></button>";
   }).join("");
@@ -12623,12 +12631,14 @@ function c2PayRecalc(){
   var lines = [{ kind:"tuition", name:"Tuition — " + c2Pay.courseLabel, desc: pl.label + " · " + from + " → " + c2AddMonths(from, pl.m), amount: Number(p[c2Pay.plan]), months: pl.m }];
   if(p.admission > 0 && !st.admissionPaid && !c2PaidBefore("admission")) lines.push({ kind:"admission", name:"Admission fee", desc:"One time · ថ្លៃចុះឈ្មោះ", amount:Number(p.admission) });
   if(p.exam > 0 && !c2PaidBefore("exam", year)) lines.push({ kind:"exam", name:"Yearly exam fee", desc:"School year " + year, amount:Number(p.exam), year: year });
-  if(p.__discount){ lines[0].desc += " · 🌾 Province rate −" + p.__discount + "%"; }
+  var netNow = c2Net(c2Pay.plan);
+  lines[0].amount = netNow.price;
+  if(p.__discount && !netNow.pm){ lines[0].desc += " · 🌾 Province rate −" + p.__discount + "%"; }
   document.getElementById('c2-pay-gamebox').style.display = (!isOnline && studentSession) ? 'block' : 'none';
-  var promo = c2Promo(c2Pay.cfg, c2Pay.plan);
-  if(promo){ lines[0].amount = Math.round(lines[0].amount * (100 - promo.pct)) / 100; lines[0].desc += " · 🎁 " + promo.label + " −" + promo.pct + "%"; }
+  var promo = netNow.pm;
+  if(promo){ lines[0].desc += " · 🎁 " + promo.label + " −" + promo.pct + "%"; }
   c2Pay.gameApplied = false;
-  var gBase = p[1] > 0 ? p[1] * pl.m : Number(p[c2Pay.plan]), curPct = gBase > 0 ? (1 - lines[0].amount / gBase) * 100 : 0, gm = document.getElementById('c2-pay-gmsg');
+  var gBase = (pb[1] > 0 ? pb[1] * pl.m : (p[1] > 0 ? p[1] * pl.m : Number(p[c2Pay.plan]))), curPct = gBase > 0 ? (1 - lines[0].amount / gBase) * 100 : 0, gm = document.getElementById('c2-pay-gmsg');
   var schE = c2ScholEffective(c2Pay.schol, from, pl.m), schP = Math.round(schE.pct * 100) / 100, gP = (c2Pay.game && !isOnline) ? c2Pay.game.percent : 0, best = Math.max(schP, gP);
   if(best > curPct + 0.01){
     lines[0].amount = Math.round(gBase * (100 - best)) / 100;
@@ -12724,6 +12734,16 @@ async function c2ApproveOnlineApply(claimId){
 async function c2ApproveTuitionClaim(claimId){
   var c = allPaymentClaims.find(function(x){ return x.id === claimId; }); if(!c) return;
   if(!(admissionsCanAccess() || financeCanAccess())){ alert("Only the Admin, the Admissions head or the Finance head can approve payments."); return; }
+  // Money checks before approving (another staff member may already have approved it; the amount must match its own lines).
+  try{
+    var _fs0 = await import("https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js"), _fb0 = window._fb;
+    var _cs = await _fs0.getDoc(_fs0.doc(_fb0.db,"paymentClaims",claimId));
+    if(!_cs.exists() || (_cs.data().status && _cs.data().status !== "pending")){ alert("This payment was already handled (status: " + (_cs.exists() ? _cs.data().status : "removed") + "). Nothing was changed."); allPaymentClaims = allPaymentClaims.filter(function(x){ return x.id !== claimId; }); if(typeof renderPaymentClaimsList === "function") renderPaymentClaimsList(); return; }
+  }catch(e0){ console.warn("claim re-check", e0); alert("Could not re-check this payment. Please check the internet and try again."); return; }
+  var _sum = (c.lines||[]).reduce(function(t,l){ return t + (Number(l.amount)||0); }, 0);
+  if((c.lines||[]).length && Math.abs(_sum - Number(c.amount)) > 0.01){
+    if(!confirm("⚠️ WARNING: the total $" + Number(c.amount).toFixed(2) + " does not match its own lines ($" + _sum.toFixed(2) + ").\nDo NOT approve unless the bank shows the correct amount.\n\nApprove anyway?")) return;
+  }
   if(!confirm("Approve $" + Number(c.amount).toFixed(2) + " from " + c.studentName + " (" + c.cls + ")?\nCheck that the money is in the bank first (" + (c.bank||"bank") + " · ref " + (c.reference||"—") + ").")) return;
   try {
     var {db, collection, query, where, doc, setDoc, addDoc} = window._fb;

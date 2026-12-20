@@ -171,6 +171,12 @@ function listen(t, D){
         var e=x.ex?JSON.parse(JSON.stringify(x.ex)):{type:'none',items:[]};
         e.items.forEach(function(it){ if(it.k!==undefined){ it.a=unk(it.k); delete it.k; } });
         e.n=x.n; e.title=x.title; e.audio=x.file; return e; })};
+    /* optional reading / grammar / vocabulary exercises printed on the same test (t.more) – marked on the phone too */
+    if(t.more && t.more.length){
+      S.title='📝 '+t.title; S.sub='Part A: listen. Parts B–D: read and answer. Press Check ✓ at the end. / ស្ដាប់ អាន ហើយឆ្លើយ ចុច Check';
+      S.full=true;
+      t.more.forEach(function(m){ var e=JSON.parse(JSON.stringify(m)); e.items.forEach(function(it){ if(it.k!==undefined){ it.a=unk(it.k); delete it.k; } }); S.ex.push(e); });
+    }
     return practice(S, T);
   }
   document.getElementById('ttl').textContent='🎧 '+t.title;
@@ -288,7 +294,7 @@ function practice(S, id){
       var n=parseInt(store('c2p-n-'+id)||'0',10)+1; store('c2p-n-'+id, String(n));
       var now=new Date();
       var wr=writes.map(function(w){ w.el.readOnly=true; return {q:w.q, text:w.el.value.trim()}; }).filter(function(x){ return x.text; });
-      send({prefix:prefix, level:(window.PRACTICE&&window.PRACTICE.level)||prefix, setId:id, setTitle:S.listening?S.title.replace('🎧 ','')+' · Listening':S.title, kind:S.listening?'listening':'practice',
+      send({prefix:prefix, level:(window.PRACTICE&&window.PRACTICE.level)||prefix, setId:id, setTitle:S.full?S.title.replace('📝 ','')+' · Test':(S.listening?S.title.replace('🎧 ','')+' · Listening':S.title), kind:S.full?'test':(S.listening?'listening':'practice'),
             studentId:ME.studentId||'', studentName:ME.name, cls:ME.cls||'', login:!!ME.login,
             score:r, total:total, pct:Math.round(r*100/Math.max(1,total)), attempt:n,
             status: wr.length ? 'pending' : 'released', writing: wr, autoScore: r, teacherScore: null,

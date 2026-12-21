@@ -3573,7 +3573,7 @@ window.vidSrc=function(u){
           <optgroup label="🎈 Young Learners"><option>Pre-A1 · Beehive (Starters)</option><option>A1 · Beehive (Movers)</option><option>A2 · Beehive (Flyers)</option></optgroup>
           <optgroup label="📚 General English"><option>A1+ · Upstream (Beginner)</option><option>A2 · Upstream (Pre-Intermediate)</option><option>B1 · Upstream (Intermediate)</option><option>B2 · Upstream (Upper-Intermediate)</option></optgroup>
           <optgroup label="🏆 Advanced English"><option>C1 · Upstream (Advanced)</option><option>C2 · Upstream (Proficiency)</option></optgroup>
-          <optgroup label="🎓 Academic &amp; Professional"><option>EAP / Bridge to University</option><option>IELTS &amp; TOEFL Prep</option></optgroup><optgroup label="🌟 Specialized Courses"><option>Standard Exam Prep</option><option>Online Class</option><option>Grammar</option><option>Writing Skills</option><option>Computer Class</option><option>AI Class</option></optgroup>
+          <optgroup label="🎓 Academic &amp; Professional"><option>EAP / Bridge to University</option><option>IELTS &amp; TOEFL Prep</option></optgroup><optgroup label="🌟 Specialized Courses"><option>Standard Exam Prep</option><option>Online Class</option><option>Grammar</option><option>Writing Skills</option><option>Computer Class</option><option>AI Class</option></optgroup><optgroup label="🌉 The Bridge Executive Institute (BEI)"><option>BEI Marketing - Year 1</option><option>BEI Marketing - Year 2</option><option>BEI Marketing - Year 3</option><option>BEI Marketing - Year 4</option><option>BEI Other Subjects</option></optgroup>
         </select>
 
         <div style="border-top:1px dashed #e0e0e0;margin:14px 0;padding-top:14px;">
@@ -3609,6 +3609,7 @@ window.vidSrc=function(u){
         <div id="pt-pay-box"></div>
         <button onclick="ptOpenStatus()" style="width:100%;margin-top:8px;padding:9px;background:#fff;color:#c65a00;border:1.5px solid #c65a00;border-radius:8px;font-weight:700;cursor:pointer;font-size:.82rem;">🔎 Already paid? Check my test status · ពិនិត្យស្ថានភាព</button>
       </div>
+      <div id="enroll-success-skill-note" style="display:none;background:#e8f5e9;border:1.5px solid #a5d6a7;border-radius:10px;padding:14px;margin-top:16px;text-align:left;"><div style="font-weight:700;font-size:.85rem;color:#2e7d32;margin-bottom:6px;">🎓 Skills Program Applicant · កម្មវិធីជំនាញ</div><p style="font-size:.78rem;color:#2e7d32;line-height:1.6;margin:0;">No English placement test needed. Our Admissions team will contact you to confirm your program and give your Student ID and PIN.<br>មិនចាំបាច់ធ្វើតេស្តភាសាអង់គ្លេសទេ។ ក្រុមការងារនឹងទាក់ទងអ្នក ដើម្បីបញ្ជាក់កម្មវិធី និងផ្តល់ ID និង PIN។</p></div>
       <div id="enroll-success-kg-note" style="display:none;background:#e3f2fd;border:1.5px solid #90caf9;border-radius:10px;padding:14px;margin-top:16px;text-align:left;">
         <div style="font-weight:700;font-size:.85rem;color:#1565c0;margin-bottom:6px;">🎒 Kindergarten Applicant</div>
         <p style="font-size:.78rem;color:#1565c0;line-height:1.6;margin:0;">No English test needed at this age — our Admissions team will arrange a simple, age-appropriate meet-and-greet when you visit the school.</p>
@@ -14053,9 +14054,12 @@ async function submitEnrollApplication(){
     // Kindergarten applicants (K0–K3) skip the English placement test
     // entirely — placement there is age-based, not test-based.
     var isKindergarten = ["K0","K1","K2","K3"].indexOf(level) !== -1;
-    document.getElementById("enroll-success-pt-prompt").style.display = isKindergarten ? "none" : "block";
-    if(!isKindergarten) ptRenderPayPanel();
+    var isSkillProgram = (level.indexOf("BEI ")===0 || level==="Computer Class" || level==="AI Class");
+    document.getElementById("enroll-success-pt-prompt").style.display = (isKindergarten||isSkillProgram) ? "none" : "block";
+    if(!isKindergarten && !isSkillProgram) ptRenderPayPanel();
     document.getElementById("enroll-success-kg-note").style.display = isKindergarten ? "block" : "none";
+    var skn = document.getElementById("enroll-success-skill-note");
+    if(skn) skn.style.display = isSkillProgram ? "block" : "none";
   } catch(e){
     msg.style.cssText = "display:block;background:#ffebee;color:#c62828;font-size:.78rem;margin-bottom:10px;padding:8px 11px;border-radius:7px;";
     msg.textContent = "Error: " + e.message;
@@ -14378,7 +14382,7 @@ function openAppDetailModal(id){
       + "<button onclick=\"acceptAndEnrollApplication('"+id+"')\" style='width:100%;padding:10px;background:#2e7d32;color:#fff;border:none;border-radius:8px;font-weight:700;cursor:pointer;font-size:.85rem;margin-bottom:8px;'>✅ Accept &amp; Enroll as Student</button>";
   }
 
-  var levelOptions = ["K0","K1","K2","K3","Pre-A1 · Beehive (Starters)","A1 · Beehive (Movers)","A2 · Beehive (Flyers)","A1+ · Upstream (Beginner)","A2 · Upstream (Pre-Intermediate)","B1 · Upstream (Intermediate)","B2 · Upstream (Upper-Intermediate)","C1 · Upstream (Advanced)","C2 · Upstream (Proficiency)","EAP / Bridge to University","IELTS & TOEFL Prep","Standard Exam Prep","Online Class","Grammar","Writing Skills","Computer Class","AI Class"];
+  var levelOptions = ["K0","K1","K2","K3","Pre-A1 · Beehive (Starters)","A1 · Beehive (Movers)","A2 · Beehive (Flyers)","A1+ · Upstream (Beginner)","A2 · Upstream (Pre-Intermediate)","B1 · Upstream (Intermediate)","B2 · Upstream (Upper-Intermediate)","C1 · Upstream (Advanced)","C2 · Upstream (Proficiency)","EAP / Bridge to University","IELTS & TOEFL Prep","Standard Exam Prep","Online Class","Grammar","Writing Skills","Computer Class","AI Class","BEI Marketing - Year 1","BEI Marketing - Year 2","BEI Marketing - Year 3","BEI Marketing - Year 4","BEI Other Subjects"];
   var currentConfirmed = a.confirmedLevel || a.onlineTestSuggestedLevel || a.levelApplied || "";
   var placementHTML = "<div style='background:#fff3e0;border:1px solid #ffcc80;border-radius:8px;padding:10px 12px;margin-bottom:14px;font-size:.8rem;'>"
     + "<div style='font-weight:700;color:#c65a00;margin-bottom:6px;'>🎯 Online Placement Test</div>"
@@ -14558,7 +14562,7 @@ function mapApplicationLevelToClass(level){
     "C1 · Upstream (Advanced)":"Advanced","C2 · Upstream (Proficiency)":"Proficiency",
     "EAP / Bridge to University":"EAP / Bridge to University","IELTS & TOEFL Prep":"IELTS & TOEFL Prep",
     "Standard Exam Prep":"Exam Prep","Online Class":"Online Class","Grammar":"Grammar",
-    "Writing Skills":"Writing Skills","Computer Class":"Computer","AI Class":"AI"
+    "Writing Skills":"Writing Skills","Computer Class":"Computer","AI Class":"AI","BEI Marketing - Year 1":"BEI Marketing - Year 1","BEI Marketing - Year 2":"BEI Marketing - Year 2","BEI Marketing - Year 3":"BEI Marketing - Year 3","BEI Marketing - Year 4":"BEI Marketing - Year 4","BEI Other Subjects":"BEI Other Subjects"
   };
   return map[level] || "";
 }
@@ -22784,10 +22788,10 @@ function readyBannerHTML(name){
   var b = READY_BANNER, today = new Date(); var ymd = today.getFullYear() + "-" + String(today.getMonth() + 1).padStart(2, "0") + "-" + String(today.getDate()).padStart(2, "0");
   if(ymd > b.endsOn) return "";
   var n = String(name || "").trim(); if(n.indexOf("@") >= 0 || /^(owner|admin|teacher)$/i.test(n)) n = "";
-  return "<div id='ready-banner' style='background:linear-gradient(135deg,#0b1a3b,#1b3570);border-radius:14px;padding:14px 16px;margin-bottom:14px;color:#fff;border-left:5px solid #d6aa4c;'>"
-    + "<div style='font-weight:800;font-size:1rem;color:#FFD700;'>🎓 " + b.titleEn + " <span style='font-weight:600;font-size:.82rem;color:#d9e1f5;'>· " + b.titleKm + "</span></div>"
-    + "<div style='font-size:.86rem;line-height:1.6;margin-top:6px;'>" + (n ? "<b>" + escapeHtml(n) + "</b>, " : "") + escapeHtml(b.textEn) + "</div>"
-    + "<div style='font-size:.8rem;line-height:1.6;margin-top:4px;color:#c9d4f0;'>" + escapeHtml(b.textKm) + "</div></div>";
+  return "<div id='ready-banner' style='background:linear-gradient(135deg,#0b1a3b,#1b3570);border-radius:10px;padding:7px 11px;margin-bottom:8px;color:#fff;border-left:4px solid #d6aa4c;'>"
+    + "<div style='font-weight:800;font-size:.82rem;color:#FFD700;'>🎓 " + b.titleEn + " <span style='font-weight:600;font-size:.7rem;color:#d9e1f5;'>· " + b.titleKm + "</span></div>"
+    + "<div style='font-size:.72rem;line-height:1.4;margin-top:3px;'>" + (n ? "<b>" + escapeHtml(n) + "</b>, " : "") + escapeHtml(b.textEn) + "</div>"
+    + "<div style='font-size:.68rem;line-height:1.4;margin-top:2px;color:#c9d4f0;'>" + escapeHtml(b.textKm) + "</div></div>";
 }
 function greetWord(){ var h = new Date().getHours(); return h<12 ? "Good morning" : h<17 ? "Good afternoon" : "Good evening"; }
 function upcomingHTML(items, emptyText){
@@ -26661,9 +26665,9 @@ async function dashOnlinePanel(target){
 function dxAnnCss(){
   if(document.getElementById("dx-ann-css")) return;
   var st = document.createElement("style"); st.id = "dx-ann-css";
-  st.textContent = ".dx-ann-ticker{position:relative;display:flex;align-items:flex-start;gap:10px;background:#fff8e1;border:1px solid #e8c766;border-radius:12px;padding:8px 12px;margin-bottom:12px;font-size:.84rem;box-shadow:0 2px 8px rgba(0,0,0,.08)}"
-    + ".dx-ann-ticker .dx-ann-t-text{flex:1;min-width:0;white-space:normal;word-break:break-word;line-height:1.5;color:#1a1f36;cursor:pointer}"
-    + ".dx-ann-ticker button{background:#000080;color:#FFD700;border:none;border-radius:8px;padding:5px 10px;font-size:.76rem;font-weight:700;cursor:pointer;white-space:nowrap}";
+  st.textContent = ".dx-ann-ticker{position:relative;display:flex;align-items:flex-start;gap:10px;background:#fff8e1;border:1px solid #e8c766;border-radius:10px;padding:5px 9px;margin-bottom:8px;font-size:.72rem;box-shadow:0 1px 4px rgba(0,0,0,.08)}"
+    + ".dx-ann-ticker .dx-ann-t-text{flex:1;min-width:0;white-space:normal;word-break:break-word;line-height:1.4;color:#1a1f36;cursor:pointer;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}"
+    + ".dx-ann-ticker button{background:#000080;color:#FFD700;border:none;border-radius:7px;padding:3px 8px;font-size:.68rem;font-weight:700;cursor:pointer;white-space:nowrap}";
   document.head.appendChild(st);
 }
 async function dxAnnTicker(box, opener){
@@ -26679,7 +26683,7 @@ async function dxAnnTicker(box, opener){
     items = items.filter(function(a){ return typeof annIsLive !== "function" || annIsLive(a); });   // expired posts (3 / 7 / 14 days) no longer show on the dashboard
     items.sort(function(a,b){ return (b.pinned?1:0) - (a.pinned?1:0) || String(b.createdAt||"").localeCompare(String(a.createdAt||"")); });
     var top = items[0];
-    txt.textContent = top ? ((top.pinned ? "📌 " : "") + (top.title || "") + (top.message ? " — " + String(top.message).replace(/\s+/g, " ").slice(0, 300) : "")) : "No announcements right now.";
+    txt.textContent = top ? ((top.pinned ? "📌 " : "") + (top.title || "") + (top.message ? " — " + String(top.message).replace(/\s+/g, " ").slice(0, 140) : "")) : "No announcements right now.";
   } catch(err){ txt.textContent = "Announcements"; }
 }
 
@@ -28205,7 +28209,7 @@ window.addEventListener('message', async function(e){
 });
 document.addEventListener('keydown',function(e){ if(e.key==='Escape'){ var o=document.getElementById('cv-overlay'); if(o&&o.style.display!=='none') closeCvOverlay(); }});
 </script>
-<div id="c2-version-tag" style="position:fixed;left:6px;bottom:4px;z-index:2147483000;font:600 10px/1 system-ui,sans-serif;color:#000080;background:rgba(255,215,0,.85);padding:2px 6px;border-radius:8px;pointer-events:none;opacity:.8">Version 1</div>
+<div id="c2-version-tag" style="position:fixed;left:6px;bottom:4px;z-index:2147483000;font:600 10px/1 system-ui,sans-serif;color:#000080;background:rgba(255,215,0,.85);padding:2px 6px;border-radius:8px;pointer-events:none;opacity:.8">Version 1.1</div>
 <script>
 (function(){try{
   var t=document.getElementById("c2-version-tag"); if(!t) return;
@@ -28225,7 +28229,7 @@ document.addEventListener('keydown',function(e){ if(e.key==='Escape'){ var o=doc
 }catch(e){}})();
 </script>
 <style>@media print{#c2-version-tag{display:none!important}}</style>
-<script>window.C2_VERSION="1";console.log("C2-EPE Portal version "+window.C2_VERSION);</script>
+<script>window.C2_VERSION="1.1";console.log("C2-EPE Portal version "+window.C2_VERSION);</script>
 <script>
 // ═════════ Owner tool: delete ALL students + related records (test data clean-up) ═════════
 // Owner only. Shows live counts, forces a JSON backup download first, and needs a typed phrase.

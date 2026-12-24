@@ -22997,6 +22997,7 @@ async function sdEnhance(d){
   try{ liveHomeCard(box); }catch(e){}
   dxHomeArrange(box, ["#dx-cover", "#ready-banner", ".dx-hello", "#rem-summary", ".dx-tiles"]);
   try{ remHomeInject(box); }catch(e){}
+  try{ gtgInject(box); }catch(e){}
   dxCoverLoad();
   dxAnnTicker(box, "sdGo");
   // bottom navigation (phones)
@@ -23070,6 +23071,7 @@ async function tdEnhance(run){
   box.insertAdjacentHTML("afterbegin", dxCoverHTML());
   dxHomeArrange(box, ["#dx-cover", "#ready-banner", ".dx-hello", "#rem-summary", ".dx-tiles", "#hr-clock-card"]);
   try{ remHomeInject(box); }catch(e){}
+  try{ gtgInject(box); }catch(e){}
   dxCoverLoad();
   if(isAdm){ box.insertAdjacentHTML("beforeend", "<div id='dash-online-home'></div>"); dashOnlinePanel(document.getElementById("dash-online-home")); }
   dxAnnTicker(box, "tdGo");
@@ -28883,6 +28885,77 @@ async function remSummary(force){
   __remCache = { t: Date.now(), v: v };
   return v;
 }
+/* ===== Monthly / holiday greeting card on the home page (edit the lists below, then deploy) ===== */
+var GTG_MONTH = [
+ "សួស្តីឆ្នាំថ្មី! សូមឱ្យសិស្ស និងអាណាព្យាបាលទាំងអស់ មានសុខភាពល្អ សមិទ្ធិផលថ្មី និងសេចក្តីសុខពេញមួយឆ្នាំ។ · Happy New Year! Wishing every student and family health and success.",
+ "ខែនេះជាខែនៃការខិតខំ! សូមសិស្សរៀបចំផែនការរៀន និងអានសៀវភៅមួយភាគតូចរាល់ថ្ងៃ។ · Keep going! A little English every day adds up.",
+ "ខែនៃសេចក្តីស្រឡាញ់ និងការថែរក្សាគ្រួសារ។ សូមអរគុណអាណាព្យាបាលដែលគាំទ្រការសិក្សារបស់កូនៗ។ · Thank you to the parents who support their children's learning.",
+ "ជិតដល់ពេលសម្រាកចូលឆ្នាំខ្មែរ! សូមសិស្សរៀបចំកិច្ចការ និងធ្វើតេស្តឱ្យរួចរាល់មុនវិស្សមកាល។ · Finish your homework and tests before the holiday.",
+ "សូមសិស្សនិងគ្រួសារមានសុខភាពល្អក្នុងអាកាសធាតុក្តៅ។ ផឹកទឹកឱ្យបានច្រើន ហើយបន្តរៀនរាល់ថ្ងៃ! · Stay cool, drink water and keep learning!",
+ "ខែនៃការអាន និងការនិយាយ! សូមសិស្សហ៊ាននិយាយអង់គ្លេសជាមួយមិត្តភក្តិរាល់ថ្ងៃ។ · Be brave and speak English every day!",
+ "វិស្សមកាល ឬចាប់ផ្តើមឆមាសថ្មី? សូមពិនិត្យតារាងម៉ោង និងកិច្ចការនៅក្នុង App។ · Check your timetable and homework in the app.",
+ "កុំភ្លេចត្រួតពិនិត្យលទ្ធផលសិក្សា និងប្រាប់គ្រូប្រសិនបើមានសំណួរ។ · Review your progress and ask your teacher if you have questions.",
+ "ខែនៃការត្រលប់ទៅរៀនវិញ និងការអានសៀវភៅ! សូមអរគុណដល់គ្រូបង្រៀនទាំងអស់។ · Thank you to all our teachers!",
+ "ក្នុងរដូវបុណ្យប្រពៃណីខ្មែរ សូមសិស្សនិងគ្រួសារមានសុខសន្តិភាព។ សូមពិនិត្យកាលវិភាគសម្រាកនៅក្នុងសាលា។ · Traditional holidays may change the class schedule: please check announcements.",
+ "ជិតដល់ពេលប្រឡងចុងឆ្នាំ! សូមសិស្សរៀបចំខ្លួនជាមុន ហើយធ្វើលំហាត់ក្នុង App ឱ្យបានច្រើន។ · Year-end exams are near: practise in the app.",
+ "សូមអរគុណសិស្ស និងអាណាព្យាបាលទាំងអស់សម្រាប់ឆ្នាំនេះ! សូមជូនពរបុណ្យចុងឆ្នាំ និងសុខភាពល្អ។ · Thank you for this year! Warm wishes for the holidays."
+];
+/* m = month, d1..d2 = days it is shown (shown from 3 days before d1). Lunar holidays (Pchum Ben, Water Festival, Visak Bochea) change each year: add them when the date is announced. */
+var GTG_EVENTS = [
+ {m:1,d1:1,d2:1,t:"🎆 សួស្តីឆ្នាំសកល · Happy New Year",s:"សូមជូនពរសិស្ស អាណាព្យាបាល និងគ្រូទាំងអស់ ឱ្យមានសុខភាពល្អ និងជោគជ័យក្នុងឆ្នាំថ្មី! Wishing you health and success in the new year!"},
+ {m:1,d1:7,d2:7,t:"🕊️ ទិវាជ័យជំនះលើរបបប្រល័យពូជសាសន៍ · Victory over Genocide Day",s:"ថ្ងៃទី ៧ មករា៖ សូមរំលឹកដល់សន្តិភាព និងតម្លៃនៃការសិក្សា។ A day to remember peace and the value of education."},
+ {m:3,d1:8,d2:8,t:"👩 ទិវាអន្តរជាតិនារី · International Women's Day",s:"សូមជូនពរម្តាយ អ្នកគ្រូ និងសិស្សស្រីទាំងអស់! Happy Women's Day to all mothers, teachers and girls!"},
+ {m:4,d1:14,d2:16,t:"🎊 សួស្តីឆ្នាំថ្មី ប្រពៃណីជាតិខ្មែរ · Khmer New Year",s:"សូមជូនពរបុណ្យចូលឆ្នាំខ្មែរ ឱ្យសិស្ស និងគ្រួសារទាំងអស់ មានសុខ សប្បាយ។ (ពិនិត្យថ្ងៃពិតប្រាកដតាមប្រកាសរបស់ក្រសួង) Happy Khmer New Year!"},
+ {m:5,d1:1,d2:1,t:"👷 ទិវាពលកម្មអន្តរជាតិ · Labour Day",s:"សូមអរគុណដល់អ្នកធ្វើការទាំងអស់ រួមទាំងអាណាព្យាបាល និងគ្រូ! Thank you to every worker."},
+ {m:5,d1:14,d2:15,t:"👑 ព្រះរាជពិធីបុណ្យចម្រើនព្រះជន្ម ព្រះមហាក្សត្រ · King's Birthday",s:"សូមថ្វាយព្រះពរ ព្រះករុណា ព្រះបាទសម្តេចព្រះបរមនាថ នរោត្តម សីហមុនី។"},
+ {m:6,d1:1,d2:1,t:"🧒 ទិវាកុមារអន្តរជាតិ · International Children's Day",s:"សូមជូនពរកូនៗទាំងអស់ ឱ្យរីកចម្រើន សុខភាពល្អ និងរៀនពូកែ! Happy Children's Day!"},
+ {m:6,d1:18,d2:18,t:"🌸 ព្រះរាជពិធីចម្រើនព្រះជន្ម សម្តេចម៉ែ · Queen Mother's Birthday",s:"សូមថ្វាយព្រះពរសម្តេចព្រះមហាក្សត្រី នរោត្តម មុនីនាថ សីហនុ។"},
+ {m:9,d1:8,d2:8,t:"📖 ទិវាអក្ខរកម្មអន្តរជាតិ · International Literacy Day",s:"ការអានបើកទ្វារទៅកាន់អនាគត! Reading opens doors. Read something in English today."},
+ {m:9,d1:24,d2:24,t:"📜 ទិវាប្រកាសរដ្ឋធម្មនុញ្ញ · Constitution Day",s:"សូមជូនពរបុណ្យជាតិ។ Happy Constitution Day."},
+ {m:10,d1:5,d2:5,t:"🍎 ទិវាគ្រូបង្រៀនពិភពលោក · World Teachers' Day",s:"សូមអរគុណដល់គ្រូបង្រៀនទាំងអស់ដែលខំប្រឹងបង្រៀនកូនៗរបស់យើង! Thank you, teachers!"},
+ {m:10,d1:29,d2:29,t:"👑 ទិវាគ្រងព្រះបរមរាជសម្បត្តិ · Coronation Day",s:"សូមថ្វាយព្រះពរព្រះមហាក្សត្រ។"},
+ {m:11,d1:9,d2:9,t:"🇰🇭 ទិវាបុណ្យឯករាជ្យជាតិ · Independence Day",s:"សូមជូនពរបុណ្យឯករាជ្យ! Happy Independence Day!"},
+ {m:12,d1:25,d2:25,t:"🎄 បុណ្យណូអែល · Merry Christmas",s:"សូមជូនពរដល់សិស្ស និងគ្រួសារដែលប្រារព្ធ ឱ្យមានក្តីសុខសប្បាយ! Merry Christmas to those who celebrate!"},
+ {m:12,d1:31,d2:31,t:"🎆 ចុងឆ្នាំ · New Year's Eve",s:"សូមអរគុណសម្រាប់ឆ្នាំនេះ! Thank you for this year. See you in the new one!"}
+];
+function gtgPick(now){
+  var y=now.getFullYear(), best=null;
+  GTG_EVENTS.forEach(function(e){
+    var a=new Date(y,e.m-1,e.d1-3), b=new Date(y,e.m-1,e.d2,23,59,59);
+    if(now>=a && now<=b){ var on=now>=new Date(y,e.m-1,e.d1); if(!best || (on && !best.on)) best={e:e,on:on,key:y+"-"+e.m+"-"+e.d1}; }
+  });
+  return best;
+}
+function gtgHTML(){
+  var now=new Date(), p=gtgPick(now), mon=GTG_MONTH[now.getMonth()];
+  var KM=["មករា","កុម្ភៈ","មីនា","មេសា","ឧសភា","មិថុនា","កក្កដា","សីហា","កញ្ញា","តុលា","វិច្ឆិកា","ធ្នូ"];
+  var title=p?p.e.t:"🌟 សារប្រចាំខែ"+KM[now.getMonth()]+" · Message of the month";
+  var txt=p?p.e.s:mon;
+  var c=p?"linear-gradient(135deg,#fff8e1,#ffe9b0)":"linear-gradient(135deg,#eef4ff,#e3ecff)";
+  return "<div id='gtg-card' style='background:"+c+";border-radius:14px;padding:11px 14px;margin:8px 0;box-shadow:0 1px 4px rgba(0,0,0,.08)'>"
+   +"<b style='color:#1a2a5c;font-size:.95rem'>"+title.replace(/</g,"&lt;")+"</b>"
+   +"<div style='font-size:.85rem;color:#3a4256;margin-top:3px;line-height:1.45'>"+txt.replace(/</g,"&lt;")+"</div></div>";
+}
+function gtgInject(box){
+  if(!box || box.querySelector("#gtg-card")) return;
+  var hello=box.querySelector(".dx-hello"); if(!hello) return;
+  hello.insertAdjacentHTML("afterend", gtgHTML());
+  try{
+    var p=gtgPick(new Date());
+    if(p && p.on){
+      var k="gtg_seen_"+p.key;
+      if(!localStorage.getItem(k)){
+        localStorage.setItem(k,"1");
+        var d=document.createElement("div");
+        d.style.cssText="position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:99999;display:flex;align-items:center;justify-content:center;padding:20px";
+        d.innerHTML="<div style='background:#fff;border-radius:18px;max-width:420px;width:100%;padding:22px 20px;text-align:center'><div style='font-size:1.15rem;font-weight:800;color:#1a2a5c'>"+p.e.t.replace(/</g,"&lt;")+"</div><div style='margin:10px 0 16px;color:#3a4256;line-height:1.5;font-size:.95rem'>"+p.e.s.replace(/</g,"&lt;")+"</div><button style='background:#1a2a5c;color:#fff;border:0;border-radius:10px;padding:10px 26px;font-weight:700;font-size:1rem'>OK</button></div>";
+        d.onclick=function(ev){ if(ev.target===d || ev.target.tagName==="BUTTON") d.remove(); };
+        document.body.appendChild(d);
+      }
+    }
+  }catch(e){}
+}
+
 async function remHomeInject(box){
   if(!box || box.querySelector("#rem-summary")) return;
   var v = await remSummary(), hello = box.querySelector(".dx-hello"), stu = remIsStudent();
